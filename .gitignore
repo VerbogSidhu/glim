@@ -1,0 +1,5 @@
+# Built app and build scratch
+Glim.app/
+build/
+*.zip
+.DS_Store
