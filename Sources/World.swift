@@ -28,7 +28,7 @@ import SwiftUI
 
     init(_ store: PetStore) {
         self.store = store; lastForm = store.s.form
-        store.listeners.append { [weak self] in self?.heard($0) }
+        store.listeners.append { [weak self] in self?.heard($0) }; store.listeners.append { Chatter.noted($0) }
         Sound.shared.enabled = store.s.sound
     }
 

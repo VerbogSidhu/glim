@@ -105,7 +105,7 @@ import SwiftUI
         if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() } }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt
-        music.update(dt)
+        music.update(dt); Chatter.tune = music.playing ? music.song.map { ($0.name, $0.artist, music.genre) } : nil; Chatter.perched = ledge != nil
         // Asking where the windows are is the costliest thing he does, so only when it matters.
         if state == .air || ledge != nil { if scanIn <= 0 { scanIn = ledge == nil ? 0.2 : NSEvent.pressedMouseButtons == 0 ? 0.6 : 0.1; scan() } } else { scanIn = 0 }
         let mood = world.store.mood
