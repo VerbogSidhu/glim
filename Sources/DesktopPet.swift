@@ -1186,6 +1186,7 @@ extension DesktopPet {
     func pounce(to x: Double) { jump(to: CGPoint(x: x, y: pos.y)) }
     func hugPointer() { free(); state = .cling; age = 0; vel = .zero; ledge = nil; goal = nil }
     func calm() { settle() }
+    func shush() { if world.bubble != nil { world.bubble = nil } }
     func puff() { ball.effect.puff(at: CGPoint(x: pos.x, y: pos.y + 30)) }
     /// Somewhere along the floor, or on top of a window.
     func hideSomewhere() {

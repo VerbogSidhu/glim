@@ -22,6 +22,9 @@ import AppKit
     private var treat: CGPoint?, treatVY = 0.0, treatDown = false, treatAge = 0.0, treats: [Double] = []
     init(_ d: DesktopPet) { self.d = d }
     private var now: Double { d.now }
+    private var said: Set<String> = []
+    /// Never the same line twice running from the same handful.
+    private func say(_ lines: [String]) { let fresh = lines.filter { !said.contains($0) }, l = (fresh.isEmpty ? lines : fresh).randomElement()!; said.subtract(lines); said.insert(l); d.say([l]) }
     private func roll(_ c: Double) -> Bool { DesktopPet.twisty || Double.random(in: 0...1) < c }
     /// Holds a face for a moment. It wins over whatever else he's doing.
     private func face(_ e: Eyes, _ m: Mouth, _ s: Double = 0.12) { p.face = (e, m); p.faceLeft = s }
@@ -57,17 +60,17 @@ import AppKit
         let held = pressAt.map { now - $0 } ?? 0; pressAt = nil
         if game == .hide { if gPhase == 2 { found() }; return true }
         if game == .sneak || game == .stare { return true }
-        if d.store.s.asleep { if count == 1, now - snoozeAt > 30 { snoozeAt = now; d.say(["mrr... five more minutes", "zzz... :3", "*sleepy blep*"]) }; return false }
+        if d.store.s.asleep { if count == 1, now - snoozeAt > 30 { snoozeAt = now; say(["mrr... five more minutes", "zzz... :3", "*sleepy blep*"]) }; return false }
         guard d.able else { return false }
-        if held > 0.5, count == 1 { p.squashV -= 16; p.hop(90); Sound.shared.play(.boing); p.burst(.heart, 3, y: -34); d.store.pet(); d.say(["Sproing! :3", "Again! Again!", "I'm squishy. It's true.", "mlem"]); return true }
+        if held > 0.5, count == 1 { p.squashV -= 16; p.hop(90); Sound.shared.play(.boing); p.burst(.heart, 3, y: -34); d.store.pet(); say(["Sproing! :3", "Again! Again!", "I'm squishy. It's true.", "mlem"]); return true }
         boops.append(now); boops.removeAll { now - $0 > 2.5 }
         if count == 2 { return false } // a double-click still opens his lantern
         switch boops.count {
-        case 1: if roll(0.25) { d.say(["boop :3", "mrrp!", "*boop received*", "hehe. boop.", "nya :3"]) }; return false
-        case 3: d.say(["boop boop boop!", "That's a lot of boops.", "Boop overload :3"]); return false
-        case 5: p.start(.refuse, 1); face(.open, .flat, 1.4); Sound.shared.play(.knock); d.say(["Hey. HEY. >:3", "One more boop and I'm getting you.", "I'm warning you >:3"]); return true
+        case 1: if roll(0.25) { say(["boop :3", "mrrp!", "*boop received*", "hehe. boop.", "nya :3"]) }; return false
+        case 3: say(["boop boop boop!", "That's a lot of boops.", "Boop overload :3"]); return false
+        case 5: p.start(.refuse, 1); face(.open, .flat, 1.4); Sound.shared.play(.knock); say(["Hey. HEY. >:3", "One more boop and I'm getting you.", "I'm warning you >:3"]); return true
         case 6: return true
-        case 7...: boops = []; d.hugPointer(); p.burst(.heart, 4, y: -30); Sound.shared.play(.chirp); d.say(["GOTCHA >:3", "Now YOU'RE booped!", "Mine now :3", "Revenge! Cuddly revenge!"]); return true
+        case 7...: boops = []; d.hugPointer(); p.burst(.heart, 4, y: -30); Sound.shared.play(.chirp); say(["GOTCHA >:3", "Now YOU'RE booped!", "Mine now :3", "Revenge! Cuddly revenge!"]); return true
         default: return false
         }
     }
@@ -77,14 +80,14 @@ import AppKit
         p.squashV += max(-7, min(7, -dy * 0.5)); scrollSum += abs(dy)
         guard scrollSum > 500, now - scrollLine > 8 else { return }
         scrollLine = now
-        if scrollSum > 1400 { p.start(.dizzy, 2); d.say(["Too much scrolling...", "I'm not a web page!"]) } else { d.say(["I'm a slinky! :3", "Boing boing boing", "Stretchy Glim!", "Up, down, up, down..."]) }
+        if scrollSum > 1400 { p.start(.dizzy, 2); say(["Too much scrolling...", "I'm not a web page!"]) } else { say(["I'm a slinky! :3", "Boing boing boing", "Stretchy Glim!", "Up, down, up, down..."]) }
     }
     /// Being carried: shake him and things fall out; hold him still and he gets comfy.
     private func holding(_ dt: Double, _ speed: Double) {
         if heldAt == nil { heldAt = now; flips = []; shaken = 0; comfy = 0; saidComfy = false }
         comfy = speed < 40 ? comfy + dt : max(0, comfy - dt * 3)
         if comfy > 3 { face(.happy, .smile); if Double.random(in: 0...1) < dt * 0.8 { p.burst(.heart, 1, y: -34) } }
-        if comfy > 6, !saidComfy { saidComfy = true; d.say(["comfy :3", "*purrs in your hand*", "Carry me forever. That's an order.", "I could nap here."]) }
+        if comfy > 6, !saidComfy { saidComfy = true; say(["comfy :3", "*purrs in your hand*", "Carry me forever. That's an order.", "I could nap here."]) }
     }
     func carried(_ m: CGPoint) {
         let dx = m.x - lastCarry.x; lastCarry = m
@@ -92,13 +95,13 @@ import AppKit
         let k: Double = dx > 0 ? 1 : -1; if k != shakeDir { shakeDir = k; flips.append(now) }
         flips.removeAll { now - $0 > 1.2 }; guard flips.count >= 6 else { return }
         flips = []; shaken += 1; comfy = 0; Sound.shared.play(.tick); face(.dizzy, .small, 1.6)
-        if shaken == 1 { d.say(["WAAAAH", "The room is SPINNING", "mrrrrrrrrrp!", "I'm not a snow globe!"]) }
-        else if shaken == 3, now - coinAt > 900 { coinAt = now; d.store.s.coins += 1; Sound.shared.play(.coin); p.burst(.spark, 8, color: 0xF2C14E); d.say(["A coin fell out of me?!", "That was my lunch money :3", "Fine. ONE coin. Now stop."]) }
+        if shaken == 1 { say(["WAAAAH", "The room is SPINNING", "mrrrrrrrrrp!", "I'm not a snow globe!"]) }
+        else if shaken == 3, now - coinAt > 900 { coinAt = now; d.store.s.coins += 1; Sound.shared.play(.coin); p.burst(.spark, 8, color: 0xF2C14E); say(["A coin fell out of me?!", "That was my lunch money :3", "Fine. ONE coin. Now stop."]) }
     }
     func released() {
         defer { heldAt = nil; comfy = 0; flips = []; shaken = 0; pressAt = nil }
-        if shaken >= 2 { p.start(.dizzy, 2.6); d.later(1.8) { [self] in d.say(["Everything's still spinning.", "Which way is down? Oh. That way."]) } }
-        else if comfy > 6 { d.say(["Nooo, pick me back up :3", "Aww. Over already?"]) }
+        if shaken >= 2 { p.start(.dizzy, 2.6); d.later(1.8) { [self] in say(["Everything's still spinning.", "Which way is down? Oh. That way."]) } }
+        else if comfy > 6 { say(["Nooo, pick me back up :3", "Aww. Over already?"]) }
     }
 
     // MARK: The pointer
@@ -116,12 +119,12 @@ import AppKit
         // Resting the pointer on his head: he pushes up into it.
         if over, still > 1.2, now - nuzzleAt > 3.5, NSEvent.pressedMouseButtons == 0 {
             nuzzleAt = now; p.start(.purr, 1.6); p.hop(30); p.squashV -= 4; p.burst(.heart, 1, y: -36); d.store.pet()
-            if roll(0.35) { d.say(["*headbutt*", "mrrp :3", "*nuzzles your pointer*", "scritches pls", "more. MORE."]) }
+            if roll(0.35) { say(["*headbutt*", "mrrp :3", "*nuzzles your pointer*", "scritches pls", "more. MORE."]) }
         }
         // Resting it nearby, calm: a slow blink, which is how cats say it.
         if !over, far > 60, far < 240, still > 6, now - blinkAt > 50 {
             blinkAt = now; face(.closed, .smile, 1.1); d.later(1.2) { [self] in p.burst(.heart, 1, y: -34) }
-            if roll(0.3) { d.say(["*slow blink*", "(a slow blink means I love you :3)"]) }
+            if roll(0.3) { say(["*slow blink*", "(a slow blink means I love you :3)"]) }
         }
     }
     /// Crouch, wiggle, pounce. The pointer is the dot.
@@ -135,10 +138,10 @@ import AppKit
         }
         guard d.onFloor, huntAge > 0.15 else { if huntAge > 4 { hunt = 0 }; return }
         huntN += 1; huntAt = now
-        if abs(m.x - me.x) < 44, m.y < me.y + 90, m.y > me.y - 30 { Sound.shared.play(.pop); p.start(.happy, 1); p.burst(.heart, 2, y: -30); if roll(0.6) { d.say(["GOT IT! :3", "Caught the dot!", "I got it! ...I think? *checks paws*", "Mine. :3"]) } }
-        else if roll(0.3) { d.say(["It's too FAST!", "Where'd it go??", "Sneaky dot.", ">:3"]) }
+        if abs(m.x - me.x) < 44, m.y < me.y + 90, m.y > me.y - 30 { Sound.shared.play(.pop); p.start(.happy, 1); p.burst(.heart, 2, y: -30); if roll(0.6) { say(["GOT IT! :3", "Caught the dot!", "I got it! ...I think? *checks paws*", "Mine. :3"]) } }
+        else if roll(0.3) { say(["It's too FAST!", "Where'd it go??", "Sneaky dot.", ">:3"]) }
         let more = game ? gAge < 25 : now - (jit.last ?? -9) < 2 && huntN < 6
-        if more { hunt = 1; huntAge = 0 } else { hunt = 0; if !game, huntN >= 6 { d.say(["I'll get it next time >:3", "Okay. Break. That dot is GOOD."]) } }
+        if more { hunt = 1; huntAge = 0 } else { hunt = 0; if !game, huntN >= 6 { say(["I'll get it next time >:3", "Okay. Break. That dot is GOOD."]) } }
     }
     /// Gone a while? He sits under the pointer and waits. Back? He's thrilled.
     private func away(_ dt: Double, _ m: CGPoint) {
@@ -146,7 +149,7 @@ import AppKit
         if idleIn <= 0 {
             idleIn = 1; let idle = Senses.idleSeconds
             if !afk, idle > 300, d.unoccupied { afk = true; d.wait(3600, to: clampX(m.x)) }
-            else if afk, idle < 2 || !d.waiting { afk = false; d.unwait(); guard idle < 2 else { return }; p.start(.happy, 1.6); p.hop(80); p.burst(.heart, 5, y: -30); Sound.shared.play(.chirp); d.say(["You're back!! :3", "I waited SO long. (I napped.)", "Welcome back! I guarded your pointer.", "There you are! :3"]) }
+            else if afk, idle < 2 || !d.waiting { afk = false; d.unwait(); guard idle < 2 else { return }; p.start(.happy, 1.6); p.hop(80); p.burst(.heart, 5, y: -30); Sound.shared.play(.chirp); say(["You're back!! :3", "I waited SO long. (I napped.)", "Welcome back! I guarded your pointer.", "There you are! :3"]) }
         }
         if afk, d.arrived { face(.closed, .smile, 0.3); p.look = (0, -1); if Double.random(in: 0...1) < dt * 0.7 { p.particles.append(Particle(kind: .zed, x: 10, y: -32, vx: 5, vy: -9, life: 2, color: 0xC9D6FF)) } }
     }
@@ -157,9 +160,9 @@ import AppKit
     private func windows(_ dt: Double) {
         let r = d.ledgeRect; defer { lastLedge = r }
         if let r, let was = lastLedge, abs(r.width - was.width) < 1, abs(r.height - was.height) < 1 { quake = quake * pow(0.1, dt) + hypot(r.minX - was.minX, r.maxY - was.maxY) } else { quake = 0 }
-        if quake > 90, d.onFloor { p.squashV += sin(now * 40) * 1.2; face(.wide, .small); if now - quakeAt > 12 { quakeAt = now; d.say(["EARTHQUAKE!", "Wheee! Window ride! :3", "Where are we going?!", "Hold on tight!"]) } }
+        if quake > 90, d.onFloor { p.squashV += sin(now * 40) * 1.2; face(.wide, .small); if now - quakeAt > 12 { quakeAt = now; say(["EARTHQUAKE!", "Wheee! Window ride! :3", "Where are we going?!", "Hold on tight!"]) } }
         if lastLedge != nil, r == nil, d.inAir, abs(d.vy) < 1 { fellOff = true }
-        if fellOff, d.onFloor { fellOff = false; p.start(.dizzy, 1.4); d.say(["HEY. I was sitting there!", "Who moved my window?!", "Rude. I was napping up there :3"]) }
+        if fellOff, d.onFloor { fellOff = false; p.start(.dizzy, 1.4); say(["HEY. I was sitting there!", "Who moved my window?!", "Rude. I was napping up there :3"]) }
     }
 
     // MARK: Presents
@@ -170,10 +173,10 @@ import AppKit
         guard gift == nil, now > nextGift, pets - petsSeen >= 12, d.unoccupied, d.onFloor, roll(dt * 0.2) else { return }
         petsSeen = pets; nextGift = now + .random(in: 900...1800)
         let k = Gift.allCases.randomElement()!, x = clampX(d.spot.x + (p.flip ? -34 : 34))
-        d.wait(3); p.start(.sniff, 1.2); d.say(["I got you something!", "Wait there. I have a present.", "Close your eyes! ...okay, open."])
+        d.wait(3); p.start(.sniff, 1.2); say(["I got you something!", "Wait there. I have a present.", "Close your eyes! ...okay, open."])
         d.later(1.4) { [self] in
             gift = k; giftAge = 0; giftPos = CGPoint(x: x, y: d.spot.y + 14); giftSprite.draw(PlayArt.gift(k), at: giftPos)
-            Sound.shared.play(.gift); p.start(.happy, 1.2); d.say(["For you! Point at it to take it :3", "Take it! It's yours!"])
+            Sound.shared.play(.gift); p.start(.happy, 1.2); say(["For you! Point at it to take it :3", "Take it! It's yours!"])
         }
     }
     private func runGift(_ dt: Double, _ m: CGPoint) {
@@ -191,8 +194,8 @@ import AppKit
             case .button: ["A shiny button! 3 coins' worth. Don't ask where from.", "Found it in the couch. We're rich :3"]
             case .drawing: ["I drew you! That's you. With the big head.", "A portrait! I got your good side :3"]
             }
-            d.say(lines)
-        } else if giftAge > 45 { gift = nil; giftSprite.hide(); if d.able { d.say(["I'll keep it then :3", "Fine. It's MY present now."]) } }
+            say(lines)
+        } else if giftAge > 45 { gift = nil; giftSprite.hide(); if d.able { say(["I'll keep it then :3", "Fine. It's MY present now."]) } }
     }
 
     // MARK: Games
@@ -203,10 +206,10 @@ import AppKit
         if g == .treat { toss(); return }
         game = g; gAge = 0; gPhase = 0; gNext = 0; gGrace = 0
         switch g {
-        case .laser: hunt = 1; huntAge = 0; huntN = 0; d.say(["Wiggle your pointer on the floor! Where's the dot?!", "Laser pointer! I'm SO ready."])
-        case .hide: d.wait(60); d.say(["Hide and seek! Count to ten. No peeking!", "Close your eyes! I'm hiding! :3"])
-        case .sneak: gN = 3; gLooking = false; gNext = 2.5; d.say(["I'm not looking... :3", "Bet you can't sneak up on me. Touch me with your pointer!"])
-        case .stare: gNext = 4; d.say(["Staring contest. Keep your pointer still. GO.", "Don't move your pointer. Don't blink. Starting... now."])
+        case .laser: hunt = 1; huntAge = 0; huntN = 0; say(["Wiggle your pointer on the floor! Where's the dot?!", "Laser pointer! I'm SO ready."])
+        case .hide: d.wait(60); say(["Hide and seek! Count to ten. No peeking!", "Close your eyes! I'm hiding! :3"])
+        case .sneak: gN = 3; gLooking = false; gNext = 2.5; say(["I'm not looking... :3", "Bet you can't sneak up on me. Touch me with your pointer!"])
+        case .stare: gNext = 4; say(["Staring contest. Keep your pointer still. GO.", "Don't move your pointer. Don't blink. Starting... now."])
         case .treat: break
         }
     }
@@ -218,15 +221,16 @@ import AppKit
     private func run(_ g: Game, _ dt: Double, _ m: CGPoint, _ speed: Double) {
         switch g {
         case .laser:
-            if hunt == 0 { if gAge < 25 { hunt = 1; huntAge = 0 } else { stop(); d.say(["I'll get it next time >:3", "Best game. 10 out of 10."]); return } }
+            if hunt == 0 { if gAge < 25 { hunt = 1; huntAge = 0 } else { stop(); say(["I'll get it next time >:3", "Best game. 10 out of 10."]); return } }
             stalk(dt, m, game: true)
         case .hide:
             if gPhase == 0, gAge > 1.4 { gPhase = 1; d.puff(); Sound.shared.play(.pop); d.hidden = true }
             else if gPhase == 1, gAge > 3 { gPhase = 2; gAge = 0; d.hideSomewhere(); p.smallTo = 0.4; p.smallLeft = 999; d.wait(60); d.hidden = false }
             else if gPhase == 2 {
+                d.shush() // a speech bubble would give him away
                 p.walking = false; if !d.waiting { d.wait(60) }
                 if gAge > 15, Int(gAge / 5) != Int((gAge - dt) / 5) { p.burst(.note, 1, color: 0xFFD74F, y: -16) } // a giggle, for a hint
-                if gAge > 50 { stop(); p.hop(90); p.start(.happy, 1.4); d.say(["I WIN :3", "Too good at hiding. It's a curse.", "Here I am! You'd NEVER have found me."]) }
+                if gAge > 50 { stop(); p.hop(90); p.start(.happy, 1.4); say(["I WIN :3", "Too good at hiding. It's a curse.", "Here I am! You'd NEVER have found me."]) }
             }
         case .sneak:
             guard d.onFloor else { return }
@@ -235,43 +239,43 @@ import AppKit
             p.flip = gLooking ? toward : !toward; face(gLooking ? .wide : .closed, gLooking ? .small : .smile)
             if d.touching(m), !gLooking {
                 stop(); p.start(.startle, 1); p.hop(100); Sound.shared.play(.eek); d.store.s.coins += 3; d.later(1.2) { [self] in p.start(.giggle, 1.6); Sound.shared.play(.coin) }
-                d.say(["EEP! You got me! 3 coins :3", "AAH! How are you so QUIET?", "I didn't hear a THING. Take 3 coins."]); return
+                say(["EEP! You got me! 3 coins :3", "AAH! How are you so QUIET?", "I didn't hear a THING. Take 3 coins."]); return
             }
             if near, gAge > gGrace, gLooking ? speed > 60 : speed > 1600 {
                 gN -= 1; gLooking = true; gNext = gAge + 1.6; gGrace = gAge + 1.6; p.hop(40)
-                if gN <= 0 { stop(); p.start(.giggle, 1.6); d.say(["I win! Sneakiness: zero :3", "Too loud! I always know >:3"]) }
-                else { d.say(["I SAW that >:3", "Caught you! \(gN) tries left.", "Freeze! ...too late."]) }
+                if gN <= 0 { stop(); p.start(.giggle, 1.6); say(["I win! Sneakiness: zero :3", "Too loud! I always know >:3"]) }
+                else { say(["I SAW that >:3", "Caught you! \(gN) tries left.", "Freeze! ...too late."]) }
             }
             if gAge > 90 { stop() }
         case .stare:
             d.wait(1); face(.wide, .flat)
-            if gAge > 1.5, speed > 15 { stop(); p.start(.happy, 1.4); d.say(["You moved! I win >:3", "Ha! Staring champion :3", "Weak. Very weak. :3"]); return }
+            if gAge > 1.5, speed > 15 { stop(); p.start(.happy, 1.4); say(["You moved! I win >:3", "Ha! Staring champion :3", "Weak. Very weak. :3"]); return }
             if gAge > gNext, gAge < 13 {
                 gNext = gAge + .random(in: 2.5...3.5)
                 switch Int.random(in: 0..<5) {
-                case 0: p.squashV -= 8; d.say(["*wiggles*", "*wiggle wiggle*"])
-                case 1: d.say(["...boop?", "Look! A bird! ...no?"])
-                case 2: p.hop(50); d.say(["Hehe.", "Don't laugh. DON'T LAUGH."])
-                case 3: p.burst(.spark, 6); d.say(["*sparkles distractingly*"])
-                default: d.say([":3", ">:3", "-w-"])
+                case 0: p.squashV -= 8; say(["*wiggles*", "*wiggle wiggle*"])
+                case 1: say(["...boop?", "Look! A bird! ...no?"])
+                case 2: p.hop(50); say(["Hehe.", "Don't laugh. DON'T LAUGH."])
+                case 3: p.burst(.spark, 6); say(["*sparkles distractingly*"])
+                default: say([":3", ">:3", "-w-"])
                 }
             }
-            if gAge > 14 { stop(); face(.closed, .frown, 0.8); d.store.s.coins += 2; Sound.shared.play(.coin); d.later(0.6) { [self] in d.say(["NOOO I blinked! 2 coins for you.", "My eyes were DRY. You win. 2 coins :3"]) } }
+            if gAge > 14 { stop(); face(.closed, .frown, 0.8); d.store.s.coins += 2; Sound.shared.play(.coin); d.later(0.6) { [self] in say(["NOOO I blinked! 2 coins for you.", "My eyes were DRY. You win. 2 coins :3"]) } }
         case .treat: game = nil
         }
     }
     private func found() {
         let n = max(1, 5 - Int(gAge / 10)); stop()
         p.hop(90); p.start(.happy, 1.6); p.burst(.heart, 5, y: -30); d.store.s.coins += n; Sound.shared.play(.coin)
-        d.say(["You found me! \(n) coin\(n == 1 ? "" : "s") :3", "How did you KNOW? Fine. \(n) coin\(n == 1 ? "" : "s").", "Again! I'll hide better next time!"])
+        say(["You found me! \(n) coin\(n == 1 ? "" : "s") :3", "How did you KNOW? Fine. \(n) coin\(n == 1 ? "" : "s").", "Again! I'll hide better next time!"])
     }
     /// A little fish treat drops from where you clicked, and he runs for it. Catches it in the air if he can.
     private func toss() {
         treats.removeAll { now - $0 > 3600 }
-        guard treats.count < 6 else { d.say(["I'm stuffed :3 Maybe later.", "No more treats. ...okay ONE more. No! Later."]); return }
+        guard treats.count < 6 else { say(["I'm stuffed :3 Maybe later.", "No more treats. ...okay ONE more. No! Later."]); return }
         treats.append(now); let m = NSEvent.mouseLocation
         treat = CGPoint(x: clampX(m.x), y: max(m.y, d.spot.y + 160)); treatVY = 60; treatDown = false; treatAge = 0; Sound.shared.play(.tap)
-        d.say(["A TREAT?!", "Is that for me? It's for me.", "Treat treat treat treat"])
+        say(["A TREAT?!", "Is that for me? It's for me.", "Treat treat treat treat"])
     }
     private func runTreat(_ dt: Double) {
         guard var t = treat, let f = d.floorFrame else { return }
@@ -288,7 +292,7 @@ import AppKit
         if abs(t.x - me.x) < 22, t.y < me.y + 80, t.y > me.y - 10 {
             treat = nil; treatSprite.hide(); p.start(.eat(.toast), 1.6); Sound.shared.play(.eat)
             let s = d.store; s.s.food = min(100, s.s.food + 3); s.s.joy = min(100, s.s.joy + 1)
-            if !treatDown { p.hop(90); p.burst(.spark, 6); d.say(["Caught it! In the AIR! :3", "Nice throw!", "Did you SEE that catch?"]) } else { d.say(["Nom :3", "Crunchy!", "Fish-shaped. My favourite shape."]) }
+            if !treatDown { p.hop(90); p.burst(.spark, 6); say(["Caught it! In the AIR! :3", "Nice throw!", "Did you SEE that catch?"]) } else { say(["Nom :3", "Crunchy!", "Fish-shaped. My favourite shape."]) }
             return
         }
         _ = d.walk(to: t.x, 260, dt)
