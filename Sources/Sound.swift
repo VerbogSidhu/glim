@@ -17,7 +17,7 @@ import CoreMediaIO
     static var voiceOn: Bool { get { UserDefaults.standard.object(forKey: "soundVoice") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "soundVoice") } }
     static var volume: Float { Float(0.5 * level) }
     /// Nobody is listening while the screen is off, and nobody wants a mrrp in the middle of a call.
-    var ready: Bool { enabled && level > 0 && CGDisplayIsAsleep(CGMainDisplayID()) == 0 && Hush.shared.calm }
+    var ready: Bool { enabled && Self.level > 0 && CGDisplayIsAsleep(CGMainDisplayID()) == 0 && Hush.shared.calm }
 
     func play(_ cue: Cue) {
         guard ready else { return }
@@ -159,9 +159,14 @@ enum Wav {
     }
     func forget() { lookedAt = -99; why = nil }
 
-    private static func value<T>(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector, _ zero: T) -> T? {
-        var a = AudioObjectPropertyAddress(mSelector: sel, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain), v = zero, size = UInt32(MemoryLayout<T>.size)
+    private static func number(_ obj: AudioObjectID, _ sel: AudioObjectPropertySelector) -> Int32? {
+        var a = AudioObjectPropertyAddress(mSelector: sel, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain), v = Int32(0), size = UInt32(MemoryLayout<Int32>.size)
         return AudioObjectGetPropertyData(obj, &a, 0, nil, &size, &v) == noErr ? v : nil
+    }
+    private static func bundle(_ obj: AudioObjectID) -> String {
+        var a = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyBundleID, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var id: Unmanaged<CFString>?, size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        return AudioObjectGetPropertyData(obj, &a, 0, nil, &size, &id) == noErr ? (id?.takeRetainedValue() as String?) ?? "" : ""
     }
     /// Another app recording from any microphone. Siri's listener and Glim's own beat-tap don't count.
     static func micBusy() -> Bool {
@@ -171,9 +176,8 @@ enum Wav {
         var list = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
         guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &list) == noErr else { return false }
         return list.contains { obj in
-            guard value(obj, kAudioProcessPropertyIsRunningInput, UInt32(0)) == 1, value(obj, kAudioProcessPropertyPID, pid_t(0)) != me else { return false }
-            let bundle = (value(obj, kAudioProcessPropertyBundleID, Unmanaged<CFString>?.none) ?? nil).map { $0.takeRetainedValue() as String } ?? ""
-            return !["corespeech", "siri", "assistant", "voicecontrol"].contains { bundle.lowercased().contains($0) }
+            guard number(obj, kAudioProcessPropertyIsRunningInput) == 1, number(obj, kAudioProcessPropertyPID) != me else { return false }
+            let b = bundle(obj).lowercased(); return !["corespeech", "siri", "assistant", "voicecontrol"].contains { b.contains($0) }
         }
     }
     /// Any camera that some app has switched on.
