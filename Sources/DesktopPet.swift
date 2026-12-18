@@ -26,6 +26,7 @@ import SwiftUI
     static let twisty = trace && ProcessInfo.processInfo.environment["GLIM_TWIST"] != nil
     let music = MusicListener()
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
+    private var factsSaid: MusicListener.Song?, milestonesSeen = 0, suggestedAt = -999.0, suggesting = false
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, toldTempo = false, headbang = 0
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
@@ -453,7 +454,7 @@ import SwiftUI
             toldTempo = true
             if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true) }
         }
-        sing()
+        sing(); lastfmNews()
         // Loud again after a quiet stretch.
         if music.drops != dropsSeen { dropsSeen = music.drops; if Self.trace { print("DROP") }; pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if Self.twisty || Double.random(in: 0...1) < 0.7 { talk(["THE DROP!", "HERE IT COMES!", "WOOOO!", "Oh it DROPPED.", "My whole body just went BOOM."], always: true) } }
         if music.quietFor > 3, !saidQuiet { saidQuiet = true; if Double.random(in: 0...1) < 0.4 { talk(["Shh. Quiet bit.", "Ooh, the calm part.", "Waiting for it to come back...", "*sways gently*"]) }; if pet.held == nil, Double.random(in: 0...1) < 0.5 { pet.held = .lighter; heldLeft = 10 } } else if music.quietFor == 0 { saidQuiet = false }
@@ -476,7 +477,7 @@ import SwiftUI
     private func announce(_ s: MusicListener.Song) {
         let past = world.store.s.life.memories["song"]?.note, same = past == s.name
         _ = world.store.recall("song", "song", note: s.name)
-        let artist = s.artist.lowercased(), album = s.album.lowercased(), genre = s.genre.lowercased()
+        let artist = s.artist.lowercased(), album = s.album.lowercased(), genre = music.genre.lowercased()
         var lines = ["Ooh, I like this one!", "Turn it up!", "Is this a dancing song? It's a dancing song.", "Music! My feet are moving on their own.", "Oh, this one SLAPS.", "My ears are so happy right now.",
                      "New song, new moves!", "Hold on. I need to feel this one.", "Okay okay okay, I see you.", "This is going on my playlist. I don't have a playlist. Making one.", "Bop detected.",
                      "I was BORN for this song.", "My tail knows this one.", "Shh. Listening face.", "You have great taste. Just saying.", "Oh, a VIBE.", "Volume check: perfect."]
@@ -510,6 +511,54 @@ import SwiftUI
         if same { lines = ["This one AGAIN? ...I love it.", "On repeat! Respect."] }
         talk(lines, always: always)
     }
+    /// What Last.fm says about you and this song: play counts, loved songs, your top artists, round-number scrobbles.
+    private func lastfmNews() {
+        let (n, m) = music.milestone
+        if n != milestonesSeen {
+            milestonesSeen = n; pet.hop(80); pet.burst(.spark, 14); pet.burst(.heart, 4, y: -30)
+            talk(["\(m.formatted()) scrobbles! We should have a party. This is the party.", "You just passed \(m.formatted()) scrobbles on Last.fm!", "\(m.formatted()) songs logged. That's a LOT of bopping."], always: true)
+        }
+        guard let s = music.song, factsSaid != s, vibeSince > 6, music.since > 8, let f = music.facts else { return }
+        factsSaid = s
+        let artist = s.artist.lowercased(), mine = !LastFM.username.isEmpty
+        var lines: [String] = []
+        if mine {
+            if f.plays == 0 { lines += ["First time playing this one? Me too!", "A brand new song for us. Exciting."] }
+            else if f.plays >= 100 { lines += ["That's play number \(f.plays + 1) of this one. Last.fm told me.", "\(f.plays) plays! You might like this song."] }
+            else if f.plays >= 20 { lines += ["You've played this \(f.plays) times. A classic.", "An old favourite, \(f.plays) plays in."] }
+            if f.loved { lines += ["You loved this one on Last.fm. I can see why.", "A loved track! *heart eyes*"] }
+            if let rank = music.profile?.top.firstIndex(where: { $0.lowercased() == artist }) {
+                lines.append(rank == 0 ? "\(s.artist) is your number one artist EVER." : "\(s.artist) is your number \(rank + 1) artist of all time!")
+            } else if let rank = music.profile?.recent.firstIndex(where: { $0.lowercased() == artist }), rank < 3 { lines.append("\(s.artist) again! Your top artist this week.") }
+        }
+        if f.listeners > 0, f.listeners < 5_000 { lines.append("Only \(f.listeners.formatted()) people on Last.fm know this one. Very underground.") }
+        else if f.listeners > 2_000_000 { lines.append("Over \(f.listeners / 1_000_000) million people have heard this one. And now me!") }
+        if f.loved { pet.burst(.heart, 3, y: -30) }
+        if !lines.isEmpty { talk(lines, always: Self.twisty || Double.random(in: 0...1) < 0.45) }
+        // Now and then, a tip from Last.fm's "similar artists".
+        guard !s.artist.isEmpty, clock - suggestedAt > 2400, !suggesting, Self.twisty || Double.random(in: 0...1) < 0.2 else { return }
+        suggesting = true
+        Task { [weak self] in
+            let similar = await LastFM.similar(to: s.artist)
+            guard let self else { return }; self.suggesting = false
+            let known = Set((self.music.profile?.top ?? []).map { $0.lowercased() })
+            guard self.music.song == s, let pick = similar.prefix(8).filter({ !known.contains($0.lowercased()) }).randomElement() else { return }
+            self.suggestedAt = self.clock
+            self.talk(["If you like \(s.artist), Last.fm says try \(pick).", "Psst. \(pick). Sounds a bit like this. Trust me.", "Song idea for later: something by \(pick)."], always: true)
+        }
+    }
+    /// Play, pause, skip and love from his menu, with a bit of a reaction.
+    func musicControl(_ c: MusicListener.Control) {
+        music.control(c)
+        guard able else { return }
+        switch c {
+        case .love: pet.burst(.heart, 7, y: -30); pet.hop(40); talk(["Loved! Good call.", "Hearted. This one's a keeper.", "*adds it to my heart*"], always: true)
+        case .next: talk(["Next!", "Skipping. On it.", "Ooh, what's next?"])
+        case .previous: talk(["Back again!", "One more time!"])
+        case .library: pet.burst(.note, 4, color: 0xFFD74F); talk(["Saved to your library!", "Filed away. Good song."], always: true)
+        case .playPause: break
+        }
+    }
     /// Sings a few lines along with the song, at the right moments, when the lyrics are in.
     private func sing() {
         guard music.sings, world.store.s.chatter, let pos = music.position, let lines = music.lyrics, let s = music.song else { return }
@@ -534,7 +583,7 @@ import SwiftUI
         // Every four bars, maybe a move.
         guard n % 16 == 0, case .idle = pet.act, !pet.walking, pet.held == nil else { return }
         guard Self.twisty || Double.random(in: 0...1) < (energy == .chill ? 0.3 : energy == .playful ? 0.55 : 0.85) else { return }
-        let bpm = music.beats.bpm ?? 112, bar = 4 * 60 / bpm, genre = music.song?.genre.lowercased() ?? "", h = Calendar.current.component(.hour, from: Date())
+        let bpm = music.beats.bpm ?? 112, bar = 4 * 60 / bpm, genre = music.genre.lowercased(), h = Calendar.current.component(.hour, from: Date())
         var moves = [0, 1, 2, 3, 4, 5, 6]
         if genre.contains("rock") || genre.contains("metal") || genre.contains("punk") || genre.contains("alternative") { moves += [5, 5] }
         if bpm < 90 || music.quietFor > 0 { moves += [6, 6, 6] }

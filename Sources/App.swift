@@ -83,6 +83,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             v.submenu = vs; m.addItem(v)
         }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
+        m.addItem(musicMenu())
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
@@ -95,6 +96,63 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if !world.store.away, !s.dim, Trick.allCases.contains(where: world.store.knows) { add(m, "Do a trick", #selector(trick)) }
         if MusicBox.shared.playing != nil { add(m, "Stop the music", #selector(hush)) }
         m.addItem(.separator()); add(m, "Check for Updates…", #selector(checkUpdates)); let q = NSMenuItem(title: "Quit Glim", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""); m.addItem(q)
+    }
+    /// Now playing, controls for whichever app is playing, which app to listen to, and Last.fm.
+    private func musicMenu() -> NSMenuItem {
+        let music = desk.music, top = NSMenuItem(title: "Music", action: nil, keyEquivalent: ""), m = NSMenu()
+        func item(_ t: String, _ a: Selector?, tag: Int = 0, on: Bool = false) { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = a == nil ? nil : self; i.tag = tag; i.state = on ? .on : .off; m.addItem(i) }
+        if let song = music.song {
+            item("\(music.playing ? "♪" : "❙❙") \(song.name)", nil)
+            if !song.artist.isEmpty { item("    \(song.artist)\(song.album.isEmpty ? "" : " · \(song.album)")  (\(music.from.title))", nil) }
+            if let f = music.facts, !LastFM.username.isEmpty { item("    \(f.plays == 0 ? "First play" : "\(f.plays.formatted()) plays")\(f.loved ? " · ♥ loved" : "") on Last.fm", nil) }
+            m.addItem(.separator())
+        }
+        item(music.playing ? "Pause" : "Play", #selector(control(_:)), tag: 0); item("Next Song", #selector(control(_:)), tag: 1); item("Previous Song", #selector(control(_:)), tag: 2)
+        if music.song != nil { item("Love This Song", #selector(control(_:)), tag: 3); if music.from == .cider { item("Add to Library", #selector(control(_:)), tag: 4) } }
+        m.addItem(.separator())
+        let l = NSMenuItem(title: "Listen To", action: nil, keyEquivalent: ""), ls = NSMenu()
+        for (n, src) in MusicListener.Source.allCases.enumerated() { let i = NSMenuItem(title: src.title, action: #selector(listenTo(_:)), keyEquivalent: ""); i.target = self; i.tag = n; i.state = music.source == src ? .on : .off; ls.addItem(i) }
+        ls.addItem(.separator()); let t = NSMenuItem(title: Cider.token.isEmpty ? "Cider App Token…" : "Cider App Token (set)…", action: #selector(ciderToken), keyEquivalent: ""); t.target = self; ls.addItem(t)
+        l.submenu = ls; m.addItem(l)
+        if music.ciderLocked { item("Cider wants an app token", #selector(ciderToken)) }
+        m.addItem(.separator())
+        let user = LastFM.username
+        if user.isEmpty { item("Connect Last.fm…", #selector(lastfmUser)) } else {
+            item("Last.fm: \(user)\(music.profile.map { " · \($0.scrobbles.formatted()) scrobbles" } ?? "")", nil)
+            item("Use Last.fm", #selector(lastfmToggle), on: music.lastfmOn)
+            item("Open My Last.fm Profile", #selector(lastfmProfile))
+            if music.song != nil { item("Open Song on Last.fm", #selector(lastfmSong)) }
+            item("Change Last.fm Name…", #selector(lastfmUser))
+        }
+        if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
+        top.submenu = m; return top
+    }
+    /// "12 songs today · mostly Jane Remover", from what he's counted himself.
+    private func todaysListening() -> String? {
+        let today = PetStore.stamp(Date()), mine = world.store.s.life.memories.filter { $0.key.hasPrefix("artist:") && $0.value.day == today }
+        let n = mine.values.reduce(0) { $0 + $1.today }
+        guard n > 0, let top = mine.max(by: { $0.value.today < $1.value.today })?.value else { return nil }
+        return "\(n) song\(n == 1 ? "" : "s") today\(top.today > 1 ? " · mostly \(top.note)" : "")"
+    }
+    @objc private func control(_ i: NSMenuItem) { let all: [MusicListener.Control] = [.playPause, .next, .previous, .love, .library]; desk.musicControl(all[i.tag]) }
+    @objc private func listenTo(_ i: NSMenuItem) { desk.music.source = MusicListener.Source.allCases[i.tag] }
+    @objc private func lastfmToggle() { desk.music.lastfmOn.toggle() }
+    @objc private func lastfmProfile() { if let u = LastFM.profileURL { NSWorkspace.shared.open(u) } }
+    @objc private func lastfmSong() { if let s = desk.music.song, let u = LastFM.songURL(name: s.name, artist: s.artist) { NSWorkspace.shared.open(u) } }
+    /// A little box asking for one line of text. Nil if cancelled.
+    private func askFor(_ title: String, _ info: String, _ now: String, secret: Bool = false) -> String? {
+        let a = NSAlert(); a.messageText = title; a.informativeText = info; a.addButton(withTitle: "Save"); a.addButton(withTitle: "Cancel")
+        let f: NSTextField = secret ? NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24)) : NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        f.stringValue = now; a.accessoryView = f; a.window.initialFirstResponder = f
+        NSApp.activate(); return a.runModal() == .alertFirstButtonReturn ? f.stringValue : nil
+    }
+    @objc private func ciderToken() {
+        guard let t = askFor("Cider App Token", "In Cider, turn its API on under Settings > Connectivity, make a token under Manage External Application Access, and paste it here. Leave it empty if Cider doesn't ask for one. If the Last.fm app already has one, Glim uses that.", Cider.token, secret: true) else { return }
+        Cider.token = t
+    }
+    @objc private func lastfmUser() {
+        guard let u = askFor("Last.fm", "Your Last.fm username. Glim only reads your public listening stats; he never scrobbles or needs a password. Leave it empty to turn Last.fm off.", LastFM.username) else { return }
+        LastFM.username = u; desk.music.lastfmChanged()
     }
     @objc private func feed(_ i: NSMenuItem) { if let r = i.representedObject as? String, let f = Food(rawValue: r) { world.store.feed(f) } }
     @objc private func wash() { world.store.wash() }

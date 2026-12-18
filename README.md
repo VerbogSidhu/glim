@@ -16,8 +16,12 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   magnets, paint, ice, gum, a disco ball and more, each with rare twists.
 - **Gets visitors**: birds, snails, frogs, a flying saucer, ghosts at night, snow in winter, presents, letters.
 - **Remembers things** that happened to him, and brings them up later.
-- **Dances to Music.app**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter along,
-  reacts to drops, skips and your favourite artists, and sings a line or two of the chorus.
+- **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
+  along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
+  picks the app; Automatic follows whichever one is playing.
+- **Knows your Last.fm**: give him your Last.fm name (or let him borrow it from the Last.fm app) and he knows your play counts,
+  loved tracks, top artists and scrobble milestones, mentions underground finds, and now and then suggests a similar artist.
+- **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
 
 | | |
 |---|---|
@@ -42,6 +46,13 @@ Requires macOS 15 or later, on Apple silicon.
 - **Music**: Music.app announces what's playing to the whole Mac; Glim listens for that. To find the beat he asks macOS for
   permission to hear Music's audio, and keeps only how loud it is from moment to moment. Nothing is recorded.
   Say no and he still dances, just to a steady groove. Turn it all off with **Dance to Music** in his menu.
+- **Cider**: Glim asks Cider's local API (on `127.0.0.1`, so it never leaves your Mac) what's playing, about once a second while
+  Cider is open. If Cider asks for an app token, set it under **Music > Listen To > Cider App Token…**. If the Last.fm app on this
+  Mac already has a Cider token, Glim uses that. Cider's sound is heard the same way as Music's, with the same permission.
+- **Music controls**: play, pause, skip and love in Music.app go through AppleScript, so macOS asks once if Glim may control Music.
+- **Last.fm**: with a username set, Glim asks Last.fm for your public stats and for facts about the song that's playing, sending
+  your username and the song's title and artist. He reads, never scrobbles, and never needs your password. If the Last.fm app
+  on this Mac is signed in, Glim borrows its username; change it or leave it empty under **Music > Last.fm**.
 - **Lyrics**: to sing along, Glim asks [LRCLIB](https://lrclib.net), a free public lyrics library, sending the song's title,
   artist, album and length. Turn it off with **Sing Along** in his menu.
 - **Updates**: once a day he asks GitHub for the latest release of this repo.
@@ -60,7 +71,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Version}.swift Tests/tests.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Version}.swift Tests/tests.swift -o build/tests
 ./build/tests
 ```
 
