@@ -31,6 +31,8 @@ import SwiftUI
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
+    /// Surprises that aren't visits: friends, finds, rare sights, little adventures and silliness.
+    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; return h }()
     private var visit: Visit?, vAge = 0.0, vPos = CGPoint.zero, vVel = CGVector.zero, vPhase = 0, vSeed = 0.0, vLeft = false, nextVisit = 420.0, visitBag: [Visit] = [], testVisited = false, told: [Int] = []
     private var toasted = false, dazed = false, worried = false, crowded = false, bonked = false, charge = false, bombKicks = 0, notesIn = 0.0
     private var restUntil = 0.0
@@ -98,7 +100,7 @@ import SwiftUI
         ball.update(dt); flyPlane(dt); chicken.update(dt, prey: able && state != .held && state != .tunnel ? pos : nil)
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
-        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil } }
+        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() } }
         guard shown else { return }
         clock += dt; scanIn -= dt
         music.update(dt)
@@ -123,7 +125,8 @@ import SwiftUI
         }
         singed(); antics(dt); oddities()
         gaze = nil; runVisit(dt); runCues(); groove(dt)
-        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick { invite(nil) } }
+        if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out, free: able && state == .ground && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
+        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick { invite(nil) } }
         if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
         pet.update(dt, mood: mood)
@@ -630,7 +633,7 @@ import SwiftUI
             k = visitBag.first(where: fits); visitBag.removeAll { $0 == k }
         }
         guard let k else { return }
-        if asked != nil { settle(); askedUntil = clock + 14 }
+        if asked != nil { happen.stop(); settle(); askedUntil = clock + 14 }
         if Self.trace { print("VISIT \(k)") }
         visit = k; vAge = 0; vPhase = 0; vSeed = .random(in: 0..<1); vVel = .zero
         let side = pos.x < f.midX // he's on the left, so things come from the right
@@ -646,6 +649,8 @@ import SwiftUI
         case .snow: react("snow", "snowfall", ["SNOW! On my DESKTOP!", "It's snowing! Inside the computer!", "Catch one on your tongue! Like this!"])
         }
     }
+    /// From the menu: a happening now, the one asked for or a surprise.
+    func surprise(_ h: Happening?) { guard able else { return }; if visit != nil { endVisit() }; settle(); askedUntil = clock + 14; happen.start(h) }
     private func endVisit() { visit = nil; guest.hide(); sky.hide(); if pet.float > 0 { pet.lift = pet.float; pet.float = 0 } }
     private func runVisit(_ dt: Double) {
         guard let k = visit else { return }

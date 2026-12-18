@@ -81,6 +81,10 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             let any = NSMenuItem(title: "Surprise me", action: #selector(visitor(_:)), keyEquivalent: ""); any.target = self; vs.addItem(any); vs.addItem(.separator())
             for k in DesktopPet.Visit.allCases { let i = NSMenuItem(title: k.title, action: #selector(visitor(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; vs.addItem(i) }
             v.submenu = vs; m.addItem(v)
+            let e = NSMenuItem(title: "Something random", action: nil, keyEquivalent: ""), es = NSMenu()
+            let r = NSMenuItem(title: "Surprise me", action: #selector(happening(_:)), keyEquivalent: ""); r.target = self; es.addItem(r); es.addItem(.separator())
+            for k in Happening.allCases { let i = NSMenuItem(title: k.title, action: #selector(happening(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; es.addItem(i) }
+            e.submenu = es; m.addItem(e)
         }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
         m.addItem(musicMenu())
@@ -162,6 +166,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     @objc private func singAlong() { desk.music.sings.toggle() }
     @objc private func roam() { world.store.s.roams.toggle() }
     @objc private func caper(_ i: NSMenuItem) { if let r = i.representedObject as? String, let c = DesktopPet.Caper(rawValue: r) { desk.ask(c) } }
+    @objc private func happening(_ i: NSMenuItem) { desk.surprise((i.representedObject as? String).flatMap(Happening.init(rawValue:))) }
     @objc private func visitor(_ i: NSMenuItem) { desk.invite((i.representedObject as? String).flatMap(DesktopPet.Visit.init(rawValue:))) }
     @objc private func habit(_ i: NSMenuItem) { if let r = i.representedObject as? String, let h = Habit(rawValue: r) { desk.ask(h) } }
     @objc private func lively(_ i: NSMenuItem) { if let e = DesktopPet.Energy(rawValue: i.tag) { desk.energy = e } }
