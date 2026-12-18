@@ -61,6 +61,8 @@ final class Puppet {
     var ice = 0.0
     /// A face held for a moment, for slow blinks, squishes and staring contests. It wins over everything else.
     var face: (Eyes, Mouth)?, faceLeft = 0.0
+    /// A little mark over his head (a sweat drop, a "!", a heart), held for a moment the same way.
+    var markOn: Mark?, markLeft = 0.0
     private var iceT = 0.0
     private var wisp = 0.0
     var walking = false, stride = 0.0, flip = false
@@ -125,6 +127,7 @@ final class Puppet {
         smallLeft -= dt; size += ((smallLeft > 0 ? smallTo : 1) - size) * min(1, dt * 7)
         if statue > 0 { statue = max(0, statue - dt) }
         if faceLeft > 0 { faceLeft -= dt; if faceLeft <= 0 { face = nil } }
+        if markLeft > 0 { markLeft -= dt; if markLeft <= 0 { markOn = nil } }
         if singing > 0 { singing = max(0, singing - dt) }; if rain > 0 { rain = max(0, rain - dt); if Double.random(in: 0...1) < dt * 14 { particles.append(Particle(kind: .drop, x: .random(in: -11...11), y: -tall + 4, vx: 0, vy: 46, life: 0.45)) } }
         if ice > 0 { ice -= dt; if ice <= 0 { for _ in 0..<16 { particles.append(Particle(kind: .crumb, x: .random(in: -16...16), y: .random(in: -tall...(-4)), vx: .random(in: -70...70), vy: .random(in: -60...(-10)), life: 0.8, color: Bool.random() ? 0xCDEFFF : 0x8FD3FF)) }; start(.shiver, 1.6) } } else if statue <= 0 { iceT = t }
         if soot > 0 {
@@ -225,6 +228,7 @@ final class Puppet {
         if cling { p.eyes = .happy; p.mouth = .grin; p.blush = true }
         if gear != nil { p.dangling = true; if !busy { p.eyes = t.truncatingRemainder(dividingBy: 3.7) < 0.13 ? .closed : .open; p.mouth = .grin } }
         if let f = face { p.eyes = f.0; p.mouth = f.1 }
+        if let m = markOn { p.mark = m }
         return p
     }
 
