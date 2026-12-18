@@ -19,6 +19,11 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   with him, a duckling who decides he's its mum, a firefly he blinks at, treasure maps, yarn, bubble wrap, a big red button
   he really shouldn't press, and now and then something rare: a whale drifting past, a meteor shower, the northern lights.
   They're picked by weight and wait out a cooldown, so nothing repeats too soon. **Something random** in his menu asks for one.
+- **Knows what kind of moment it is**: puddle jumping when it's raining where you are, snow angels in the snow, cocoa on cold
+  days and ice cream on hot ones, a nap in a sunbeam, a howl at the full moon, a good morning, a lunch rumble, a gentle
+  "go to bed" in the small hours. His mood joins in too: cheeky days get doodles, dreamy days get cloud-watching.
+  And for anyone who knows: a card or two from the major arcana, a blue door, a telly that's on at midnight in the rain,
+  a strange green hour after midnight, and once in a long while, something that answers when he calls.
 - **Remembers things** that happened to him, and brings them up later.
 - **Has moods and a personality that grows**: he gets bouncy, cuddly, cheeky, dreamy, smug, curious, pouty or grumpy for a while,
   and his traits drift with how you raise him (lots of pats and he gets cuddlier, lots of music and he gets musical). He notices

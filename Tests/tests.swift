@@ -111,6 +111,9 @@ import Foundation
   ok(seen.filter { $0.kind == .rare }.count < seen.filter { $0.kind == .antic }.count / 2, "rare things stay rare")
   var deck2 = HappeningDeck(); deck2.record(.whale, at: 0); ok(deck2.odds(.whale, at: 600, night: true) == 0 && deck2.odds(.firefly, at: 600, night: false) == 0 && deck2.odds(.kitty, at: 600, night: false, low: false) == 0 && deck2.odds(.stare, at: 600, night: false) > 0, "cooldowns, night-only and floor-only")
   ok(deck2.odds(.golden, at: 4 * 3600, night: false) > deck2.odds(.golden, at: 600, night: false), "the longer without something rare, the likelier")
+  let rainyMidnight = Now(hour: 0, sky: .rain); ok(Happening.telly.fits(rainyMidnight) && Happening.puddle.fits(rainyMidnight) && Happening.hiddenhour.fits(rainyMidnight) && !Happening.puddle.fits(Now(sky: .clear)) && !Happening.hiddenhour.fits(Now(hour: 1)) && !Happening.puddle.fits(Now(low: false, sky: .rain)), "weather and hour moments wait for their moment")
+  ok(Happening.howl.fits(Now(hour: 22, moon: 0.51)) && !Happening.howl.fits(Now(hour: 22, moon: 0.2)) && Happening.doodle.fits(Now(feeling: .cheeky)) && !Happening.doodle.fits(Now()) && Happening.cocoa.fits(Now(temp: -3)) && !Happening.cocoa.fits(Now()), "full moons, moods and cold days")
+  var deck3 = HappeningDeck(); let quiet = (0..<300).compactMap { deck3.draw(at: Double($0) * 300, now: Now(hour: 15)) }; ok(Double(quiet.filter { $0.kind == .nod }.count) < Double(quiet.count) * 0.08, "the winks stay rare")
   for k in Happening.allCases { _ = k.title }; ok(HappenArt.whale(1, left: true).w == 130 && HappenArt.kitty(1, pose: 2, left: false).w == 40, "happening pictures draw")
 
   // the world outside: weather, seasons, holidays, the moon

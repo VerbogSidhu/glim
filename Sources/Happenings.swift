@@ -6,14 +6,17 @@ import Foundation
 
 enum Happening: String, CaseIterable {
     case firefly, duckling, kitty, bee, jellyfish, feather, yarn, button, clover, pebble, bubblewrap, golden, whale, meteors, rainbow, aurora, treasure, dustbunny, stare, loaf, knock, mrrp, tail, count, faces
-    enum Kind: CaseIterable { case visitor, find, rare, adventure, antic }
+    case mouse, bubble, fortune, puddle, snowangel, breeze, sunbeam, icecream, cocoa, sunrise, lunch, latenight, weekend, howl, doodle, cloudshapes, paperheart, hiddenhour, tarot, bluedoor, telly, gang, awaken, bondup
+    enum Kind: CaseIterable { case visitor, find, rare, adventure, antic, moment, nod }
     var kind: Kind {
         switch self {
-        case .firefly, .duckling, .kitty, .bee: .visitor
-        case .feather, .yarn, .button, .clover, .pebble, .bubblewrap: .find
+        case .firefly, .duckling, .kitty, .bee, .mouse: .visitor
+        case .feather, .yarn, .button, .clover, .pebble, .bubblewrap, .bubble, .fortune: .find
         case .golden, .whale, .meteors, .rainbow, .aurora, .jellyfish: .rare
         case .treasure, .dustbunny: .adventure
         case .stare, .loaf, .knock, .mrrp, .tail, .count, .faces: .antic
+        case .puddle, .snowangel, .breeze, .sunbeam, .icecream, .cocoa, .sunrise, .lunch, .latenight, .weekend, .howl, .doodle, .cloudshapes, .paperheart: .moment
+        case .hiddenhour, .tarot, .bluedoor, .telly, .gang, .awaken, .bondup: .nod
         }
     }
     var title: String {
@@ -23,26 +26,68 @@ enum Happening: String, CaseIterable {
         case .golden: "A golden moment"; case .whale: "A whale"; case .meteors: "A meteor shower"; case .rainbow: "A rainbow"; case .aurora: "The northern lights"
         case .treasure: "A treasure map"; case .dustbunny: "A dust bunny"
         case .stare: "Stare at nothing"; case .loaf: "Loaf"; case .knock: "Knock something over"; case .mrrp: "Mrrp"; case .tail: "Chase his glow"; case .count: "Count to ten"; case .faces: "Practise faces"
+        case .mouse: "A snack thief"; case .bubble: "A giant bubble"; case .fortune: "A fortune cookie"
+        case .puddle: "Jump in a puddle"; case .snowangel: "Make a snow angel"; case .breeze: "A gust of wind"; case .sunbeam: "A sunbeam"; case .icecream: "An ice cream"; case .cocoa: "Hot cocoa"
+        case .sunrise: "Good morning"; case .lunch: "Lunchtime"; case .latenight: "Up too late"; case .weekend: "It's the weekend"; case .howl: "Howl at the full moon"
+        case .doodle: "A cheeky doodle"; case .cloudshapes: "Cloud shapes"; case .paperheart: "A paper heart"
+        case .hiddenhour: "The hidden hour"; case .tarot: "A tarot card"; case .bluedoor: "A blue door"; case .telly: "A telly at midnight"; case .gang: "A gang of dust bunnies"; case .awaken: "Awaken"; case .bondup: "Our bond grows"
         }
     }
     /// How likely next to everything else. Silly things are common, rare things are rare.
     var weight: Double {
         switch self {
         case .stare, .loaf, .mrrp, .tail, .faces: 6; case .knock, .count: 5
-        case .feather, .yarn, .pebble, .bubblewrap: 4; case .button: 3.5; case .clover: 1.5
-        case .firefly, .duckling, .kitty, .bee: 3.5
+        case .feather, .yarn, .pebble, .bubblewrap: 4; case .button, .fortune, .bubble: 3.5; case .clover: 1.5
+        case .firefly, .duckling, .kitty, .bee, .mouse: 3.5
         case .treasure, .dustbunny: 2.5
         case .meteors, .rainbow: 1; case .golden: 0.6; case .aurora, .jellyfish: 0.5; case .whale: 0.25
+        // These only turn up when the moment is right, so they can afford to be keen.
+        case .puddle, .snowangel, .breeze, .sunbeam, .icecream, .cocoa, .howl: 7; case .sunrise, .lunch, .latenight, .weekend: 5; case .doodle, .cloudshapes, .paperheart: 4
+        // Little nods, kept rare so they stay a wink.
+        case .hiddenhour: 6; case .telly: 4; case .tarot, .bluedoor: 1.2; case .gang: 1; case .bondup: 1.5; case .awaken: 0.3
         }
     }
     /// Minutes before the same one can happen again.
     var cooldown: Double {
-        switch kind { case .antic: 20; case .find: 40; case .visitor: 60; case .adventure: 90; case .rare: self == .whale ? 720 : 240 }
+        switch self {
+        case .whale, .awaken: return 720
+        case .sunrise, .lunch, .latenight, .weekend, .hiddenhour, .telly, .bondup: return 600 // about once a day
+        default: switch kind { case .antic: return 20; case .find: return 40; case .visitor: return 60; case .adventure: return 90; case .moment: return 120; case .nod: return 240; case .rare: return 240 }
+        }
     }
-    /// Night things at night, day things by day. Things that walk or roll in need him down on the floor.
-    func fits(night: Bool, low: Bool = true) -> Bool {
-        switch self { case .firefly, .meteors, .aurora, .jellyfish: night; case .bee, .rainbow: !night; case .duckling, .kitty, .yarn, .treasure, .dustbunny: low; default: true }
+    /// Whether it suits right now.
+    func fits(_ n: Now) -> Bool {
+        let wet = [Sky.drizzle, .rain, .storm].contains(n.sky ?? .clear)
+        switch self {
+        case .firefly, .meteors, .aurora, .jellyfish: return n.night
+        case .bee, .rainbow: return !n.night
+        case .duckling, .kitty, .yarn, .treasure, .dustbunny, .mouse, .gang, .puddle, .snowangel: return n.low && fitsWeather(n, wet)
+        case .breeze: return n.windy
+        case .sunbeam: return n.sky == .clear && (9...17).contains(n.hour)
+        case .icecream: return (n.temp ?? 0) >= 26
+        case .cocoa: return (n.temp ?? 20) <= 5
+        case .sunrise: return (6...9).contains(n.hour)
+        case .lunch: return (12...13).contains(n.hour)
+        case .latenight: return (1...3).contains(n.hour)
+        case .weekend: return n.weekend && (10...18).contains(n.hour)
+        case .howl: return n.night && abs(n.moon - 0.5) < 0.04
+        case .doodle: return n.feeling == .cheeky
+        case .cloudshapes: return n.feeling == .dreamy && !n.night
+        case .paperheart: return n.feeling == .cuddly || n.bond >= 70
+        case .hiddenhour: return n.hour == 0
+        case .telly: return wet && (n.hour == 0 || n.hour == 23)
+        case .bondup: return n.bond >= 40
+        default: return true
+        }
     }
+    private func fitsWeather(_ n: Now, _ wet: Bool) -> Bool { switch self { case .puddle: wet; case .snowangel: n.sky == .snow; default: true } }
+    func fits(night: Bool, low: Bool = true) -> Bool { fits(Now(hour: night ? 22 : 12, low: low)) }
+}
+
+/// What's going on right now, as far as happenings care: the hour, the weather, the moon and how he feels.
+struct Now {
+    var hour = 12, weekend = false, low = true, sky: Sky? = nil, temp: Double? = nil, windy = false, moon = 0.0, feeling: Feeling? = nil, bond = 0.0
+    var night: Bool { hour >= 20 || hour < 6 }
 }
 
 /// Picks what happens next. Pure bookkeeping, so it can be tested without a desktop.
@@ -54,8 +99,8 @@ struct HappeningDeck {
     /// When something rare last happened. The longer ago, the likelier the next one.
     var rareAt = 0.0
 
-    func odds(_ h: Happening, at clock: Double, night: Bool, low: Bool = true) -> Double {
-        guard h.fits(night: night, low: low) else { return 0 }
+    func odds(_ h: Happening, at clock: Double, now n: Now) -> Double {
+        guard h.fits(n) else { return 0 }
         if let t = last[h], clock - t < h.cooldown * 60 { return 0 }
         var w = h.weight
         let recent = kinds.suffix(2)
@@ -63,14 +108,16 @@ struct HappeningDeck {
         if h.kind == .rare { w *= 1 + min(4, max(0, clock - rareAt) / 3600) }
         return w
     }
+    func odds(_ h: Happening, at clock: Double, night: Bool, low: Bool = true) -> Double { odds(h, at: clock, now: Now(hour: night ? 22 : 12, low: low)) }
     /// Draws one, with `roll` from 0 to 1. Nil if nothing is allowed right now.
-    mutating func draw(at clock: Double, night: Bool, low: Bool = true, roll: Double = .random(in: 0..<1)) -> Happening? {
-        let all = Happening.allCases.map { ($0, odds($0, at: clock, night: night, low: low)) }.filter { $0.1 > 0 }, total = all.reduce(0) { $0 + $1.1 }
+    mutating func draw(at clock: Double, now n: Now, roll: Double = .random(in: 0..<1)) -> Happening? {
+        let all = Happening.allCases.map { ($0, odds($0, at: clock, now: n)) }.filter { $0.1 > 0 }, total = all.reduce(0) { $0 + $1.1 }
         guard total > 0 else { return nil }
         var left = roll * total
         for (h, w) in all { left -= w; if left < 0 { record(h, at: clock); return h } }
         record(all.last!.0, at: clock); return all.last!.0
     }
+    mutating func draw(at clock: Double, night: Bool, low: Bool = true, roll: Double = .random(in: 0..<1)) -> Happening? { draw(at: clock, now: Now(hour: night ? 22 : 12, low: low), roll: roll) }
     mutating func record(_ h: Happening, at clock: Double) { last[h] = clock; kinds = Array((kinds + [h.kind]).suffix(4)); if h.kind == .rare { rareAt = clock } }
 }
 
@@ -203,6 +250,144 @@ enum HappenArt {
         let c = PixelCanvas(40, 40)
         if tipped { c.rect(14, 24, 10, 5, 0xF4F1E8); c.rect(24, 25, 1, 3, 0x6FA8DC); c.line(15, 29, 13, 29, 0xF4F1E8); c.rect(14, 24, 10, 1, 0x6FA8DC) }
         else { c.rect(16, 19, 8, 10, 0xF4F1E8); c.rect(16, 19, 8, 2, 0x6FA8DC); c.ellipse(25, 23, 2, 2.5, 0xF4F1E8) }
+        c.outline(Ink.dark); return c
+    }
+}
+
+// Round two: weather and time-of-day moments, mood moments, and a few winks.
+extension HappenArt {
+    private static func flipped(_ c: PixelCanvas, _ left: Bool) -> PixelCanvas { guard left else { return c }; let o = PixelCanvas(c.w, c.h); o.blit(c, 0, 0, flip: true); return o }
+    static func puddle(_ t: Double, splash: Double = 0) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), w = 11 + sin(t * 2) * 0.5; c.ellipse(20, 28, w, 2.6, 0x6FA8DC, 0.85); c.ellipse(17, 27.5, 3, 0.8, 0xCDEFFF, 0.9)
+        if splash > 0 { for k in 0..<6 { let q = Double(k) / 5 * .pi, r = splash * 12; c.rect(Int(20 + cos(q) * r * 1.2), Int(26 - sin(q) * r), 2, 2, 0x8FD3FF, 1 - splash * 0.6) } }
+        return c
+    }
+    static func snowangel() -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.ellipse(20, 28, 13, 2.8, 0xF4F8FF); c.ellipse(11, 26.5, 4, 2, 0xF4F8FF); c.ellipse(29, 26.5, 4, 2, 0xF4F8FF)
+        c.ellipse(20, 28, 5, 1.4, 0xD8E6F8); c.set(18, 28, 0xB9C9E0); c.set(22, 28, 0xB9C9E0); return c
+    }
+    static func leaf(_ t: Double, _ col: RGB) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), s = sin(t * 6) * 2.5; c.poly([(14, 20 + s), (20, 15), (27, 20 - s), (20, 25)], col); c.line(15, 20 + s, 26, 20 - s, Ink.dark); c.outline(Ink.dark); return c
+    }
+    static func sunbeam(_ alpha: Double) -> PixelCanvas {
+        let c = PixelCanvas(130, 130)
+        for y in 0..<130 { let x0 = 40 + Double(y) * 0.25; for x in Int(x0)..<Int(x0 + 46) { let e = min(1, min(Double(x) - x0, x0 + 46 - Double(x)) / 8); c.set(x, y, 0xFFF1B8, alpha * 0.28 * e * Double(y) / 130) } }
+        for k in 0..<6 { let y = (Double(k) * 21 + alpha * 40).truncatingRemainder(dividingBy: 120); c.set(Int(52 + y * 0.25 + Double(k * 5)), Int(y), 0xFFFFFF, alpha * 0.6) }
+        return c
+    }
+    static func icecream(_ bites: Int) -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.poly([(16, 19), (24, 19), (20, 30)], 0xD9A066); for k in 0..<3 { c.line(17 + Double(k) * 2, 20, 20 + Double(k), 27, 0xB07A44) }
+        let scoops: [(RGB, Double)] = [(0xFF9DB4, 17), (0xF4F1E8, 13), (0x8B5A3C, 9)]
+        for (i, (col, y)) in scoops.enumerated() where i < 3 - bites { c.ellipse(20, y, 4.6, 3.6, col) }
+        if bites < 3 { c.set(21, Int(scoops[2 - bites].1) - 3, 0xE5483A) }
+        c.outline(Ink.dark); return c
+    }
+    static func cocoa(_ t: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.rect(15, 19, 10, 10, 0xE5483A); c.rect(15, 19, 10, 2, 0x6B3A22); c.ellipse(26, 23.5, 2.4, 3, 0xE5483A); c.rect(17, 18, 3, 2, 0xFFFDF4); c.outline(Ink.dark)
+        for k in 0..<2 { let x = 18 + Double(k) * 4; for j in 0..<6 { let y = 16 - Double(j) - (t * 6).truncatingRemainder(dividingBy: 3); c.set(Int(x + sin(y * 0.8 + t * 3 + Double(k)) * 1.2), Int(y), 0xFFFFFF, 0.5 - Double(j) * 0.07) } }
+        return c
+    }
+    static func sandwich() -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.rect(12, 24, 16, 3, 0xE7B57D); c.rect(12, 22, 16, 2, 0x66B155); c.rect(12, 21, 16, 1, 0xE5483A); c.rect(12, 19, 16, 2, 0xFFD74F); c.rect(12, 16, 16, 3, 0xE7B57D); c.outline(Ink.dark); return c
+    }
+    /// A full moon. The hidden hour's one is green.
+    static func moon(green: Bool, alpha: Double = 1) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), col: RGB = green ? 0xB8F07A : 0xFFF4C8
+        c.ellipse(65, 65, 30, 30, col, 0.15 * alpha); c.ellipse(65, 65, 22, 22, col, alpha)
+        for (x, y, r) in [(58.0, 58.0, 4.0), (72, 70, 5), (62, 75, 2.6), (75, 56, 2.2)] { c.ellipse(x, y, r, r, green ? 0x93CC5C : 0xEADFAE, alpha) }
+        return c
+    }
+    /// A ":3" in marker, the way he'd write it.
+    static func doodle(_ drawn: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), ink: RGB = 0x3A3A48; let d = min(1, drawn)
+        if d > 0.1 { c.ellipse(13, 15, 1.6, 1.6, ink) }; if d > 0.3 { c.ellipse(13, 24, 1.6, 1.6, ink) }
+        let steps = Int(d * 20); for k in 0..<steps { let q = Double(k) / 19 * .pi * 2, y = 13 + Double(k) / 19 * 13; c.rect(Int(22 + abs(sin(q)) * 7), Int(y), 2, 2, ink) }
+        return c
+    }
+    /// A cloud shaped like a fish, a bunny or a cat.
+    static func cloud(_ shape: Int, alpha: Double) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), w: RGB = 0xFFFFFF
+        switch shape {
+        case 0: c.ellipse(60, 65, 26, 14, w, alpha); c.poly([(84, 65), (100, 52), (100, 78)], w, alpha); c.ellipse(46, 62, 2, 2, 0xB9C9E0, alpha)
+        case 1: c.ellipse(65, 72, 22, 15, w, alpha); c.ellipse(52, 58, 10, 9, w, alpha); c.ellipse(48, 40, 3.5, 11, w, alpha); c.ellipse(56, 40, 3.5, 11, w, alpha); c.ellipse(88, 74, 5, 5, w, alpha)
+        default: c.ellipse(65, 72, 24, 13, w, alpha); c.ellipse(46, 60, 11, 10, w, alpha); c.poly([(37, 55), (39, 43), (45, 52)], w, alpha); c.poly([(48, 51), (54, 42), (55, 53)], w, alpha); c.line(88, 70, 100, 52, w, alpha, width: 4)
+        }
+        return c
+    }
+    static func paperheart(_ t: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), y = 20 + sin(t * 3) * 1.5
+        c.ellipse(17, y - 2, 4, 3.6, 0xFF9DB4); c.ellipse(23, y - 2, 4, 3.6, 0xFF9DB4); c.poly([(13, y - 1), (27, y - 1), (20, y + 7)], 0xFF9DB4); c.line(20, y - 4, 20, y + 6, 0xE86A92); c.outline(Ink.dark); return c
+    }
+    /// The major arcana he can draw: the Fool, the Magician, the Lovers, the Chariot, Strength, the Star, the Moon and the Sun.
+    static let arcana = ["0 The Fool", "I The Magician", "VI The Lovers", "VII The Chariot", "VIII Strength", "XVII The Star", "XVIII The Moon", "XIX The Sun"]
+    static func tarot(_ face: Int, turn: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), w = max(1, abs(cos(turn * .pi)) * 7), back = cos(turn * .pi) > 0
+        c.rect(Int(20 - w), 9, Int(w * 2), 22, back ? 0x2E3A78 : 0xFFF6DE)
+        if w > 4 {
+            if back { c.rect(Int(20 - w) + 2, 11, Int(w * 2) - 4, 18, 0x3E4E9A); c.ellipse(20, 20, 2.4, 2.4, 0xFFD74F) }
+            else { c.rect(14, 11, 12, 18, 0xE9DFC8)
+                switch face {
+                case 0: c.line(16, 26, 23, 15, 0x8A6A3A); c.ellipse(23.5, 14.5, 2, 2, 0xE5483A)
+                case 1: c.line(20, 14, 20, 25, 0x7A5FC0, width: 2); c.ellipse(20, 13, 1.6, 1.6, 0xFFD74F)
+                case 2: c.ellipse(17.5, 19, 2, 2, 0xE86A92); c.ellipse(22.5, 21, 2, 2, 0xE86A92)
+                case 3: c.ellipse(20, 20, 4, 4, 0x8A6A3A); c.ellipse(20, 20, 2, 2, 0xE9DFC8); c.line(16, 20, 24, 20, 0x8A6A3A)
+                case 4: c.ellipse(20, 21, 3.4, 3, 0xF2A24B); c.ellipse(18, 17.5, 1.2, 1.2, 0xF2A24B); c.ellipse(22, 17.5, 1.2, 1.2, 0xF2A24B)
+                case 5: c.line(20, 14, 20, 26, 0xFFD74F); c.line(14, 20, 26, 20, 0xFFD74F); c.line(16, 16, 24, 24, 0xFFD74F, 0.7); c.line(24, 16, 16, 24, 0xFFD74F, 0.7)
+                case 6: c.ellipse(20, 20, 4.5, 4.5, 0xC9D7F0); c.ellipse(22, 18.5, 4, 4, 0xE9DFC8)
+                default: c.ellipse(20, 20, 3.6, 3.6, 0xFFB347); for k in 0..<8 { let q = Double(k) * .pi / 4; c.set(Int(20 + cos(q) * 5.5), Int(20 + sin(q) * 5.5), 0xFFB347) }
+                } }
+        }
+        c.outline(Ink.dark); return c
+    }
+    /// A small blue door, standing on nothing. Opens a crack.
+    static func door(open: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.rect(12, 5, 16, 24, 0x1E2A5C)
+        if open > 0 { c.rect(14, 7, 12, 22, 0x0D1230); c.rect(14, 7, Int(12 * open * 0.6), 22, 0x9DB8FF, 0.5) }
+        c.rect(14 + Int(open * 7), 7, 12 - Int(open * 7), 22, 0x2F4AA8); c.rect(16 + Int(open * 7), 9, max(1, 8 - Int(open * 7)), 8, 0x3E5CC0); c.set(23, 18, 0xFFD74F); c.set(24, 18, 0xFFD74F)
+        c.outline(Ink.dark); return c
+    }
+    static func butterfly(_ t: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), f = abs(sin(t * 12)); c.ellipse(20 - 3 * f, 19, 3 * f + 0.5, 3, 0x4F7BFF); c.ellipse(20 + 3 * f, 19, 3 * f + 0.5, 3, 0x4F7BFF)
+        c.ellipse(20 - 2 * f, 22, 2 * f + 0.5, 2, 0x8FB0FF); c.ellipse(20 + 2 * f, 22, 2 * f + 0.5, 2, 0x8FB0FF); c.line(20, 17, 20, 23, Ink.dark); return c
+    }
+    /// An old telly on little legs: 0 static, 1 a little silhouette that looks a lot like him.
+    static func telly(_ t: Double, showing: Int) -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.rect(9, 9, 22, 17, 0x6B5849); c.rect(11, 11, 15, 13, 0x22222A); c.line(13, 26, 11, 29, Ink.dark); c.line(27, 26, 29, 29, Ink.dark); c.line(17, 9, 14, 4, Ink.dark); c.line(23, 9, 26, 4, Ink.dark)
+        c.set(28, 13, 0xFFD74F); c.set(28, 16, 0xB9C2CC)
+        for y in 11..<24 { for x in 11..<26 { let n = sin(Double(x * 13 + y * 7) + t * 40) > 0.2; c.set(x, y, n ? 0xD8D8E0 : 0x55555F, showing == 1 ? 0.35 : 0.9) } }
+        if showing == 1 { c.ellipse(18.5, 19, 3.6, 3.6, 0xFFE27A, 0.9); c.rect(16, 21, 6, 3, 0xFFE27A, 0.9); c.set(17, 18, 0x22222A); c.set(20, 18, 0x22222A) }
+        c.outline(Ink.dark); return c
+    }
+    static func mouse(_ t: Double, left: Bool, crumb: Bool) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), b = abs(sin(t * 16)); c.ellipse(19, 26 - b, 5, 3, 0xA8A4B4); c.ellipse(24, 24.5 - b, 2.6, 2.2, 0xA8A4B4); c.ellipse(23, 22 - b, 1.6, 1.6, 0xF4A3B8)
+        c.set(26, Int(24 - b), Ink.dark); c.set(27, Int(25 - b), 0xF4A3B8); c.line(14, 26, 8, 24 + sin(t * 9), 0xF4A3B8); if crumb { c.rect(27, Int(25 - b), 3, 2, 0xE7B57D) }
+        c.outline(Ink.dark); return flipped(c, left)
+    }
+    static func bubble(_ t: Double, r: Double = 16) -> PixelCanvas {
+        let c = PixelCanvas(40, 40)
+        for k in 0..<64 { let q = Double(k) / 64 * .pi * 2; c.set(Int(20 + cos(q) * r), Int(20 + sin(q) * r), [0xCDEFFF, 0xFFC8F0, 0xC8FFE0][Int(q * 1.5 + t * 2) % 3], 0.8) }
+        c.ellipse(20, 20, r - 1, r - 1, 0xEAF6FF, 0.12); c.ellipse(20 - r * 0.45, 20 - r * 0.45, 2, 1.4, 0xFFFFFF, 0.9); return c
+    }
+    static func fortune(open: Bool) -> PixelCanvas {
+        let c = PixelCanvas(40, 40)
+        if open { c.ellipse(14, 25, 5, 3.4, 0xE8B866); c.ellipse(27, 25, 5, 3.4, 0xE8B866); c.rect(15, 18, 11, 3, 0xFFFDF4); c.line(17, 19.5, 24, 19.5, 0xE5483A) }
+        else { c.ellipse(20, 24, 8, 5, 0xE8B866); c.line(13, 24, 27, 24, 0xC9933F); c.rect(24, 21, 4, 1, 0xFFFDF4) }
+        c.outline(Ink.dark); return c
+    }
+    /// What answers when he calls: a tall flame-spirit in his own shape, mostly glow.
+    static func spirit(_ t: Double, alpha: Double) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), a = alpha
+        for k in 0..<76 { let y = 112 - Double(k), q = Double(k) / 76, w = 20 * sin(q * .pi) + 4 + sin(t * 6 + q * 12) * 2; c.line(65 - w, y, 65 + w, y, q > 0.8 ? 0x8FB0FF : 0x3E6CE0, a * (0.2 + q * 0.25)) }
+        for k in 0..<6 { let x = 50 + Double(k) * 6, h = 14 + sin(t * 5 + Double(k)) * 5; c.poly([(x - 3, 40), (x, 40 - h), (x + 3, 40)], 0x8FB0FF, a * 0.6) }
+        c.ellipse(65, 50, 16, 14, 0xCFE0FF, a * 0.5); c.rect(56, 47, 5, 3, 0x1E2A5C, a); c.rect(69, 47, 5, 3, 0x1E2A5C, a)
+        c.set(63, 56, 0x1E2A5C, a); c.set(64, 57, 0x1E2A5C, a); c.set(65, 56, 0x1E2A5C, a); c.set(66, 57, 0x1E2A5C, a); c.set(67, 56, 0x1E2A5C, a) // :3, naturally
+        return c
+    }
+    /// A little card with as many stars as the bond has grown.
+    static func bondcard(_ stars: Int, t: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40); c.rect(9, 13, 22, 14, 0x2E3A78); c.rect(10, 14, 20, 12, 0x3E4E9A)
+        for k in 0..<5 { let x = 12 + k * 4, on = k < stars; c.set(x + 1, 19, on ? 0xFFD74F : 0x6B78B8); c.set(x, 20, on ? 0xFFD74F : 0x6B78B8); c.set(x + 1, 20, on ? 0xFFF6B0 : 0x6B78B8); c.set(x + 2, 20, on ? 0xFFD74F : 0x6B78B8); c.set(x + 1, 21, on ? 0xFFD74F : 0x6B78B8) }
+        if sin(t * 5) > 0.5 { c.set(28, 15, 0xFFFFFF) }
         c.outline(Ink.dark); return c
     }
 }

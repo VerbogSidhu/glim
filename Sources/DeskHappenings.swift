@@ -9,10 +9,10 @@ import AppKit
     /// Keep him here for this long, walking to x if given.
     var hold: (Double, Double?) -> Void = { _, _ in }
     var puff: (CGPoint) -> Void = { _ in }
-    private let pet: Puppet, store: PetStore, thing = Sprite(), extra = Sprite(), big = Sprite(260)
+    private let pet: Puppet, store: PetStore, thing = Sprite(), extra = Sprite(), more = Sprite(), big = Sprite(260)
     private var deck = HappeningDeck(), clock = 0.0, nextAt = 150.0, tested = false, st = Stage()
     private(set) var now: Happening?
-    private var age = 0.0, phase = 0, p = CGPoint.zero, v = CGVector.zero, from = 1.0, seed = 0.0, n = 0, spot = 0.0, beat = 0
+    private var age = 0.0, was = -1.0, phase = 0, p = CGPoint.zero, v = CGVector.zero, from = 1.0, seed = 0.0, n = 0, spot = 0.0, beat = 0
     var on: Bool { now != nil }
     init(_ pet: Puppet, _ store: PetStore) { self.pet = pet; self.store = store }
 
@@ -22,31 +22,42 @@ import AppKit
         if DesktopPet.trace, !tested, clock > 4, let h = ProcessInfo.processInfo.environment["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
         if now == nil, clock > nextAt {
             nextAt = clock + (s.energy == 2 ? .random(in: 50...120) : s.energy == 1 ? .random(in: 150...320) : .random(in: 200...480))
-            if s.free, let h = deck.draw(at: clock, night: s.night, low: s.low) { begin(h) }
+            if s.free, let h = deck.draw(at: clock, now: moment(s)) { begin(h) }
         }
         guard let h = now else { return nil }
         guard s.frame != .zero, s.calm || h.kind == .rare else { stop(); return nil }
-        age += dt; return run(h, dt)
+        was = age; age += dt; return run(h, dt)
     }
     /// From the menu: this one now, or whatever the deck picks.
     func start(_ asked: Happening?) {
         guard st.calm, st.frame != .zero else { return }
         stop()
-        if let h = asked { deck.record(h, at: clock); begin(h) } else if let h = deck.draw(at: clock, night: st.night, low: st.low) ?? deck.draw(at: clock + 86400 * 2, night: st.night, low: st.low) { begin(h) }
+        if let h = asked { deck.record(h, at: clock); begin(h) } else if let h = deck.draw(at: clock, now: moment(st)) ?? deck.draw(at: clock + 86400 * 2, now: moment(st)) { begin(h) }
     }
-    func stop() { if now != nil { hold(0, nil) }; now = nil; thing.hide(); extra.hide(); big.hide() }
+    func stop() { if now != nil { hold(0, nil) }; if pet.float > 0 { pet.lift = pet.float; pet.float = 0 }; now = nil; thing.hide(); extra.hide(); more.hide(); big.hide() }
+    /// The hour, the weather, the moon and his mood, for picking what suits.
+    private func moment(_ s: Stage) -> Now {
+        let d = Calendar.current.dateComponents([.hour, .weekday], from: Date()), o = Weatherman.fresh
+        return Now(hour: d.hour ?? 12, weekend: [1, 7].contains(d.weekday ?? 2), low: s.low, sky: o?.sky, temp: o?.temp, windy: o?.windy ?? false, moon: Days.moon(Date()), feeling: store.s.heart.feeling, bond: store.s.bond)
+    }
     /// Draws only while something's still happening, so nothing lingers after it ends.
     private func show(_ sp: Sprite, _ c: @autoclosure () -> PixelCanvas, at q: CGPoint) { if now != nil { sp.draw(c(), at: q) } }
 
     private func begin(_ h: Happening) {
         if DesktopPet.trace { print("HAPPEN \(h)") }
-        now = h; age = 0; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero
+        now = h; age = 0; was = -1; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero
         let f = st.frame; from = st.pos.x < f.midX ? 1 : -1 // things come from the roomier side
         switch h {
-        case .duckling, .kitty, .yarn, .dustbunny: p = CGPoint(x: from > 0 ? f.maxX + 20 : f.minX - 20, y: f.minY + 16)
+        case .duckling, .kitty, .yarn, .dustbunny, .mouse, .gang: p = CGPoint(x: from > 0 ? f.maxX + 20 : f.minX - 20, y: f.minY + 16)
         case .firefly, .bee: p = CGPoint(x: st.pos.x + from * 320, y: st.pos.y + st.head + 120)
         case .feather, .treasure: p = CGPoint(x: st.pos.x + from * 50, y: st.pos.y + st.head + 260)
-        case .bubblewrap: p = CGPoint(x: aside(46), y: f.maxY - 20)
+        case .bubblewrap, .fortune, .lunch: p = CGPoint(x: aside(46), y: f.maxY - 20)
+        case .bubble, .tarot: p = CGPoint(x: st.pos.x + from * 30, y: st.pos.y + st.head + 300)
+        case .bluedoor, .telly, .puddle: p = CGPoint(x: aside(.random(in: 60...90)), y: st.pos.y + 16); if h != .puddle { puff(CGPoint(x: p.x, y: p.y + 10)) }
+        case .icecream, .cocoa: p = CGPoint(x: aside(26), y: st.pos.y + 20); puff(CGPoint(x: p.x, y: p.y + 6))
+        case .breeze: p = CGPoint(x: from > 0 ? f.maxX + 30 : f.minX - 30, y: st.pos.y + st.head * 0.7)
+        case .doodle: p = CGPoint(x: max(f.minX + 40, min(f.maxX - 40, st.pos.x + from * 70)), y: min(f.maxY - 40, st.pos.y + st.head + 70))
+        case .cloudshapes: p = CGPoint(x: from > 0 ? f.maxX + 140 : f.minX - 140, y: min(f.maxY - 120, st.pos.y + 300))
         case .button, .knock: p = CGPoint(x: aside(40), y: st.pos.y + 16); puff(CGPoint(x: p.x, y: p.y + 6))
         case .clover: p = CGPoint(x: aside(40), y: st.pos.y + 16)
         case .pebble: p = CGPoint(x: aside(90), y: st.pos.y + 16)
@@ -59,16 +70,16 @@ import AppKit
     /// x a little way off to the roomier side, kept on the screen.
     private func aside(_ d: Double) -> Double { max(st.frame.minX + 30, min(st.frame.maxX - 30, st.pos.x + from * d)) }
     private func clampX(_ x: Double) -> Double { max(st.frame.minX + 50, min(st.frame.maxX - 50, x)) }
-    private func next() { phase += 1; age = 0 }
+    private func next() { phase += 1; age = 0; was = -1 }
     /// Moves toward a point at a speed. True once there.
     private func go(_ to: CGPoint, _ speed: Double, _ dt: Double) -> Bool {
         let d = hypot(to.x - p.x, to.y - p.y); if d < 4 { return true }
         p.x += (to.x - p.x) / d * min(d, speed * dt); p.y += (to.y - p.y) / d * min(d, speed * dt); return false
     }
     /// True once, the first time a phase reaches t seconds.
-    private func at(_ t: Double, _ dt: Double) -> Bool { age >= t && age - dt < t }
+    private func at(_ t: Double, _ dt: Double) -> Bool { age >= t && was < t }
     /// True once every `every` seconds.
-    private func every(_ e: Double, _ dt: Double) -> Bool { Int(age / e) != Int((age - dt) / e) }
+    private func every(_ e: Double, _ dt: Double) -> Bool { was >= 0 && Int(age / e) != Int(was / e) }
     private func gone() -> Bool { p.x < st.frame.minX - 60 || p.x > st.frame.maxX + 60 }
     private func remember(_ key: String, _ title: String, _ lines: [String]) { if let l = store.recall(key, title), Double.random(in: 0...1) < 0.6 { say([l]) } else { say(lines) } }
     private func sparkle(_ n: Int, _ col: RGB, y: Double = -30) { pet.burst(.spark, n, color: col, y: y) }
@@ -270,6 +281,176 @@ import AppKit
             let faces = [">:3", ":D", "owo", "^-^", ":0", "=w=", "o3o", ":P"]
             if n == 0 || every(1.7, dt) { n += 1; pet.hop(26); if n <= 3 { say([faces[(Int(seed * 8) + n * 3) % faces.count]]) } else if n == 4 { say([":3"]) } else { pet.start(.happy, 1.4); say(["Perfect. ':3' is the one.", "Nailed it. :3 forever.", "That's my good side :3"]); stop() } }
             return nil
+        // MARK: Round two: visitors and finds
+        case .mouse:
+            switch phase {
+            case 0: if go(CGPoint(x: aside(70), y: floor), 220, dt) || a > 12 { next() }
+            case 1: if at(1.2, dt) { pet.start(.startle, 0.8); pet.flip = from < 0; say(["Hey! That's my crumb!", "A tiny thief!", "Excuse me. EXCUSE me."]) }; if a > 2.4 { next(); Sound.shared.play(.eek) }
+            case 2: p.x += from * 260 * dt; hold(1, p.x - from * 30); if at(1.4, dt) { pet.start(.happy, 1); say(["...fine. Keep it. Little thief :3", "Too fast. Respect.", "Enjoy your crumb, tiny guy."]) }; if gone() || a > 10 { stop(); return nil }
+            default: break
+            }
+            p.y = floor; show(thing, HappenArt.mouse(a, left: phase == 2 ? from < 0 : from > 0, crumb: phase == 2), at: p); return p
+        case .bubble:
+            let mid = CGPoint(x: s.pos.x, y: s.pos.y + s.head * 0.5)
+            switch phase {
+            case 0: p.y -= 70 * dt; p.x += (s.pos.x - p.x) * min(1, dt); if p.y <= mid.y + 10 || a > 12 { next(); Sound.shared.play(.boing); say(["I'm in a bubble!", "Wheee! Bubble me! :3", "Oh. Oh no. Oh this is GREAT."]) }; show(thing, HappenArt.bubble(a), at: p)
+            case 1: pet.float = min(50, a * 14); p = CGPoint(x: s.pos.x, y: mid.y + pet.float * 2); show(big, { let c = PixelCanvas(130, 130); c.blit(HappenArt.bubble(a, r: 19), 45, 45); return c }(), at: p)
+                if a > 5 { next(); big.hide(); Sound.shared.play(.pop); puff(p); pet.lift = pet.float; pet.float = 0; pet.start(.startle, 0.8) }
+            default: if a > 1.2 { stop(); say(["...pop.", "Again! Again!", "I flew. Briefly."]); return nil }
+            }
+            return p
+        case .fortune:
+            switch phase {
+            case 0: v.dy -= 1500 * dt; p.y += v.dy * dt; if p.y <= level { p.y = level; next(); Sound.shared.play(.tap); pet.flip = from < 0; say(["A fortune cookie!", "Ooh. A cookie with a secret."]) }
+            case 1: if at(1.4, dt) { pet.start(.sniff, 1.4) }; if a > 2.8 { next(); Sound.shared.play(.crack) }
+            case 2: if at(0.8, dt) { say(["\"You will find a sock.\"", "\"Someone near you is very cute.\" ...it's me.", "\"Today is a good day for snacks.\"", "\"Your lucky number is :3\"", "\"A nap is in your future.\"", "\"Look behind you.\" ...nope. Not doing that.", "\"Help, I'm stuck in a cookie factory.\" ...oh no."]) }
+                if a > 4 { next(); pet.start(.eat(.toast), 1.7); Sound.shared.play(.eat); store.s.food = min(100, store.s.food + 3) }
+            default: if a > 1.8 { stop(); return nil }
+            }
+            if phase < 3 { show(thing, HappenArt.fortune(open: phase >= 2), at: p) } else { thing.hide() }; return p
+        // MARK: Moments
+        case .puddle:
+            switch phase {
+            case 0: hold(6, p.x); if abs(s.pos.x - p.x) < 8 || a > 6 { next(); say(["A puddle!! :3", "Puddle. Must jump.", "Rain's best gift."]) }
+            default: if every(1.1, dt), n < 3 { n += 1; pet.hop(70); Sound.shared.play(.squelch); for _ in 0..<8 { pet.particles.append(Particle(kind: .drop, x: .random(in: -14...14), y: -4, vx: .random(in: -50...50), vy: -.random(in: 20...60), life: 0.8)) } }
+                if a > 4.2 { stop(); pet.start(.happy, 1.4); say(["Soggy. Worth it.", "SPLASH. Hehe.", "My feet are wet. My heart is full :3"]); return nil }
+            }
+            show(thing, HappenArt.puddle(a, splash: phase == 1 ? (a.truncatingRemainder(dividingBy: 1.1)) : 0), at: CGPoint(x: p.x, y: level)); return p
+        case .snowangel:
+            switch phase {
+            case 0: next(); pet.start(.splat, 3); Sound.shared.play(.thud); spot = s.pos.x
+            case 1: if a > 3 { next(); pet.hop(50); say(["Snow angel! ...it's more of a snow blob :3", "Look! It's me! In snow!", "Brrr. Art is suffering."]) }
+            default: if a > 5 { stop(); return nil }
+            }
+            if phase >= 1 { show(thing, HappenArt.snowangel(), at: CGPoint(x: spot, y: level)) }; return nil
+        case .breeze:
+            p.x -= from * 420 * dt
+            if gone(), (from > 0 ? p.x < s.frame.minX : p.x > s.frame.maxX) { n += 1; p.x = from > 0 ? s.frame.maxX + 30 : s.frame.minX - 30; p.y = s.pos.y + s.head * .random(in: 0.3...1.2) }
+            if phase == 0, at(0.5, dt) { pet.start(.startle, 0.8); say(["Whoa, WINDY!", "Hold onto something!", "The wind's trying to steal me!"]) }
+            if n == 2, abs(p.x - s.pos.x) < 20, phase == 0 { next() }
+            if phase == 1 { p = CGPoint(x: s.pos.x + (pet.flip ? -8 : 8), y: s.pos.y + s.head * 0.55); if at(0.2, dt) { pet.start(.dizzy, 2); say(["Mmf. Leaf.", "There's a leaf on my face. I live here now.", "...help :3"]) }; if age > 2.6 { phase = 2; age = 0; was = -1 } }
+            if phase == 2 { p.x -= from * 200 * dt; p.y += 120 * dt; if age > 2 { stop(); return nil } }
+            show(thing, HappenArt.leaf(clock, [0xE5483A, 0xF2A24B, 0x66B155, 0xD3A046][n % 4]), at: p); return p
+        case .sunbeam:
+            let fade = min(1, a / 2, max(0, 13 - a) / 2)
+            if at(1.5, dt) { pet.start(.purr, 9); say(["Sunbeam. Mine. :3", "*flops into the warm bit*", "Ahh. Solar powered."]) }
+            if a > 13 { stop(); say(["It moved. The sun moved my sunbeam.", "Fully charged :3"]); return nil }
+            show(big, HappenArt.sunbeam(fade), at: CGPoint(x: s.pos.x - 10, y: s.pos.y + 120)); return nil
+        case .icecream:
+            if at(0.3, dt) { say(["Ice cream! On a hot day! :3", "A cone! For me? For ME."]) }
+            if every(1.6, dt), n < 3 { n += 1; pet.start(.eat(.pudding), 1.2); Sound.shared.play(.eat) }
+            if n == 3, at(5.2, dt) { pet.start(.startle, 1); store.s.food = min(100, store.s.food + 4); say(["BRAIN FREEZE.", "Cold cold cold cold! Worth it :3", "Ice cream on a hot day. Perfect."]) }
+            if a > 6.5 { stop(); return nil }
+            show(thing, HappenArt.icecream(n), at: p); return nil
+        case .cocoa:
+            if at(0.6, dt) { say(["Cocoa! For the cold!", "Ooh, something warm."]) }; if every(2.4, dt), n < 2 { n += 1; pet.start(.eat(.hotcocoa), 1.6); Sound.shared.play(.eat) }
+            if at(6, dt) { pet.start(.purr, 2.5); store.s.food = min(100, store.s.food + 3); say(["Warm all the way to my wick :3", "Marshmallow moustache. Don't look.", "Cosy level: maximum."]) }
+            if a > 8.5 { puff(p); stop(); return nil }
+            show(thing, HappenArt.cocoa(a), at: p); return nil
+        case .sunrise:
+            if phase == 0 { next(); pet.start(.habit(.stretch), 2.8); sparkle(8, 0xFFD27A, y: -50); say(["Good morning! ...five more minutes.", "Morning! I made the sun come up. You're welcome :3", "*yaaawn* Hi. Hello. Morning."]) }
+            if a > 3.5 { stop() }; return nil
+        case .lunch:
+            switch phase {
+            case 0: if a < dt * 2 { Sound.shared.play(.squelch); say(["*grumble* Is it lunch? It feels like lunch.", "My tummy says it's lunchtime.", "Lunch? Lunch. LUNCH."]) }; if a > 2 { v.dy -= 1500 * dt; p.y += v.dy * dt; if p.y <= level { p.y = level; next(); Sound.shared.play(.tap) } }
+            case 1: if a > 1 { next(); pet.start(.eat(.toast), 1.7); Sound.shared.play(.eat); store.s.food = min(100, store.s.food + 5) }
+            default: if a > 2 { stop(); say(["Sky sandwich. Five stars.", "Lunch: had. Nap: next :3"]); return nil }
+            }
+            if phase < 2 { show(thing, HappenArt.sandwich(), at: p) } else { thing.hide() }; return p
+        case .latenight:
+            if phase == 0 { next(); pet.start(.purr, 4); say(["It's really late. You should sleep. ...I'll stay up with you.", "*yawns* I'm not sleepy. You're sleepy.", "The whole computer's asleep except us :3"]) }
+            if every(1.4, dt) { pet.particles.append(Particle(kind: .zed, x: 10, y: -40, vx: 4, vy: -12, life: 1.8, color: 0xCDEFFF)) }
+            if a > 6 { stop() }; return nil
+        case .weekend:
+            if phase == 0 { next(); pet.hop(80); Sound.shared.play(.done); for _ in 0..<18 { pet.particles.append(Particle(kind: .crumb, x: .random(in: -30...30), y: -70, vx: .random(in: -40...40), vy: .random(in: -40...10), life: 1.4, color: JokeArt.hues.randomElement()!)) }; say(["It's the weekend!! No work. Only vibes :3", "WEEKEND. Let's do nothing. Together.", "Saturday energy! Or Sunday. Whichever."]) }
+            if a > 3 { stop() }; return nil
+        case .howl:
+            if at(1.5, dt) { pet.hop(40); Sound.shared.play(.tone(3)); say(["Awoooo~ ...is that how it goes?", "Aroo? :3", "Full moon! I feel... a bit wolfy."]) }
+            if a > 9 { stop(); return nil }
+            show(big, HappenArt.moon(green: false, alpha: min(1, a / 2, max(0, 9 - a))), at: CGPoint(x: s.pos.x + from * 120, y: min(s.frame.maxY - 90, s.pos.y + 330))); return CGPoint(x: s.pos.x + from * 120, y: s.pos.y + 330)
+        case .doodle:
+            switch phase {
+            case 0: if at(0.5, dt) { say(["*looks around*", "...is anyone watching?"]) }; if a > 2.5 { next(); Sound.shared.play(.tick) }; return nil
+            case 1: show(thing, HappenArt.doodle(a / 2), at: p); if a > 2.2 { next(); pet.start(.giggle, 1.6); say(["Hehe. Don't tell :3", "Art. On your screen. You're welcome.", "It's a self portrait."]) }; return p
+            default: if a < 6 { show(thing, HappenArt.doodle(1), at: p) } else { stop(); return nil }; return a < 2 ? p : nil
+            }
+        case .cloudshapes:
+            p.x -= from * 70 * dt
+            let shape = Int(seed * 3)
+            if at(4, dt) { say([["That one looks like a fish.", "A cloud fish! Swimming in the sky."], ["Ooh, that one's a bunny!", "Cloud bunny. Hop hop."], ["That one's a cat. Like me. Kind of :3", "A cloud kitty! Hi!"]][shape]) }
+            if at(12, dt) { say(["*sigh* I could watch clouds all day.", "What do you think that one is?"]) }
+            if gone() && a > 5 || a > 50 { stop(); return nil }
+            show(big, HappenArt.cloud(shape, alpha: min(0.9, a / 2)), at: p); return p
+        case .paperheart:
+            let m = NSEvent.mouseLocation
+            switch phase {
+            case 0: if a < dt * 2 { p = CGPoint(x: s.pos.x, y: s.pos.y + s.head * 0.6); pet.start(.happy, 1.6); say(["I made you something.", "For you :3", "I folded it myself. It took ages."]) }; if a > 1.4 { next() }
+            case 1: if go(m, 200, dt) || a > 8 { next(); Sound.shared.play(.chirp) }
+            default: p = m; if a > 2.2 { stop(); return nil }
+            }
+            show(thing, HappenArt.paperheart(a), at: p); return p
+        // MARK: Winks
+        case .hiddenhour:
+            let fade = min(1, a / 2, max(0, 14 - a) / 2), q = CGPoint(x: s.pos.x - from * 110, y: min(s.frame.maxY - 90, s.pos.y + 320))
+            if at(1.5, dt) { pet.start(.startle, 0.8); say(["...did the clock just stop?", "Why's the moon green?", "Everything went so quiet."]) }
+            if at(7, dt) { pet.start(.crouch, 3); say(["I don't like this hour. It feels hidden.", "Shh. Something's out there. Probably.", "Stay close to my light."]) }
+            if every(0.4, dt) { sparkle(1, 0xB8F07A, y: -.random(in: 0...60)) }
+            if a > 14 { stop(); say(["...12:01. Huh. Must've been nothing :3", "And we're back. Weird."]); return nil }
+            show(big, HappenArt.moon(green: true, alpha: fade), at: q); return q
+        case .tarot:
+            switch phase {
+            case 0: p.y -= 90 * dt; p.x = s.pos.x + from * 40 + sin(a * 2.4) * 20; if p.y <= level + 10 || a > 12 { p.y = level + 6; next(); n = Int(seed * 8); pet.flip = from < 0; say(["A card fell out of the sky.", "Ooh. A mysterious card."]) }
+            case 1: if a > 1.6 { next(); Sound.shared.play(.chirp) }
+            case 2: if at(1.2, dt) { pet.start(.happy, 1.4); say([["The Fool. Every journey starts with one. Hi :3", "The Magician! I knew I had powers.", "The Lovers. It's about you and me, obviously.", "The Chariot. Vroom vroom.", "Strength! *flexes* I don't have arms.", "The Star. Hope! I like this one.", "The Moon. Mysterious. Like me.", "The Sun! Warm and bright. Like me :3"][n]]) }
+                if a > 5 { puff(p); stop(); return nil }
+            default: break
+            }
+            show(thing, HappenArt.tarot(n, turn: phase == 2 ? min(1, a * 1.5) : 0), at: p); return p
+        case .bluedoor:
+            switch phase {
+            case 0: pet.flip = from < 0; if at(0.8, dt) { say(["A blue door? Out here?", "Where did THAT come from?", "...hello?"]) }; if a > 2.6 { next(); Sound.shared.play(.knock) }
+            case 1: if a > 1.6 { next(); Sound.shared.play(.tone(5)); spot = 0 }
+            case 2: let q = CGPoint(x: p.x + sin(a * 2) * 40 - from * a * 12, y: p.y + 30 + a * 14 + cos(a * 3) * 10); show(extra, HappenArt.butterfly(a), at: q)
+                if at(1, dt) { say(["Nobody home. Just a butterfly.", "A blue butterfly. It looked at me like it knew me.", "...I feel like I've been somewhere. Weird :3"]) }
+                if a > 6 { next(); extra.hide() }
+            default: if a > 1 { puff(CGPoint(x: p.x, y: p.y + 10)); stop(); return nil }
+            }
+            show(thing, HappenArt.door(open: phase == 2 ? min(1, a) : phase == 3 ? max(0, 1 - a * 2) : 0), at: CGPoint(x: p.x, y: p.y + 2)); return p
+        case .telly:
+            if every(0.5, dt) { Sound.shared.play(.tick) }
+            if at(1, dt) { pet.flip = from < 0; say(["A telly? It's just static.", "Who leaves a TV out in the rain?", "...why is it on?"]) }
+            if at(5, dt) { pet.start(.startle, 1); pet.hop(50); say(["...is that ME? On the telly?", "There's a me in there. I'm not going in.", "Nope. Nope nope. Channel off."]) }
+            if a > 9.5 { puff(CGPoint(x: p.x, y: p.y + 10)); stop(); return nil }
+            show(thing, HappenArt.telly(a, showing: a > 4.5 && a < 8 ? 1 : 0), at: p); return p
+        case .gang:
+            let sp = [thing, extra, more], spots = [-56.0, 52, -30], sides = [1.0, -1, -1]
+            switch phase {
+            case 0:
+                for i in 0..<3 { let x = s.pos.x + spots[i] + sides[i] * max(0, 900 - a * 300); show(sp[i], HappenArt.dustbunny(a + Double(i), left: sides[i] > 0), at: CGPoint(x: x, y: floor)) }
+                if at(2.2, dt) { pet.start(.startle, 1); say(["Uh oh. A whole gang.", "Three of them?!", "Okay. Okay. I can take three."]) }
+                if a > 4 { next(); pet.hop(90); Sound.shared.play(.jump); say(["One more!", "All together now!", "Here I come!"]) }
+            case 1:
+                for i in 0..<3 { sp[i].hide() }
+                if every(0.15, dt) { Sound.shared.play([Sound.Cue.tap, .thud, .boing].randomElement()!); for _ in 0..<4 { pet.particles.append(Particle(kind: .smoke, x: .random(in: -30...30), y: -.random(in: 0...40), vx: .random(in: -30...30), vy: -.random(in: 5...30), life: 0.7, color: 0xD7D3E3)) }; sparkle(2, 0xFFFFFF, y: -.random(in: 10...50)); pet.flip.toggle() }
+                if a > 2.6 { next(); pet.start(.happy, 1.8); sparkle(10, 0xFFD74F) }
+            default: if at(0.4, dt) { say(["...too easy :3", "And stay swept!", "Flawless. Dusty, but flawless."]) }; if a > 2.5 { stop(); return nil }
+            }
+            return nil
+        case .awaken:
+            let fade = phase == 2 ? min(1, a / 1.5) : phase == 3 ? max(0, 1 - a / 2) : 0, card = CGPoint(x: s.pos.x, y: s.pos.y + s.head + 40)
+            switch phase {
+            case 0: if at(0.5, dt) { pet.start(.crouch, 2); say(["...", "Something's... coming?", "I feel weird. Glowy weird."]) }; show(thing, HappenArt.tarot(0, turn: 0), at: CGPoint(x: card.x, y: card.y + sin(a * 2) * 4)); if a > 3 { next() }
+            case 1: thing.hide(); if a < dt * 2 { Sound.shared.play(.crack); for _ in 0..<14 { pet.particles.append(Particle(kind: .spark, x: .random(in: -10...10), y: -60, vx: .random(in: -60...60), vy: .random(in: -60...20), life: 1, color: 0x8FB0FF)) } }; if a > 0.6 { next(); Sound.shared.play(.evolve) }
+            case 2: if at(1.6, dt) { pet.start(.happy, 2); say(["Thou art... me? I art thou? I'm not sure how this goes :3", "Is that... me? But tall? And on fire?", "Hello, big me."]) }; if a > 6 { next() }
+            default: if at(0.5, dt) { _ = store.recall("awaken", "awakening"); say(["That was really cool and I don't know what it was.", "...did you see that too?"]) }; if a > 2.2 { stop(); return nil }
+            }
+            if phase >= 2 { show(big, HappenArt.spirit(a, alpha: fade), at: CGPoint(x: s.pos.x, y: s.pos.y + 110)) }; return card
+        case .bondup:
+            let q = CGPoint(x: s.pos.x, y: s.pos.y + s.head + 36 + min(20, a * 10))
+            if at(0.3, dt) { Sound.shared.play(.done); pet.burst(.heart, 4, y: -40) }
+            if at(1.2, dt) { pet.start(.purr, 2.5); say(["I feel like we just got closer :3", "Our bond grew! I felt it. Right here. In my glow.", "Rank up! ...of what? Us, I think."]) }
+            if a > 5 { stop(); return nil }
+            show(thing, HappenArt.bondcard(min(5, max(1, Int(store.s.bond / 20))), t: a), at: q); return q
         }
     }
 }
