@@ -149,7 +149,7 @@ import AppKit
     private func screen(_ q: CGPoint) -> NSScreen? { NSScreen.screens.first { $0.frame.minX <= q.x && q.x < $0.frame.maxX && $0.frame.insetBy(dx: 0, dy: -80).contains(q) } ?? NSScreen.screens.first { $0.frame.minX <= q.x && q.x < $0.frame.maxX } ?? NSScreen.main }
     /// The highest thing under x that something whose bottom is at y can rest on: the Dock line, or the top of a window.
     private func support(_ x: Double, _ y: Double) -> (Double, Bool) {
-        let f = screen(CGPoint(x: x, y: y))?.visibleFrame ?? .zero; var best = (f.minY, false)
+        let f = screen(CGPoint(x: x, y: y))?.visibleFrame ?? .zero; var best: (Double, Bool) = (f.minY, false)
         for (i, w) in walls.enumerated() where w.maxY <= y + 2 && w.maxY > best.0 && x > w.minX + 2 && x < w.maxX - 2 && w.maxY < f.maxY - 40 && !covered(i, CGPoint(x: x, y: w.maxY + 2)) { best = (w.maxY, true) }
         return best
     }
