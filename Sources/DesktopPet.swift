@@ -103,7 +103,7 @@ import SwiftUI
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
         if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() } }
-        guard shown else { return }
+        guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt
         music.update(dt)
         // Asking where the windows are is the costliest thing he does, so only when it matters.
@@ -128,8 +128,9 @@ import SwiftUI
         singed(); antics(dt); oddities()
         play.update(dt, mouse)
         gaze = nil; runVisit(dt); runCues(); groove(dt)
+        if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
-        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick { invite(nil) } }
+        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
         if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
         pet.update(dt, mood: mood)
@@ -637,7 +638,7 @@ import SwiftUI
             k = visitBag.first(where: fits); visitBag.removeAll { $0 == k }
         }
         guard let k else { return }
-        if asked != nil { happen.stop(); settle(); askedUntil = clock + 14 }
+        if asked != nil { play.stop(); happen.stop(); settle(); askedUntil = clock + 14 }
         if Self.trace { print("VISIT \(k)") }
         visit = k; vAge = 0; vPhase = 0; vSeed = .random(in: 0..<1); vVel = .zero
         let side = pos.x < f.midX // he's on the left, so things come from the right
@@ -654,7 +655,7 @@ import SwiftUI
         }
     }
     /// From the menu: a happening now, the one asked for or a surprise.
-    func surprise(_ h: Happening?) { guard able else { return }; if visit != nil { endVisit() }; settle(); askedUntil = clock + 14; happen.start(h) }
+    func surprise(_ h: Happening?) { guard able else { return }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
     private func endVisit() { visit = nil; guest.hide(); sky.hide(); if pet.float > 0 { pet.lift = pet.float; pet.float = 0 } }
     private func runVisit(_ dt: Double) {
         guard let k = visit else { return }
@@ -971,7 +972,7 @@ import SwiftUI
         pet.start(.habit(h), h.length); if let l = h.line { talk([l]) }
     }
     private func remember(_ k: String) { recent.append(k); if recent.count > 7 { recent.removeFirst() } }
-    private func talk(_ lines: [String], always: Bool = false) { if world.store.s.chatter, always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4 { world.say(lines.randomElement()!, 2.6) } }
+    private func talk(_ lines: [String], always: Bool = false) { if world.store.s.chatter, always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4, let l = Brain.fresh(lines) { world.say(l, 2.6) } }
 
     var able: Bool { let s = world.store.s; return shown && s.form != .egg && !s.dim && !s.asleep && world.store.focusEnd == nil }
     /// From the menu: do this now, wherever you are.
@@ -1172,6 +1173,8 @@ import SwiftUI
 /// What Play.swift may see and do. Kept here, in one place, so everything else stays private.
 extension DesktopPet {
     var puppet: Puppet { pet }
+    /// Out on the desktop right now.
+    var showing: Bool { shown }
     var store: PetStore { world.store }
     var now: Double { clock }
     var spot: CGPoint { pos }
@@ -1194,7 +1197,7 @@ extension DesktopPet {
     func walk(to x: Double, _ speed: Double, _ dt: Double) -> Bool { stroll(to: x, speed, dt) }
     func pounce(to x: Double) { jump(to: CGPoint(x: x, y: pos.y)) }
     func hugPointer() { free(); state = .cling; age = 0; vel = .zero; ledge = nil; goal = nil }
-    func calm() { settle() }
+    func calm() { happen.stop(); if visit != nil { endVisit() }; settle() }
     func shush() { if world.bubble != nil { world.bubble = nil } }
     func puff() { ball.effect.puff(at: CGPoint(x: pos.x, y: pos.y + 30)) }
     /// Somewhere along the floor, or on top of a window.
