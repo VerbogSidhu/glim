@@ -108,8 +108,8 @@ import Foundation
   let gaps = Happening.allCases.compactMap { h -> Bool? in let at = seen.indices.filter { seen[$0] == h }.map { Double($0) * 300 }; return at.count > 1 ? zip(at, at.dropFirst()).allSatisfy { $1 - $0 >= h.cooldown * 60 } : nil }
   ok(!gaps.isEmpty && !gaps.contains(false), "waits out each cooldown")
   ok(seen.filter { $0.kind == .rare }.count < seen.filter { $0.kind == .antic }.count / 2, "rare things stay rare")
-  var d2 = HappeningDeck(); d2.record(.whale, at: 0); ok(d2.odds(.whale, at: 600, night: true) == 0 && d2.odds(.firefly, at: 600, night: false) == 0 && d2.odds(.kitty, at: 600, night: false, low: false) == 0 && d2.odds(.stare, at: 600, night: false) > 0, "cooldowns, night-only and floor-only")
-  ok(d2.odds(.golden, at: 4 * 3600, night: false) > d2.odds(.golden, at: 600, night: false), "the longer without something rare, the likelier")
+  var deck2 = HappeningDeck(); deck2.record(.whale, at: 0); ok(deck2.odds(.whale, at: 600, night: true) == 0 && deck2.odds(.firefly, at: 600, night: false) == 0 && deck2.odds(.kitty, at: 600, night: false, low: false) == 0 && deck2.odds(.stare, at: 600, night: false) > 0, "cooldowns, night-only and floor-only")
+  ok(deck2.odds(.golden, at: 4 * 3600, night: false) > deck2.odds(.golden, at: 600, night: false), "the longer without something rare, the likelier")
   for k in Happening.allCases { _ = k.title }; ok(HappenArt.whale(1, left: true).w == 130 && HappenArt.kitty(1, pose: 2, left: false).w == 40, "happening pictures draw")
 
   if CommandLine.arguments.count > 1, let data = FileManager.default.contents(atPath: CommandLine.arguments[1]), let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
