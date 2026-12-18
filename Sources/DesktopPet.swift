@@ -941,7 +941,7 @@ import SwiftUI
     // MARK: Hobbies
 
     private func quiet(_ mood: Mood) -> Habit? {
-        var pool: [Habit] = switch mood { case .hungry: [.bowl, .stretch]; case .sick, .tired: [.nap, .tea]; default: [.book, .tea, .nap, .stretch, .hiccups] }
+        var pool: [Habit] = switch mood { case .hungry: [.bowl, .stretch]; case .sick, .tired: [.nap, .tea, .yawn, .loaf]; default: [.book, .tea, .nap, .stretch, .hiccups, .loaf, .yawn, .blep, .daydream] }
         if ledge != nil { pool += [.sit, .sit] }
         return pool.filter { !recent.suffix(2).contains($0.rawValue) }.randomElement()
     }
@@ -951,16 +951,17 @@ import SwiftUI
         var pool: [Habit]
         switch mood {
         case .hungry: pool = [.bowl, .bowl, .sign, .scratch]
-        case .tired: pool = [.nap, .nap, .stretch, .tea]
+        case .tired: pool = [.nap, .nap, .stretch, .tea, .yawn, .yawn, .loaf]
         case .sick: pool = [.nap, .sneeze, .sneeze, .tea]
         default:
             pool = [.book, .paint, .bubbles, .tea, .ukulele, .raincloud, .box, .laptop, .juggle, .yoyo, .flower, .sign, .stretch, .sneeze, .scratch, .nap, .hiccups]
+            pool += [.wave, .yawn, .loaf, .chase, .peekaboo, .blep, .daydream, .mirror, .squish]
             pool += night ? [.telescope, .telescope, .campfire, .campfire] : [.kite, .kite, .butterfly, .butterfly]
             if winter { pool += [.snowman, .snowman] }
             pool += Surroundings.favourites // whatever suits the weather outside
             if mood == .grubby { pool += [.scratch, .scratch, .scratch] }
         }
-        if ![.hungry, .tired, .sick].contains(mood) { switch world.store.feeling { case .bouncy: pool += [.kite, .juggle, .yoyo]; case .cuddly: pool += [.flower, .sign, .sign]; case .cheeky: pool += [.box, .box, .juggle]; case .dreamy: pool += [.telescope, .book, .paint]; case .smug: pool += [.sign, .ukulele]; case .curious: pool += [.butterfly, .book]; case .pouty, .grumpy: pool += [.raincloud, .box]; case .calm: pool += [.tea] } }
+        if ![.hungry, .tired, .sick].contains(mood) { switch world.store.feeling { case .bouncy: pool += [.kite, .juggle, .yoyo, .chase, .wave]; case .cuddly: pool += [.flower, .sign, .sign, .squish, .wave, .loaf]; case .cheeky: pool += [.box, .box, .juggle, .peekaboo, .blep]; case .dreamy: pool += [.telescope, .book, .paint, .daydream, .daydream]; case .smug: pool += [.sign, .ukulele, .mirror, .mirror]; case .curious: pool += [.butterfly, .book]; case .pouty, .grumpy: pool += [.raincloud, .box]; case .calm: pool += [.tea, .loaf] } }
         if ledge != nil, mood != .sick { pool = pool.filter { ![.campfire, .snowman, .flower, .kite].contains($0) } + Array(repeating: .sit, count: 4) + Array(repeating: .fishing, count: 4) }
         return pool.filter { !recent.contains($0.rawValue) }.randomElement() ?? pool.randomElement()
     }
