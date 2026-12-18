@@ -20,6 +20,7 @@ import SwiftUI
     var roomVisible = false
     var pointer: (Double, Double)?
     var onOpen: () -> Void = {}
+    lazy var around = Surroundings(self)
 
     private var lastForm: Form, bubbleLeft = 0.0, second = 0.0, saveIn = 10.0, senseIn = 5.0, chatterIn = 40.0, hot = 0
     private var quiet: [String: Date] = [:], autoSlept = false
@@ -85,7 +86,7 @@ import SwiftUI
             if store.checkFocus() { Sound.shared.play(.done); say("We did it! Stretch with me?", 8) }
         }
         if saveIn <= 0 { saveIn = 10; store.save() }
-        if senseIn <= 0 { senseIn = 5; sense() }
+        if senseIn <= 0 { senseIn = 5; sense(); around.check() }
         if chatterIn <= 0 {
             chatterIn = .random(in: 100...260)
             if store.s.chatter, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(Brain.idle(store.mood, store.s, musing: store.musing())) }
@@ -127,7 +128,7 @@ import SwiftUI
 
     func drawRoom(_ c: PixelCanvas, date: Date = Date()) {
         let s = store.s
-        SceneArt.room(c, s.room, date: date, t: roomPet.t)
+        SceneArt.room(c, s.room, date: date, t: roomPet.t); Days.decorate(c, date: date, t: roomPet.t, born: s.born)
         for (i, m) in s.messes.enumerated() { SceneArt.mess(c, 16 + m * 136, Double(102 + (i * 7) % 18), roomPet.t) }
         if let v = s.life.visitor { c.ellipse(142, 117, 11, 2, 0x1B1533, 0.35); c.blit(LifeArt.visitor(v, t: roomPet.t), 127, 92) }
         if let p = s.life.trip { LifeArt.gone(c, p, left: max(0, s.life.tripEnd.timeIntervalSince(date))); return }
