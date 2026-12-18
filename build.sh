@@ -21,7 +21,8 @@ cat > $B/Info.plist <<PLIST
 <key>CFBundleVersion</key><string>$VERSION</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSAudioCaptureUsageDescription</key><string>Glim listens to how loud the Music app is, moment to moment, so he can dance to the beat. Nothing is recorded or kept.</string>
+<key>NSAppleEventsUsageDescription</key><string>Glim can play, pause, skip and love songs in the Music app when you ask him to from his menu.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Glim listens to how loud the Music app or Cider is, moment to moment, so he can dance to the beat. Nothing is recorded or kept.</string>
 </dict></plist>
 PLIST
 codesign --force --sign - build/app/Glim.app
