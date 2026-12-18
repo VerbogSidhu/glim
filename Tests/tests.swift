@@ -112,6 +112,24 @@ import Foundation
   ok(deck2.odds(.golden, at: 4 * 3600, night: false) > deck2.odds(.golden, at: 600, night: false), "the longer without something rare, the likelier")
   for k in Happening.allCases { _ = k.title }; ok(HappenArt.whale(1, left: true).w == 130 && HappenArt.kitty(1, pose: 2, left: false).w == 40, "happening pictures draw")
 
+  // the world outside: weather, seasons, holidays, the moon
+  let wj = #"{"current":{"temperature_2m":-2.4,"weather_code":73,"is_day":0,"wind_speed_10m":40.1}}"#
+  let wx = Weatherman.parse(Data(wj.utf8)); ok(wx?.sky == .snow && wx?.temp == -2.4 && wx?.day == false && wx!.cold && wx!.windy && !wx!.wet, "reads Open-Meteo's weather")
+  ok(Weatherman.parse(Data("{}".utf8)) == nil && Weatherman.parsePlace(Data(#"{"results":[{"latitude":51.5,"longitude":-0.12}]}"#.utf8))! == (51.5, -0.12) && Weatherman.parsePlace(Data(#"{"generationtime_ms":1}"#.utf8)) == nil, "finds a town, and copes with none")
+  ok([0: Sky.clear, 3: .cloudy, 45: .fog, 53: .drizzle, 63: .rain, 81: .rain, 75: .snow, 86: .snow, 95: .storm].allSatisfy { Weatherman.sky(code: $0.key) == $0.value }, "weather codes become skies")
+  ok(Weatherman.guessTown("America/Los_Angeles") == "Los Angeles" && Weatherman.guessTown("America/Argentina/Buenos_Aires") == "Buenos Aires" && Weatherman.guessTown("UTC") == "", "guesses the town from the time zone")
+  ok(Weatherman.southern("Australia/Sydney") && !Weatherman.southern("Europe/London") && Weatherman.degrees(-2.4, us: false) == "-2°" && Weatherman.degrees(30, us: true) == "86°", "hemispheres and degrees")
+  ok(Outside(sky: .clear, temp: 20, day: false, wind: 0).scene(hour: 22, summer: true) == .fireflies && Outside(sky: .storm, temp: 20, day: true, wind: 0).scene(hour: 12, summer: false) == .storm, "the window shows the real sky")
+  ok(!Weatherman.lines(wx!).isEmpty && Weatherman.report(wx!).hasSuffix("snowing"), "has things to say about the weather")
+  func day(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date { Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: h))! }
+  ok(Days.easter(2026) == (4, 5) && Days.easter(2027) == (3, 28) && Days.easter(2000) == (4, 23) && Days.easter(2038) == (4, 25), "works out Easter")
+  ok(Days.holiday(day(2026, 12, 25)) == .christmas && Days.holiday(day(2027, 3, 28)) == .easter && Days.holiday(day(2026, 2, 13)) == .friday13 && Days.holiday(day(2026, 6, 21), south: true) == .longestNight && Days.holiday(day(2026, 7, 7)) == nil, "knows the special days")
+  ok(Days.season(day(2026, 1, 10), south: false) == .winter && Days.season(day(2026, 1, 10), south: true) == .summer && Days.season(day(2026, 10, 1), south: false) == .autumn, "seasons flip south of the equator")
+  ok(abs(Days.moon(Date(timeIntervalSince1970: 1_767_434_580)) - 0.5) < 0.03 && abs(Days.moon(Date(timeIntervalSince1970: 1_766_084_400)) - 0.5) > 0.45, "follows the moon")
+  ok(Days.birthday(day(2024, 3, 3), day(2026, 3, 3)) == 2 && Days.birthday(day(2026, 3, 3), day(2026, 3, 3)) == nil && Days.together(day(2026, 1, 1), day(2026, 4, 11)) == 100, "remembers his birthday")
+  ok(Days.lines(day(2026, 2, 14, 21), born: day(2025, 2, 14)).contains { $0.contains("birthday") } && Days.lines(day(2026, 2, 14)).contains { $0.contains("Valentine") }, "says something about today")
+  let deco = PixelCanvas(SceneArt.w, SceneArt.h); Days.decorate(deco, date: day(2026, 2, 14), t: 3, born: day(2025, 2, 14)); ok((0..<SceneArt.w).contains { deco.alpha($0, 7) > 0 }, "decorates his room for the day")
+
   if CommandLine.arguments.count > 1, let data = FileManager.default.contents(atPath: CommandLine.arguments[1]), let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
     let v = Save.read(data); ok(v != nil && v!.coins == raw["coins"] as? Int && v!.form.rawValue == raw["form"] as? String && v!.meals == raw["meals"] as? Int && v!.best as NSDictionary == raw["best"] as? NSDictionary && v!.life.plots.count == 4, "existing save loads whole: \(v?.form.title ?? "nil"), \(v?.coins ?? -1) coins")
   }

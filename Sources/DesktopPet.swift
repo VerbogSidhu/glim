@@ -18,6 +18,8 @@ import SwiftUI
     private var pet: Puppet { world.deskPet }
     var menu: () -> NSMenu = { NSMenu() }
     let ball = DeskBall()
+    /// Boops, squishes, the laser dot, games and presents. See Play.swift.
+    private(set) lazy var play = Play(self)
     private let chicken = Chicken()
     private let plane = Sprite()
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
@@ -124,8 +126,9 @@ import SwiftUI
         case .ground: stand(dt, mood)
         }
         singed(); antics(dt); oddities()
+        play.update(dt, mouse)
         gaze = nil; runVisit(dt); runCues(); groove(dt)
-        if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out, free: able && state == .ground && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
+        if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
         if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick { invite(nil) } }
         if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
@@ -627,8 +630,8 @@ import SwiftUI
         guard able, visit == nil, let f = screen(at: pos)?.visibleFrame else { return }
         var k = asked
         if k == nil {
-            let month = Calendar.current.component(.month, from: Date()), dark = isNight
-            func fits(_ v: Visit) -> Bool { switch v { case .ghost, .star: dark; case .snow: [11, 12, 1, 2].contains(month); default: true } }
+            let dark = isNight
+            func fits(_ v: Visit) -> Bool { switch v { case .ghost: dark || Days.holiday(Date()) == .halloween; case .star: dark && Weatherman.fresh.map { $0.sky == .clear } ?? true; case .snow: Weatherman.fresh?.sky == .snow || Days.season(Date()) == .winter; default: true } }
             if !visitBag.contains(where: fits) { visitBag = Visit.allCases.shuffled() }
             k = visitBag.first(where: fits); visitBag.removeAll { $0 == k }
         }
@@ -953,6 +956,7 @@ import SwiftUI
             pool = [.book, .paint, .bubbles, .tea, .ukulele, .raincloud, .box, .laptop, .juggle, .yoyo, .flower, .sign, .stretch, .sneeze, .scratch, .nap, .hiccups]
             pool += night ? [.telescope, .telescope, .campfire, .campfire] : [.kite, .kite, .butterfly, .butterfly]
             if winter { pool += [.snowman, .snowman] }
+            pool += Surroundings.favourites // whatever suits the weather outside
             if mood == .grubby { pool += [.scratch, .scratch, .scratch] }
         }
         if ledge != nil, mood != .sick { pool = pool.filter { ![.campfire, .snowman, .flower, .kite].contains($0) } + Array(repeating: .sit, count: 4) + Array(repeating: .fishing, count: 4) }
@@ -1145,20 +1149,58 @@ import SwiftUI
     func grab() { free(); state = .held; ledge = nil; goal = nil; trail = []; Sound.shared.play(.chirp) }
     func carry() {
         let m = NSEvent.mouseLocation; pos = CGPoint(x: m.x, y: m.y - 50)
-        trail.append((m, clock)); trail.removeAll { clock - $0.1 > 0.12 }
+        trail.append((m, clock)); trail.removeAll { clock - $0.1 > 0.12 }; play.carried(m)
     }
     func release() {
         guard state == .held else { return }
         state = .air; vel = .zero; pet.start(.idle, 0)
+        play.released()
         if let a = trail.first, let b = trail.last, b.1 - a.1 > 0.02 {
             let k = 1 / (b.1 - a.1)
             vel = CGVector(dx: max(-1600, min(1600, (b.0.x - a.0.x) * k)), dy: max(-900, min(1500, (b.0.y - a.0.y) * k)))
         }
         if hypot(vel.dx, vel.dy) > 700 { world.say("Wheeeee!", 2); if world.store.s.form != .egg { world.store.unlock("throw") } }
     }
-    func tapped(_ count: Int) { if state == .balloon { pop(); return }; if count >= 2 { world.onOpen() } else { world.store.pet() } }
+    func tapped(_ count: Int) { if state == .balloon { pop(); return }; if play.tapped(count) { return }; if count >= 2 { world.onOpen() } else { world.store.pet() } }
     func fed(_ url: URL) { var d: ObjCBool = false; FileManager.default.fileExists(atPath: url.path, isDirectory: &d); world.store.nibble(d.boolValue ? "" : url.pathExtension) }
     func comeHere() { free(); let f = NSScreen.main?.visibleFrame ?? .zero; pos = CGPoint(x: f.midX, y: f.midY); vel = .zero; ledge = nil; state = .air }
+}
+
+/// What Play.swift may see and do. Kept here, in one place, so everything else stays private.
+extension DesktopPet {
+    var puppet: Puppet { pet }
+    var store: PetStore { world.store }
+    var now: Double { clock }
+    var spot: CGPoint { pos }
+    var onFloor: Bool { state == .ground }
+    var held: Bool { state == .held }
+    var inAir: Bool { state == .air }
+    var vy: Double { vel.dy }
+    var ledgeRect: CGRect? { ledge?.rect }
+    var floorFrame: CGRect? { screen(at: pos)?.visibleFrame }
+    /// On his feet with nothing of his own going on.
+    var unoccupied: Bool { state == .ground && !pet.busy && clock >= holdUntil && pending == nil && pendingHabit == nil && visit == nil && !ball.out && !chicken.out && sprint == 0 && poseLeft <= 0 && moonLeft <= 0 && paradeLeft <= 0 && planeLeft == 0 && magnetLeft <= 0 && gumLeft <= 0 && pet.ice <= 0 && runUp == nil }
+    var waiting: Bool { clock < holdUntil }
+    var arrived: Bool { holdGoal == nil }
+    var hidden: Bool { get { vanished } set { vanished = newValue } }
+    func touching(_ m: CGPoint) -> Bool { let o = panel.frame.origin; return view.solid(CGPoint(x: m.x - o.x, y: m.y - o.y)) }
+    func say(_ lines: [String], always: Bool = true) { talk(lines, always: always) }
+    func wait(_ s: Double, to x: Double? = nil) { hold(s, to: x) }
+    func unwait() { holdUntil = 0; holdGoal = nil }
+    func later(_ s: Double, _ f: @escaping () -> Void) { cue(s, f) }
+    func walk(to x: Double, _ speed: Double, _ dt: Double) -> Bool { stroll(to: x, speed, dt) }
+    func pounce(to x: Double) { jump(to: CGPoint(x: x, y: pos.y)) }
+    func hugPointer() { free(); state = .cling; age = 0; vel = .zero; ledge = nil; goal = nil }
+    func calm() { settle() }
+    func shush() { if world.bubble != nil { world.bubble = nil } }
+    func puff() { ball.effect.puff(at: CGPoint(x: pos.x, y: pos.y + 30)) }
+    /// Somewhere along the floor, or on top of a window.
+    func hideSomewhere() {
+        scan(); guard let f = screen(at: pos)?.visibleFrame else { return }
+        let perches = ledges.indices.compactMap { i -> (Ledge, Double)? in let r = ledges[i].rect, x = Double.random(in: r.minX + 30...r.maxX - 30); return standable(i, x: x) ? (ledges[i], x) : nil }
+        if let spot = perches.randomElement(), Bool.random() { pos = CGPoint(x: spot.1, y: spot.0.rect.maxY); ledge = spot.0 } else { pos = CGPoint(x: .random(in: f.minX + 40...f.maxX - 40), y: f.minY); ledge = nil }
+        state = .ground; vel = .zero; goal = nil
+    }
 }
 
 final class PetView: NSView {
@@ -1181,7 +1223,8 @@ final class PetView: NSView {
         for dy in -2...2 { for dx in -2...2 where c.alpha(x + dx, y + dy) > 200 { return true } }
         return false
     }
-    override func mouseDown(with e: NSEvent) { down = NSEvent.mouseLocation; dragging = false }
+    override func mouseDown(with e: NSEvent) { down = NSEvent.mouseLocation; dragging = false; owner?.play.pressed() }
+    override func scrollWheel(with e: NSEvent) { owner?.play.scrolled(e.hasPreciseScrollingDeltas ? e.scrollingDeltaY : e.scrollingDeltaY * 8) }
     override func mouseDragged(with e: NSEvent) {
         guard let d = down else { return }
         let m = NSEvent.mouseLocation
