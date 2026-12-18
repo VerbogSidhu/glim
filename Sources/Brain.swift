@@ -72,7 +72,7 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         if month == 12, day >= 24, day <= 26 { l.append("Happy holidays! I got you... my company.") }
         if month == 1, day == 1 { l.append("Happy new year! Resolution: more naps.") }
         if month == 10, day == 31 { l.append("Boo! Happy spooky day!") }
-        l += Days.lines(d, born: s.born) + (Weatherman.fresh.map(Weatherman.lines) ?? [])
+        l += Days.lines(d, born: s.born) + (Weatherman.fresh.map(Weatherman.lines) ?? []) + s.tasteLines(d)
         if w.contains(.crown) { l += ["Bow before me. Kidding. Unless...?", "Heavy is the head that wears the crown. It's actually really light."] }
         if w.contains(.shades) { l += ["Too cool for this desktop.", "Can't see much. Look great, though."] }
         if w.contains(.scarf) { l.append("Cosy scarf, cosy me.") }

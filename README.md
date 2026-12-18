@@ -54,6 +54,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   and his traits drift with how you raise him (lots of pats and he gets cuddlier, lots of music and he gets musical). He notices
   how you treat him, when you're usually around, your favourite songs and the first one you ever played him. Leave him hungry and
   he pouts; a few pats and you're forgiven :3
+- **Has tastes, and cooks with you**: besides his favourite, he has two more snacks he likes, one he can't stand (he'll eat it, with a
+  face), and the odd craving he'll drop hints about. Ten new snacks and twelve new dishes. **Cook with** in his menu sets a little pot
+  next to him on the desktop: pick a recipe, let him choose, or drop things in one at a time. He has opinions about every ingredient,
+  stirs and hums, and is very proud of whatever comes out (except Mystery mush).
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
   picks the app; Automatic follows whichever one is playing.
@@ -118,7 +122,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
 ./build/tests
 ```
 

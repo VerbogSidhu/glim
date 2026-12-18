@@ -90,6 +90,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             e.submenu = es; m.addItem(e)
         }
         if desk.able { m.addItem(desk.play.menu(s.name)); m.addItem(desk.toys.menu()) }
+        if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
         m.addItem(musicMenu()); m.addItem(world.dreams.menu()); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
         if s.roams {
