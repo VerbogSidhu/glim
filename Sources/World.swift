@@ -45,7 +45,7 @@ import SwiftUI
         return h
     }
 
-    func say(_ text: String, _ seconds: Double = 4) { if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03 }
+    func say(_ text: String, _ seconds: Double = 4) { if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s) }
     private func occasionally(_ key: String, every: Double, _ body: () -> Void) {
         if let d = quiet[key], Date().timeIntervalSince(d) < every { return }
         quiet[key] = Date(); body()
@@ -57,7 +57,7 @@ import SwiftUI
         switch e {
         case .ate(let f, let loved): snd.play(.eat); say(loved ? "\(f.title)! My FAVOURITE!" : ["Mmm!", "Nom nom.", "More later, please."].randomElement()!)
         case .refused: snd.play(.hurt); say("Too full. So round.")
-        case .petted: snd.play(store.s.form == .egg ? .boing : .chirp); if let l = store.patted() { say(l, 3) }
+        case .petted: snd.play(store.s.form == .egg ? .boing : .mrrp); if let l = store.patted() { say(l, 3) }
         case .washed: snd.play(.wash); say("Sparkly!")
         case .healed: snd.play(.gift); say("Yuck. But... better!")
         case .hatched, .evolved:

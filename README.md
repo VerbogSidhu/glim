@@ -24,6 +24,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   "go to bed" in the small hours. His mood joins in too: cheeky days get doodles, dreamy days get cloud-watching.
   And for anyone who knows: a card or two from the major arcana, a blue door, a telly that's on at midnight in the rain,
   a strange green hour after midnight, and once in a long while, something that answers when he calls.
+- **Talks, in his own little voice**: every line comes out as made-up mews worked out from the words, so the same line always
+  sounds the same. Questions go up, "..." trails off, SHOUTING is louder, and a :3 ends in a happy mew~. mrrp, nya, hehe and zzz,
+  and *purrs* or *sniff sniff*, are the real sound. Sparks squeak, big Glims are lower, and grumpy, sleepy or bouncy all show.
+  All of it is synthesised, no recordings.
 - **Remembers things** that happened to him, and brings them up later.
 - **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
   his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
@@ -68,6 +72,9 @@ Requires macOS 15 or later, on Apple silicon.
 - **Cider**: Glim asks Cider's local API (on `127.0.0.1`, so it never leaves your Mac) what's playing, about once a second while
   Cider is open. If Cider asks for an app token, set it under **Music > Listen To > Cider App Token…**. If the Last.fm app on this
   Mac already has a Cider token, Glim uses that. Cider's sound is heard the same way as Music's, with the same permission.
+- **Quiet on calls**: Glim's sounds and voice go quiet while another app is using your microphone or a camera, and while a Focus
+  you turned on is set (when macOS lets him see it). He only asks macOS whether they're in use; nothing is heard or seen.
+  Change it, his volume and his voice under **Sounds** in his menu.
 - **Music controls**: play, pause, skip and love in Music.app go through AppleScript, so macOS asks once if Glim may control Music.
 - **Last.fm**: with a username set, Glim asks Last.fm for your public stats and for facts about the song that's playing, sending
   your username and the song's title and artist. He reads, never scrobbles, and never needs your password. If the Last.fm app
@@ -94,7 +101,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection}.swift Tests/{tests,personality_tests,collection_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests}.swift -o build/tests
 ./build/tests
 ```
 
