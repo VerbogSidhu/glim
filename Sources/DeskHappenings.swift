@@ -9,6 +9,10 @@ import AppKit
     /// Keep him here for this long, walking to x if given.
     var hold: (Double, Double?) -> Void = { _, _ in }
     var puff: (CGPoint) -> Void = { _ in }
+    /// What's playing, if anything: its name, length and where it's up to.
+    var song: () -> (name: String, length: Double, position: Double?)? = { nil }
+    /// Chance moments waiting for him to be free: what, a detail, a number, and when it stops making sense.
+    private var queue: [(h: Happening, detail: String, n: Int, until: Double)] = [], detail = "", lastMinute = -1, lastDay = "", songName = "", songAt = 0.0, plays = 0, patsSeen = -1, marathonSaid = 0
     private let pet: Puppet, store: PetStore, thing = Sprite(), extra = Sprite(), more = Sprite(), big = Sprite(260)
     private var deck = HappeningDeck(), clock = 0.0, nextAt = 150.0, tested = false, st = Stage()
     /// Asked for from the menu while he was busy (up a wall, say): starts once he's settled, if that's soon.
@@ -22,6 +26,9 @@ import AppKit
     func tick(_ dt: Double, _ s: Stage) -> CGPoint? {
         clock += dt; st = s
         if DesktopPet.trace, !tested, clock > 4, let h = ProcessInfo.processInfo.environment["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
+        notice(s)
+        queue.removeAll { $0.until < clock }
+        if now == nil, s.free, !queue.isEmpty { let q = queue.removeFirst(); deck.record(q.h, at: clock); begin(q.h); detail = q.detail; n = q.n }
         if let (h, by) = wanted, now == nil { if clock > by { wanted = nil } else if s.calm { wanted = nil; start(h) } }
         if now == nil, clock > nextAt {
             nextAt = clock + (s.energy == 2 ? .random(in: 50...120) : s.energy == 1 ? .random(in: 150...320) : .random(in: 200...480))
@@ -39,6 +46,36 @@ import AppKit
         if let h = asked { deck.record(h, at: clock); begin(h) } else if let h = deck.draw(at: clock, now: moment(st)) { begin(h) }
         else if let h = deck.draw(at: clock + 86400 * 2, now: moment(st)) { deck.last[h] = clock; if h.kind == .rare { deck.rareAt = clock }; begin(h) }
     }
+    /// Watches the clock, the calendar, the music and the counters for the hyper-specific stuff.
+    private func notice(_ s: Stage) {
+        func add(_ h: Happening, _ d: String = "", _ k: Int = 0, for life: Double = 150) { guard deck.last[h].map({ clock - $0 >= h.cooldown * 60 }) ?? true, !queue.contains(where: { $0.h == h }) else { return }; queue.append((h, d, k, clock + life)) }
+        let date = Date(), cal = Calendar.current, c = cal.dateComponents([.hour, .minute, .month, .day], from: date), hour = c.hour ?? 0, minute = c.minute ?? 0
+        if hour * 60 + minute != lastMinute {
+            lastMinute = hour * 60 + minute
+            if let (h, chance) = Chances.time(hour: hour, minute: minute), Double.random(in: 0...1) < chance { add(h, String(format: "%d:%02d", hour % 12 == 0 ? 12 : hour % 12, minute)) }
+            let ud = UserDefaults.standard, f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; let today = f.string(from: date)
+            if today != lastDay {
+                lastDay = today
+                let old = ud.integer(forKey: "glimStreak"), streak = Chances.streak(last: ud.string(forKey: "glimSeenDay") ?? "", count: old, today: date)
+                ud.set(today, forKey: "glimSeenDay"); ud.set(streak, forKey: "glimStreak")
+                if streak > old, Chances.streaks.contains(streak) { add(.streak, "", streak, for: 86400) }
+                if ud.string(forKey: "glimDateSaid") != today, let h = Chances.date(month: c.month ?? 1, day: c.day ?? 1, dayOfYear: cal.ordinality(of: .day, in: .year, for: date) ?? 1) { ud.set(today, forKey: "glimDateSaid"); add(h, "\(c.month ?? 1)/\(c.day ?? 1)", 0, for: 86400) }
+            }
+            let pats = store.s.pets; if patsSeen >= 0, let m = Chances.pats(from: patsSeen, to: pats) { add(.pats, "", m, for: 3600) }; patsSeen = pats
+            let hrs = Int(clock / 3600); if [4, 8, 12].contains(hrs), hrs > marathonSaid { marathonSaid = hrs; if Double.random(in: 0...1) < 0.7 { add(.marathon, "", hrs, for: 1800) } }
+        }
+        guard let now = song() else { return }
+        if now.name != songName {
+            songName = now.name; plays = 1; songAt = now.position ?? 0
+            let night = hour >= 20 || hour < 6, wet = Weatherman.fresh?.wet ?? false
+            if let k = Chances.song(now.name, night: night, wet: wet), Double.random(in: 0...1) < 0.55 { add(.songmatch, k, 0, for: 90) }
+            else if now.length >= 600, Double.random(in: 0...1) < 0.6 { add(.longsong, "", Int(now.length / 60), for: 120) }
+            else if now.length > 0, now.length < 100, Double.random(in: 0...1) < 0.5 { add(.shortsong, "", Int(now.length), for: 60) }
+        } else if let p = now.position {
+            if songAt > max(30, now.length * 0.6), p < 10 { plays += 1; if plays >= 3 { add(.onrepeat, "", plays, for: 90) } } // it started again
+            songAt = p
+        }
+    }
     func stop() { if now != nil { hold(0, nil) }; if pet.float > 0 { pet.lift = pet.float; pet.float = 0 }; now = nil; thing.hide(); extra.hide(); more.hide(); big.hide() }
     /// The hour, the weather, the moon and his mood, for picking what suits.
     private func moment(_ s: Stage) -> Now {
@@ -51,6 +88,10 @@ import AppKit
     private func begin(_ h: Happening) {
         if DesktopPet.trace { print("HAPPEN \(h)") }
         now = h; age = 0; was = -1; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero; store.collect(h)
+        if h.kind == .chance { // asked for from the menu: a sample
+            let m = Calendar.current.component(.month, from: Date()); let samples: [Happening: String] = [.wish: "11:11", .leet: "13:37", .countup: "12:34", .noon: "12:00", .teatime: "4:00", .sametime: "3:33", .mirrortime: "10:10", .palindrome: "12:21", .twosday: "2/22", .doubleday: "\(m)/\(m)", .songmatch: "cat"]
+            detail = samples[h] ?? ""; n = [Happening.onrepeat: 3, .longsong: 11, .shortsong: 58, .streak: 7, .pats: 1000, .marathon: 4][h] ?? 0
+        }
         let f = st.frame; from = st.pos.x < f.midX ? 1 : -1 // things come from the roomier side
         switch h {
         case .duckling, .kitty, .yarn, .dustbunny, .mouse, .gang: p = CGPoint(x: from > 0 ? f.maxX + 20 : f.minX - 20, y: f.minY + 16)
@@ -458,6 +499,83 @@ import AppKit
             if at(1.2, dt) { pet.start(.purr, 2.5); feel(.heart, .grin, 3, mark: .love); say(["I feel like we just got closer :3", "Our bond grew! I felt it. Right here. In my glow.", "Rank up! ...of what? Us, I think."]) }
             if a > 5 { stop(); return nil }
             show(thing, HappenArt.bondcard(min(5, max(1, Int(store.s.bond / 20))), t: a), at: q); return q
+        // MARK: Once in a blue moon
+        case .glitch:
+            if at(0.2, dt) { Sound.shared.play(.crack); feel(.dots, .flat, 3) }
+            if a < 1.4, Int(a * 9) % 3 != 0 { show(big, HappenArt.glitch(a), at: CGPoint(x: s.pos.x, y: s.pos.y + 60)) } else { big.hide() }
+            if at(2.4, dt) { pet.start(.startle, 0.8); say(["...did you see that? The pixels went weird.", "Glitch in the desktop. Don't tell anyone.", "Must've been a cosmic ray. They happen!"]) }
+            if a > 6 { stop(); return nil }; return CGPoint(x: s.pos.x, y: s.pos.y + 60)
+        case .comet:
+            if a < dt * 2 { p = CGPoint(x: from > 0 ? s.frame.maxX + 140 : s.frame.minX - 140, y: s.frame.maxY - 140) }
+            p.x -= from * 55 * dt; p.y -= 6 * dt
+            if at(2.5, dt) { feel(.sparkle, .gasp, 3); say(["A comet!! They only come by every few hundred years!", "Look up! A COMET!", "Is that a comet? It's a comet. I'm going to cry :3"]) }
+            if at(10, dt) { say(["See you in a few hundred years, comet.", "I'll remember this forever."]) }
+            if gone() && a > 5 || a > 70 { stop(); return nil }
+            show(big, HappenArt.comet(a, left: from > 0), at: p); return p
+        case .rubberduck:
+            if a < dt * 2 { p = CGPoint(x: from > 0 ? s.frame.maxX + 30 : s.frame.minX - 30, y: s.pos.y + s.head + 90) }
+            p.x -= from * 110 * dt; p.y += sin(a * 2) * 20 * dt
+            if every(1.8, dt) { Sound.shared.play(.parp(1)) }
+            if at(2, dt) { feel(.wide, .small, 2.5, mark: .what); say(["A rubber duck. Flying. Sure. Why not.", "Quack? QUACK?", "Where's it going? Who's driving?"]) }
+            if gone() && a > 3 || a > 40 { stop(); return nil }
+            show(thing, HappenArt.rubberduck(a, left: from > 0), at: p); return p
+        case .lostballoon:
+            if a < dt * 2 { p = CGPoint(x: s.pos.x + from * 90, y: s.pos.y + 10) }
+            p.y += 45 * dt; p.x += sin(a * 0.8) * 14 * dt
+            if at(2, dt) { feel(.teary, .wobble, 2.5); say(["Someone lost their balloon...", "Come back, balloon! ...it's not coming back.", "Bye, balloon. Say hi to the clouds."]) }
+            if p.y > s.frame.maxY + 40 || a > 40 { stop(); return nil }
+            show(thing, HappenArt.balloon(a), at: p); return p
+        case .doublerainbow:
+            let fade = min(1, a / 2, max(0, 18 - a) / 2)
+            if at(1.5, dt) { pet.start(.happy, 2); pet.hop(70); feel(.sparkle, .gasp, 3, mark: .bang); say(["DOUBLE RAINBOW. All the way across!", "Two rainbows! What does it MEAN?", "Double rainbow! I'm so happy I could pop :3"]) }
+            if a > 18 { stop(); return nil }
+            show(big, { let c = PixelCanvas(130, 130); c.blit(HappenArt.rainbow(fade), 0, 0); c.blit(HappenArt.rainbow(fade * 0.55), 0, -16); return c }(), at: CGPoint(x: s.pos.x, y: s.pos.y + 120)); return CGPoint(x: s.pos.x, y: s.pos.y + 220)
+        // MARK: Chance moments
+        case .wish, .palindrome, .mirrortime, .leet, .countup, .sametime, .noon, .teatime, .twosday, .devday, .doubleday, .onrepeat, .songmatch, .longsong, .shortsong, .streak, .pats, .marathon:
+            let sign = CGPoint(x: s.pos.x, y: s.pos.y + s.head + 50), k = n
+            if phase == 0 { next()
+                switch h {
+                case .wish: feel(.closed, .smile, 3.5, mark: .shine); pet.start(.purr, 3); say(["11:11! Make a wish! *squeezes eyes shut*", "11:11. Quick, wish! I'm wishing. Shh.", "It's 11:11! Everybody wish!"])
+                case .palindrome: feel(.sparkle, .small, 2); say(["\(detail). Same backwards! The clock's showing off :3", "\(detail). Read it backwards. Go on. Spooky.", "Palindrome o'clock: \(detail)."])
+                case .mirrortime: feel(.wide, .small, 2); say(["\(detail). Mirror hour! Someone's thinking about you. Probably me.", "\(detail)! The hour and minute match. I love when that happens."])
+                case .leet: feel(.smug, .fang, 3); say(["13:37. Elite o'clock.", "It's 13:37. I'm very elite right now.", "13:37. Only the coolest lanterns notice this."])
+                case .countup: pet.hop(30); say(["1, 2, 3, 4! The clock counted for me :3", "12:34. In order! Satisfying.", "One two three four! Clock's doing a countdown. Count up."])
+                case .sametime: feel(.sparkle, .grin, 2); say(["\(detail)! All the same number! That's lucky. I decided.", "\(detail). Triple digits. I'm making a wish just in case."])
+                case .noon: feel(.squint, .flat, 3); say(["High noon.", "It's high noon. ...nobody's here for a showdown. Good.", "Noon. The sun's right on top of us."])
+                case .teatime: pet.start(.habit(.tea), 12); say(["Four o'clock. Tea time! *pinky out*", "It's tea time. I don't make the rules."])
+                case .twosday: pet.hop(50); say(["It's 2/22! Twosday! Everything twice. Twice!", "2/22. So many twos. Two twos. Too many twos :3"])
+                case .devday: feel(.smug, .grin, 2); say(["Day 256 of the year! Programmers' Day. Happy compiling :3", "It's the 256th day. A very round number. In binary."])
+                case .doubleday: say(["It's \(detail)! The month and the day match!", "\(detail). Double date! Not that kind. The calendar kind."])
+                case .onrepeat: feel(.heart, .smile, 3, mark: .love); say(["That's \(k) times in a row. On repeat? Me too :3", "Again! \(k) plays! This song is ours now.", "We've heard this \(k) times. I'm not complaining. I'm vibing."])
+                case .songmatch:
+                    switch detail {
+                    case "moon": feel(.sparkle, .small, 2); say(["A song about the moon. At night. Perfect timing.", "Moon song! Look up!"])
+                    case "rain+": feel(.wide, .grin, 2); say(["It's raining in the song AND outside!", "The song's raining. The sky's raining. Coincidence? :3"])
+                    case "rain": say(["This song's all rainy. My glow's getting damp.", "Rain song. *puts on imaginary hood*"])
+                    case "cat": feel(.happy, .blep, 3); say(["A song about cats?! Mrrp! :3", "This song's about my people.", "Meow. Sorry. The song made me."])
+                    case "star": sparkle(12, 0xFFE27A, y: -40); say(["Star song! *twinkles*", "This one's about stars. I'm basically a star."])
+                    case "dance": pet.start(.trick(.dance, true), 3); say(["This song says DANCE. So I must.", "It literally says dance. I'm doing it."])
+                    case "sleep": pet.start(.habit(.yawn), 3.8); say(["A sleepy song at bedtime... *yawns*", "Lullaby? Okay. Just resting my eyes."])
+                    case "snow": pet.start(.shiver, 1.6); say(["Snowy song! Brr.", "This song is cold. I'm cold now."])
+                    default: feel(.smug, .grin, 2.5, mark: .shine); say(["This song is about me. Glowing. Obviously :3", "A song about light! Finally, some representation."])
+                    }
+                case .longsong: say(["This song is \(k) minutes long. Epic. I'm getting a snack.", "Still going! \(k) minutes! Prog rock? Prog rock.", "This song is longer than my last nap."])
+                case .shortsong: feel(.wide, .gasp, 1.6); say(["That was it?! \(k) seconds?", "Blink and you miss it! What a tiny song.", "Short and sweet. Like me :3"])
+                case .streak: pet.burst(.heart, 4, y: -40); if k >= 30 { for _ in 0..<18 { pet.particles.append(Particle(kind: .crumb, x: .random(in: -30...30), y: -70, vx: .random(in: -40...40), vy: .random(in: -40...10), life: 1.4, color: JokeArt.hues.randomElement()!)) } }
+                    Sound.shared.play(.done); feel(.heart, .grin, 3, mark: .love); say(["\(k) days in a row together! :3", "That's \(k) days running you've come to see me. I'm counting.", "Day \(k) of us! Streak!"])
+                case .pats: pet.burst(.heart, 6, y: -40); Sound.shared.play(.gift); feel(.heart, .smile, 3, mark: .love); say(["That's \(k) head pats. I keep count :3", "\(k) pats! My head is very well patted.", "Pat number \(k)! A milestone!"])
+                default: pet.start(.habit(.stretch), 2.8); say(["We've been at this \(k) hours. Stretch break? :3", "\(k) hours together today. Drink some water! For me.", "\(k) hours! Remember to blink."])
+                }
+            }
+            let card: PixelCanvas? = switch h {
+                case .wish, .palindrome, .mirrortime, .leet, .countup, .sametime, .noon, .teatime: HappenArt.lcd(h == .leet ? "13:37" : h == .countup ? "12:34" : h == .noon ? "12:00" : detail, t: a)
+                case .twosday: HappenArt.calendar(22); case .devday: HappenArt.calendar(256); case .streak: HappenArt.calendar(k)
+                case .doubleday: HappenArt.lcd(detail, t: a, color: 0xFFD74F); case .onrepeat: HappenArt.lcd("X\(k)", t: a, color: 0xFF9DB4); case .pats: HappenArt.lcd("\(k)", t: a, color: 0xFF9DB4)
+                default: nil
+            }
+            if h == .wish, every(0.3, dt) { sparkle(2, 0xFFF4C8, y: -.random(in: 20...70)) }
+            if a > (h == .teatime ? 12 : 5) { stop(); return nil }
+            if let card, a < 4.5 { show(big, card, at: CGPoint(x: sign.x, y: sign.y + min(10, a * 20))); return sign }; big.hide(); return nil
         }
     }
 }

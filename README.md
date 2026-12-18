@@ -24,6 +24,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   "go to bed" in the small hours. His mood joins in too: cheeky days get doodles, dreamy days get cloud-watching.
   And for anyone who knows: a card or two from the major arcana, a blue door, a telly that's on at midnight in the rain,
   a strange green hour after midnight, and once in a long while, something that answers when he calls.
+- **Notices the oddly specific**: 11:11 wishes, 13:37, 12:34, 3:33, mirror hours and palindrome times on a little clock;
+  Twosday, Programmers' Day and dates where the month and day match; songs on repeat, very long or very short songs, and
+  titles that suit the moment (a moon song at night, a rain song while it rains, anything about cats). He counts days in a
+  row and head pats too, and once in a blue moon sees a comet, a double rainbow, a lost balloon, a flying rubber duck or a glitch.
 - **Talks, in his own little voice**: every line comes out as made-up mews worked out from the words, so the same line always
   sounds the same. Questions go up, "..." trails off, SHOUTING is louder, and a :3 ends in a happy mew~. mrrp, nya, hehe and zzz,
   and *purrs* or *sniff sniff*, are the real sound. Sparks squeak, big Glims are lower, and grumpy, sleepy or bouncy all show.

@@ -34,7 +34,7 @@ import SwiftUI
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
     /// Surprises that aren't visits: friends, finds, rare sights, little adventures and silliness.
-    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; return h }()
+    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; h.song = { [unowned self] in self.music.playing ? self.music.song.map { ($0.name, $0.length, self.music.position) } : nil }; return h }()
     private var visit: Visit?, vAge = 0.0, vPos = CGPoint.zero, vVel = CGVector.zero, vPhase = 0, vSeed = 0.0, vLeft = false, nextVisit = 420.0, visitBag: [Visit] = [], testVisited = false, told: [Int] = []
     private var toasted = false, dazed = false, worried = false, crowded = false, bonked = false, charge = false, bombKicks = 0, notesIn = 0.0
     private var restUntil = 0.0
