@@ -29,7 +29,7 @@ extension MiniGame {
 }
 
 /// What Glim says mid-game: a little bubble that never repeats the line it just said.
-struct Chatter {
+struct GameChatter {
     private(set) var text = "", left = 0.0
     private var last: [String] = []
     mutating func say(_ pool: [String], _ time: Double = 1.1) {
@@ -59,7 +59,7 @@ struct Pops {
 /// Dust bunnies pop out of four flowerpots. Boop them! The snail is just napping, leave him be.
 final class BoopPatrol: MiniGame {
     private struct Pop { var hole: Int, kind: Int, age = 0.0, stay: Double, booped: Double? = nil } // kind 0 dust bunny, 1 golden bunny, 2 napping snail
-    private var up: [Pop] = [], next = 0.7, lives = 3, combo = 0, paw: (hole: Int, left: Double)?, oops = 0.0, cheer = 0.0, words = Pops(), chat = Chatter()
+    private var up: [Pop] = [], next = 0.7, lives = 3, combo = 0, paw: (hole: Int, left: Double)?, oops = 0.0, cheer = 0.0, words = Pops(), chat = GameChatter()
     private let length = 40.0
     private func hx(_ i: Int) -> Double { Double(21 + i * 42) }
     private func rise(_ m: Pop) -> Double {
@@ -150,7 +150,7 @@ final class BoopPatrol: MiniGame {
 /// Paw-print notes slide in along a little staff; tap as each reaches the ring and Glim sings it.
 final class MrrpMelody: MiniGame {
     private struct Note { var at: Double, pitch: Int, hit = false }
-    private var notes: [Note] = [], lastAt = 1.6, misses = 0, combo = 0, sing = 0.0, flash = 0.0, sour = 0.0, words = Pops(), chat = Chatter()
+    private var notes: [Note] = [], lastAt = 1.6, misses = 0, combo = 0, sing = 0.0, flash = 0.0, sour = 0.0, words = Pops(), chat = GameChatter()
     private let ring = 62.0, speed = 62.0, length = 60.0, colors: [RGB] = [0xFF7A6B, 0xFFD257, 0x6FDDB8, 0xA79BF0]
     private var beat: Double { 60 / (92 + min(44, t * 0.9)) }
     private func y(_ pitch: Int) -> Double { Double(78 - pitch * 10) }
@@ -210,7 +210,7 @@ final class MrrpMelody: MiniGame {
 
 /// A drawer full of loose socks. Flip two at a time and pair them up before the drawer shuts.
 final class SockDrawer: MiniGame {
-    private var cards: [Int] = [], open: [Int] = [], done: Set<Int> = [], cursor = 0, wait = 0.0, clock = 50.0, peek = 1.4, streak = 0, round = 0, deal = 0.0, cheer = 0.0, huh = 0.0, words = Pops(), chat = Chatter()
+    private var cards: [Int] = [], open: [Int] = [], done: Set<Int> = [], cursor = 0, wait = 0.0, clock = 50.0, peek = 1.4, streak = 0, round = 0, deal = 0.0, cheer = 0.0, huh = 0.0, words = Pops(), chat = GameChatter()
     private let socks: [(RGB, RGB, Int)] = [(0xFF7A6B, 0xFFFFFF, 0), (0x6FDDB8, 0x2F6A48, 1), (0xFFD257, 0xE5566D, 2), (0xA79BF0, 0xFFFFFF, 3), (0x8FD3FF, 0x23647F, 0), (0xF2A3B8, 0x97426F, 1), (0xC98645, 0xF3CF8E, 3), (0x7C6FD6, 0xFFE27A, 2), (0xE5E1F2, 0x5D6178, 4), (0x9AD47F, 0xFF7A6B, 4)]
     override init(_ k: GameKind, _ s: Save, _ c: PixelCanvas?) { super.init(k, s, c); shuffle() }
     private func shuffle() { let kinds = Array(socks.indices.shuffled().prefix(6)); cards = (kinds + kinds).shuffled(); done = []; open = []; peek = max(0.6, 1.4 - Double(round) * 0.2) }
@@ -278,7 +278,7 @@ final class SockDrawer: MiniGame {
 final class WigglePounce: MiniGame {
     private enum Phase { case ready, wiggle, leap, land }
     private var phase = Phase.ready, charge = 0.0, power = 0.0, from = 26.0, to = 0.0, air = 0.0, rest = 0.0, x = 26.0
-    private var moth = 110.0, home = 110.0, drift = 1.0, misses = 0, got = false, words = Pops(), chat = Chatter()
+    private var moth = 110.0, home = 110.0, drift = 1.0, misses = 0, got = false, words = Pops(), chat = GameChatter()
     private let ground = 108.0, length = 75.0
     private var reach: Double { from + 14 + power * 124 }
     override func update(_ dt: Double) {
@@ -346,7 +346,7 @@ final class WigglePounce: MiniGame {
 /// Squeak the toy mouse hides under one of three teacups, then the cups shuffle. Glim helps watch... at first.
 final class WheresSqueak: MiniGame {
     private enum Phase { case show, shuffle, pick, reveal }
-    private var phase = Phase.show, clock = 1.4, slot = [0, 1, 2], swap: (a: Int, b: Int, k: Double)?, swapsLeft = 0, lives = 3, chosen: Int?, right = false, words = Pops(), chat = Chatter()
+    private var phase = Phase.show, clock = 1.4, slot = [0, 1, 2], swap: (a: Int, b: Int, k: Double)?, swapsLeft = 0, lives = 3, chosen: Int?, right = false, words = Pops(), chat = GameChatter()
     private let xs = [38.0, 84, 130], cupColors: [RGB] = [0xF2A3B8, 0x8FD3FF, 0xFFD257]
     private var squeakCup = 0
     private var round: Int { score }

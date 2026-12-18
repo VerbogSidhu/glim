@@ -57,7 +57,7 @@ import AppKit
     }
     private func approach(_ r: CGRect, _ x: Double, _ dt: Double) {
         goingAge += dt
-        guard d.able, goingAge < 12, d.play.game == nil else { going = nil; return }
+        guard d.able, goingAge < 12, d.play.game == nil, !d.kitchen.on else { going = nil; return }
         if let l = d.ledgeRect, abs(l.maxY - r.maxY) < 30, abs(l.minX - r.minX) < 60 { going = nil; spot = l; sat = 0; pausedSaid = false; perched(); return }
         guard d.onFloor else { return }
         d.wait(0.5)

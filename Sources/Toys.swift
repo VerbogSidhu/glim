@@ -206,7 +206,7 @@ import AppKit
     private func playWith(_ dt: Double) {
         if let c = chase, !toys.contains(where: { $0 === c }) || c.held || c.popAt != nil { chase = nil }
         if chase == nil { pushWay = 0 }
-        guard d.able, d.onFloor, d.play.game == nil, tangled <= 0, rewinding <= 0, fightLeft == 0, trampLeft == 0 || tramp == nil, !perch.sitting else { chase = nil; return }
+        guard d.able, d.onFloor, d.play.game == nil, !d.kitchen.on, tangled <= 0, rewinding <= 0, fightLeft == 0, trampLeft == 0 || tramp == nil, !perch.sitting else { chase = nil; return }
         guard chase != nil || d.unoccupied && now > restUntil else { return }
         let me = d.spot
         if chase == nil {
@@ -284,7 +284,7 @@ import AppKit
             } else if -lastVy > 420 || d.vy > 420 { d.fling(CGVector(dx: (tr.pos.x - me.x) * 1.2, dy: max(-lastVy, d.vy) * 0.82)) } // dropped on it: a few dying boings
             return
         }
-        guard trampLeft > 0, d.able, d.onFloor, d.play.game == nil, !perch.sitting else { if trampLeft == 0, tramp != nil, d.unoccupied, now > trampNext, d.able, roll(dt / 120) { trampLeft = .random(in: 3...6); trampNext = now + .random(in: 120...400) }; return }
+        guard trampLeft > 0, d.able, d.onFloor, d.play.game == nil, !d.kitchen.on, !perch.sitting else { if trampLeft == 0, tramp != nil, d.unoccupied, now > trampNext, d.able, roll(dt / 120) { trampLeft = .random(in: 3...6); trampNext = now + .random(in: 120...400) }; return }
         guard d.unoccupied || d.waiting, now > trampNext else { return }
         d.wait(1); bounces = 0
         let side: Double = me.x < tr.pos.x ? -1 : 1, start = tr.pos.x + side * 90
@@ -298,7 +298,7 @@ import AppKit
     private func snowFight(_ dt: Double) {
         if fightLeft == 0, Self.snowing, now > nextFight, d.able, d.unoccupied, d.onFloor, roll(dt / (d.energy == .chill ? 900 : 300)) { startFight() }
         guard fightLeft > 0 else { return }
-        guard d.able, d.onFloor else { fightLeft = 0; return }
+        guard d.able, d.onFloor, !d.kitchen.on else { fightLeft = 0; return }
         d.wait(1); guard now > fightNext else { return }
         fightLeft -= 1; fightNext = now + .random(in: 0.9...1.6)
         let m = NSEvent.mouseLocation, me = d.spot, from = CGPoint(x: me.x + (m.x < me.x ? -24 : 24), y: me.y + head * 0.6), T = max(0.5, min(1.2, hypot(m.x - from.x, m.y - from.y) / 750))
