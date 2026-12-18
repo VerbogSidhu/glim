@@ -71,7 +71,7 @@ final class Puppet {
     var particles: [Particle] = []
     private var zed = 0.0
 
-    func start(_ a: Act, _ length: Double) { act = a; actAge = 0; actLength = length; actSeed = .random(in: 0..<1); beat = 0 }
+    func start(_ a: Act, _ length: Double) { if case .purr = a, Thread.isMainThread { MainActor.assumeIsolated { Sound.shared.play(.purr) } }; act = a; actAge = 0; actLength = length; actSeed = .random(in: 0..<1); beat = 0 }
     private var beat = 0
     /// True the first time an act reaches beat n, however fast frames are coming.
     func once(_ n: Int) -> Bool { guard n > beat else { return false }; beat = n; return true }
