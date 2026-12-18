@@ -20,6 +20,8 @@ import SwiftUI
     let ball = DeskBall()
     /// Boops, squishes, the laser dot, games and presents. See Play.swift.
     private(set) lazy var play = Play(self)
+    /// Toys on the desktop, and sitting on the window you're typing in. See Toys.swift and Perch.swift.
+    private(set) lazy var toys = Toys(self)
     private let chicken = Chicken()
     private let plane = Sprite()
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
@@ -102,7 +104,7 @@ import SwiftUI
         ball.update(dt); flyPlane(dt); chicken.update(dt, prey: able && state != .held && state != .tunnel ? pos : nil)
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
-        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() } }
+        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() }; toys.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt
         music.update(dt)
@@ -126,7 +128,7 @@ import SwiftUI
         case .ground: stand(dt, mood)
         }
         singed(); antics(dt); oddities()
-        play.update(dt, mouse)
+        play.update(dt, mouse); toys.update(dt, mouse)
         gaze = nil; runVisit(dt); runCues(); groove(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
@@ -1200,6 +1202,9 @@ extension DesktopPet {
     func calm() { happen.stop(); if visit != nil { endVisit() }; settle() }
     func shush() { if world.bubble != nil { world.bubble = nil } }
     func puff() { ball.effect.puff(at: CGPoint(x: pos.x, y: pos.y + 30)) }
+    /// Sends him flying, from a trampoline or a jump at a bubble.
+    func fling(_ v: CGVector) { state = .air; ledge = nil; goal = nil; through = false; vel = v; pet.walking = false }
+    func hopUp(to p: CGPoint) { jump(to: p) }
     /// Somewhere along the floor, or on top of a window.
     func hideSomewhere() {
         scan(); guard let f = screen(at: pos)?.visibleFrame else { return }
