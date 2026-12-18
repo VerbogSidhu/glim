@@ -83,6 +83,14 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         if w.contains(.topper) { l.append("Top hat. Very distinguished. *ahem*") }
         if w.contains(.toadstool) { l.append("Do I look like a mushroom? Good.") }
         if w.contains(.goggles) { l.append("Goggles on. Ready for anything.") }
+        if w.contains(.nightcap) { l.append("Nightcap on. I'm not sleepy. *yawns*") }
+        if w.contains(.chef) { l += ["Chef Glim is in the kitchen. Nothing is cooked yet.", "Today's special: crumbs."] }
+        if w.contains(.beret) { l.append("I am an artiste now. Hon hon. :3") }
+        if w.contains(.froggy) { l.append("Ribbit. That's frog for hello.") }
+        if w.contains(.santa) { l.append(month == 12 ? "Ho ho ho! Have you been good? I can tell. You have." : "Santa hat in the off season. Bold, I know.") }
+        if w.contains(.specs) { l.append("These make me look smart. Ask me a hard question. Not that hard.") }
+        if w.contains(.mask) { l += ["Nobody will ever know it's me.", "I've come to steal... your heart. :3"] }
+        if w.contains(.cape) { l.append("*cape flutter* Did you see that? Do it again. *cape flutter*") }
         if w.count >= 3 { l += ["Do you like the outfit? I put it together myself.", "I'm wearing \(w.count) things. Fashion!"] }
         return l
     }
