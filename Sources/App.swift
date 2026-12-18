@@ -12,7 +12,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
         let store = PetStore(); world = World(store); world.onOpen = { [weak self] in self?.open() }
-        desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }
+        desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }; Decor.hearing = { [weak self] in self?.desk.music.playing ?? false }
         updater.start()
         store.tick()
         NSApp.mainMenu = mainMenu()

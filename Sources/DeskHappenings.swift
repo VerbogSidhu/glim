@@ -40,7 +40,7 @@ import AppKit
 
     private func begin(_ h: Happening) {
         if DesktopPet.trace { print("HAPPEN \(h)") }
-        now = h; age = 0; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero
+        now = h; age = 0; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero; store.collect(h)
         let f = st.frame; from = st.pos.x < f.midX ? 1 : -1 // things come from the roomier side
         switch h {
         case .duckling, .kitty, .yarn, .dustbunny: p = CGPoint(x: from > 0 ? f.maxX + 20 : f.minX - 20, y: f.minY + 16)
