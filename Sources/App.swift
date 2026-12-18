@@ -82,8 +82,9 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             for k in DesktopPet.Visit.allCases { let i = NSMenuItem(title: k.title, action: #selector(visitor(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; vs.addItem(i) }
             v.submenu = vs; m.addItem(v)
         }
+        if desk.able { m.addItem(desk.play.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu())
+        m.addItem(musicMenu()); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() })
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
