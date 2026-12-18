@@ -4,7 +4,7 @@ import SwiftUI
 final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; override var canBecomeMain: Bool { true } }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
-    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false
+    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false, resting = false
     private let born = CACurrentMediaTime()
 
     private let updater = Updater()
@@ -12,7 +12,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
         let store = PetStore(); world = World(store); world.onOpen = { [weak self] in self?.open() }
-        desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }
+        desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }; Decor.hearing = { [weak self] in self?.desk.music.playing ?? false }
         updater.start()
         store.tick()
         NSApp.mainMenu = mainMenu()
@@ -31,12 +31,15 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     private func startFrames() {
         timer?.invalidate()
-        let t = Timer(timeInterval: 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
-        t.tolerance = 0.001; RunLoop.main.add(t, forMode: .common); timer = t
+        // 60 a second while there's something to see. With him off the desktop and the lantern shut, 4 is plenty.
+        let t = Timer(timeInterval: resting ? 0.25 : 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
+        t.tolerance = resting ? 0.05 : 0.003; RunLoop.main.add(t, forMode: .common); timer = t
     }
     private func frame() {
-        let now = CACurrentMediaTime(), dt = min(0.1, now - last); last = now
+        let now = CACurrentMediaTime(), dt = min(resting ? 0.3 : 0.1, now - last); last = now
         world.roomVisible = window.isVisible && window.occlusionState.contains(.visible)
+        let rest = !desk.showing && !world.roomVisible && world.game == nil && world.bubble == nil
+        if rest != resting { resting = rest; startFrames() }
         desk.update(dt)
         if DesktopPet.trace, ProcessInfo.processInfo.environment["GLIM_FAULT"] != nil, !faulted, now - born > 6 { faulted = true; print("FAULT"); fflush(stdout); NSException(name: .genericException, reason: "test", userInfo: nil).raise() }
         // Games get all 60 frames. The quiet room is fine on half.
@@ -88,7 +91,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         }
         if desk.able { m.addItem(desk.play.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu()); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() })
+        m.addItem(musicMenu()); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }

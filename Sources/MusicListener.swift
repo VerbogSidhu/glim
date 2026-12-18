@@ -121,7 +121,7 @@ import AudioToolbox
     private func poll(_ dt: Double) {
         guard live, on, source != .music, !polling else { return }
         pollIn -= dt; guard pollIn <= 0 else { return }
-        pollIn = 1
+        pollIn = from == .cider && playing ? 1 : 2.5 // each ask is two requests, so take it easy while Cider's paused or Music has the floor
         if source == .auto, !ciderOpen { if from == .cider { stopped(.cider) }; pollIn = 5; return }
         polling = true
         Task { [weak self] in let r = await Cider.nowPlaying(); guard let self else { return }; self.polling = false; self.fromCider(r) }

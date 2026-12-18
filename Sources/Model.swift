@@ -158,7 +158,7 @@ struct Achievement: Identifiable {
         .init(id: "fish", title: "The big one", detail: "Score 40 in Star Fishing", reward: 60),
         .init(id: "tower", title: "Do not sneeze", detail: "Stack 15 in Snack Tower", reward: 60),
         .init(id: "rekindle", title: "Never gave up", detail: "Rekindle a dimmed Glim", reward: 30),
-    ]
+    ] + collecting
 }
 
 struct JournalEntry: Codable, Identifiable { var id = UUID(); var date: Date; var text: String }
@@ -174,6 +174,8 @@ struct Save: Codable {
     var trait = Trait.cheeky
     /// Moods, drifting traits and what he remembers about you. See Personality.swift.
     var heart = Heart()
+    /// Everyone he's met and everything he's found, and his room decor. See Collection.swift.
+    var book = Book()
     var favourite = Food.moonberry
     var knowsFavourite = false
     var generation = 1
@@ -280,7 +282,7 @@ enum PetEvent {
         if let data = try? JSONEncoder().encode(s) { try? data.write(to: file, options: .atomic); dirty = false }
     }
 
-    func emit(_ e: PetEvent) { felt(e); listeners.forEach { $0(e) } }
+    func emit(_ e: PetEvent) { felt(e); collected(e); listeners.forEach { $0(e) } }
 
     func note(_ text: String) {
         s.journal.insert(JournalEntry(date: now(), text: text), at: 0)
@@ -529,7 +531,7 @@ enum PetEvent {
         n.generation = old.generation + 1; n.coins = old.coins; n.pantry = old.pantry; n.medicine = old.medicine
         n.hats = old.hats; n.rooms = old.rooms; n.room = old.room; n.shells = old.shells; n.shell = old.shell
         n.meals = old.meals; n.pets = old.pets; n.baths = old.baths; n.focusMinutes = old.focusMinutes
-        n.best = old.best; n.unlocked = old.unlocked; n.journal = old.journal; n.album = old.album
+        n.best = old.best; n.unlocked = old.unlocked; n.journal = old.journal; n.album = old.album; n.book = old.book
         n.lastVisit = old.lastVisit; n.streak = old.streak
         n.sound = old.sound; n.roams = old.roams; n.chatter = old.chatter; n.climbs = old.climbs; n.customLook = old.customLook
         n.life = old.life; n.life.skill = [:]; n.life.visitor = nil

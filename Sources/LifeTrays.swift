@@ -161,29 +161,3 @@ struct MusicTray: View {
         }
     }
 }
-
-struct FindsTray: View {
-    @ObservedObject var store: PetStore
-    @State private var tab = 0
-    @State private var find = Find.acorn
-    var body: some View {
-        let l = store.s.life
-        VStack(spacing: 8) {
-            Tabs(names: ["Shelf", "Cards", "Recipes"], tab: $tab)
-            switch tab {
-            case 0:
-                Shelf(items: Find.allCases, columns: 5, cell: CGSize(width: 68, height: 40), picked: $find, note: { let n = l.finds[$0.rawValue] ?? 0; return n > 0 ? "x\(n)" : "?" }, name: { l.finds[$0.rawValue] == nil ? "Not found yet" : $0.title }, dim: { _ in false }) { f in Pixel(l.finds[f.rawValue] == nil ? shadow(LifeArt.find(f)) : LifeArt.find(f), 2) }
-                Spacer(minLength: 0)
-                HStack { PixelText(l.finds[find.rawValue] == nil ? "Not found yet" : find.title, Ink.dark); Spacer(); Text(find.place.title).font(typed(12, bold: true)).foregroundStyle(Color(Ink.red)) }.frame(height: 22)
-            case 1:
-                if l.postcards.isEmpty { Text("No postcards yet. Send \(store.s.name) on a trip and one will turn up here.").font(typed(13)).fixedSize(horizontal: false, vertical: true).padding(.top, 20) }
-                ScrollView { VStack(spacing: 12) { ForEach(l.postcards) { p in VStack(spacing: 4) { Pixel(LifeArt.postcard(p), 3).overlay(Rectangle().stroke(Color(Ink.paperEdge), lineWidth: 2)); Text("\(p.place.title), \(p.date.formatted(.dateTime.month(.abbreviated).day()))").font(typed(12, bold: true)) }.accessibilityElement(children: .combine) } }.padding(2).frame(maxWidth: .infinity) }
-            default:
-                ScrollView { VStack(spacing: 6) { ForEach(Food.dishes.filter { $0.recipe != nil }) { d in let known = l.recipes.contains(d), parts = d.recipe!.sorted { $0.rawValue < $1.rawValue }
-                    HStack(spacing: 8) { Pixel(known ? SceneArt.icon(d) : shadow(SceneArt.icon(d)), 2); Text(known ? d.title : "Undiscovered").font(typed(13, bold: true)); Spacer(); if known { Pixel(SceneArt.icon(parts[0]), 2); PixelText("+", Ink.soft); Pixel(SceneArt.icon(parts[1]), 2) } else { Text("Try something with \(parts[0].title.lowercased())").font(typed(11)).foregroundStyle(Color(Ink.soft)) } }.frame(height: 32)
-                } }.padding(.trailing, 10) }
-            }
-        }
-    }
-    private func shadow(_ c: PixelCanvas) -> PixelCanvas { let o = PixelCanvas(c.w, c.h); for i in 0..<c.px.count where c.px[i] >> 24 > 0 { o.px[i] = 0xFF000000 | Ink.paperEdge }; return o }
-}
