@@ -9,10 +9,11 @@ struct BookTray: View {
     @State private var sticker: String?
     var body: some View {
         VStack(spacing: 8) {
-            Tabs(names: ["Book", "Stickers", "Cards"], tab: $tab)
+            Tabs(names: ["Book", "Stickers", "Cards", "Photos"], tab: $tab)
             switch tab {
             case 0: book
             case 1: stickers
+            case 3: PhotoShelf(world: world, store: store)
             default: cards
             }
         }

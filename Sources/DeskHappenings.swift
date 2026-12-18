@@ -87,7 +87,7 @@ import AppKit
 
     private func begin(_ h: Happening) {
         if DesktopPet.trace { print("HAPPEN \(h)") }
-        now = h; age = 0; was = -1; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero; store.collect(h)
+        now = h; age = 0; was = -1; phase = 0; n = 0; beat = 0; seed = .random(in: 0..<1); v = .zero; store.collect(h); store.snap(.happening(h))
         if h.kind == .chance { // asked for from the menu: a sample
             let m = Calendar.current.component(.month, from: Date()); let samples: [Happening: String] = [.wish: "11:11", .leet: "13:37", .countup: "12:34", .noon: "12:00", .teatime: "4:00", .sametime: "3:33", .mirrortime: "10:10", .palindrome: "12:21", .twosday: "2/22", .doubleday: "\(m)/\(m)", .songmatch: "cat"]
             detail = samples[h] ?? ""; n = [Happening.onrepeat: 3, .longsong: 11, .shortsong: 58, .streak: 7, .pats: 1000, .marathon: 4][h] ?? 0
