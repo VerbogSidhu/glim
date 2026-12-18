@@ -29,6 +29,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   and *purrs* or *sniff sniff*, are the real sound. Sparks squeak, big Glims are lower, and grumpy, sleepy or bouncy all show.
   All of it is synthesised, no recordings.
 - **Remembers things** that happened to him, and brings them up later.
+- **Dreams** when he's asleep, in a little thought cloud over his head (on the desktop and in his room): a snack storm of his
+  favourite food, the song you were playing (or the one that's on right now), the kitty he met today, a trip he went on, flying,
+  sitting on the moon, counting sheep, being enormous. Now and then after a rough day he has a wobbly one; a pat soothes it into
+  a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu.
 - **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
   his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
   fairy lights, a disco ball and a record player that liven up when music's on, a fish called Fish, a box he will absolutely sit
@@ -101,7 +105,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,dream_tests}.swift -o build/tests
 ./build/tests
 ```
 
