@@ -624,8 +624,8 @@ import SwiftUI
         guard able, visit == nil, let f = screen(at: pos)?.visibleFrame else { return }
         var k = asked
         if k == nil {
-            let month = Calendar.current.component(.month, from: Date()), dark = isNight
-            func fits(_ v: Visit) -> Bool { switch v { case .ghost, .star: dark; case .snow: [11, 12, 1, 2].contains(month); default: true } }
+            let dark = isNight
+            func fits(_ v: Visit) -> Bool { switch v { case .ghost: dark || Days.holiday(Date()) == .halloween; case .star: dark && Weatherman.fresh.map { $0.sky == .clear } ?? true; case .snow: Weatherman.fresh?.sky == .snow || Days.season(Date()) == .winter; default: true } }
             if !visitBag.contains(where: fits) { visitBag = Visit.allCases.shuffled() }
             k = visitBag.first(where: fits); visitBag.removeAll { $0 == k }
         }
@@ -948,6 +948,7 @@ import SwiftUI
             pool = [.book, .paint, .bubbles, .tea, .ukulele, .raincloud, .box, .laptop, .juggle, .yoyo, .flower, .sign, .stretch, .sneeze, .scratch, .nap, .hiccups]
             pool += night ? [.telescope, .telescope, .campfire, .campfire] : [.kite, .kite, .butterfly, .butterfly]
             if winter { pool += [.snowman, .snowman] }
+            pool += Surroundings.favourites // whatever suits the weather outside
             if mood == .grubby { pool += [.scratch, .scratch, .scratch] }
         }
         if ledge != nil, mood != .sick { pool = pool.filter { ![.campfire, .snowman, .flower, .kite].contains($0) } + Array(repeating: .sit, count: 4) + Array(repeating: .fishing, count: 4) }

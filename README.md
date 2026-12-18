@@ -21,6 +21,8 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   picks the app; Automatic follows whichever one is playing.
 - **Knows your Last.fm**: give him your Last.fm name (or let him borrow it from the Last.fm app) and he knows your play counts,
   loved tracks, top artists and scrobble milestones, mentions underground finds, and now and then suggests a similar artist.
+- **Notices his world**: the real weather where you live (rain on his window, shivers when it's cold, snow when it snows),
+  seasons, holidays, full moons, his own birthday, and your Mac waking up, unlocking, going dark or plugging in.
 - **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
 
 | | |
@@ -55,6 +57,10 @@ Requires macOS 15 or later, on Apple silicon.
   on this Mac is signed in, Glim borrows its username; change it or leave it empty under **Music > Last.fm**.
 - **Lyrics**: to sing along, Glim asks [LRCLIB](https://lrclib.net), a free public lyrics library, sending the song's title,
   artist, album and length. Turn it off with **Sing Along** in his menu.
+- **Weather**: about every 20 minutes Glim asks [Open-Meteo](https://open-meteo.com), a free weather service with no account,
+  for the weather in your town. Your town starts as the city in your Mac's time zone, so nothing about you is looked up;
+  finding it sends the town's name, and the forecast sends its rough position. Change the town or turn it off under **Weather**.
+- **Your Mac**: he notices when it wakes, unlocks, switches light or dark, or plugs in, from what macOS tells every app.
 - **Updates**: once a day he asks GitHub for the latest release of this repo.
 
 Nothing else leaves your Mac.
@@ -71,7 +77,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Version}.swift Tests/tests.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version}.swift Tests/tests.swift -o build/tests
 ./build/tests
 ```
 

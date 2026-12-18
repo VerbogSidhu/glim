@@ -1,6 +1,6 @@
 import Foundation
 
-enum Weather: String { case clear, cloudy, rain, snow, fireflies }
+enum Weather: String { case clear, cloudy, rain, snow, fireflies, fog, storm }
 
 enum SceneArt {
     static let w = 168, h = 126, floorY = 88
@@ -64,6 +64,7 @@ enum SceneArt {
 
     static func weather(on date: Date) -> Weather {
         let cal = Calendar.current, d = cal.dateComponents([.year, .month, .day, .hour], from: date)
+        if let o = Weatherman.fresh, abs(date.timeIntervalSinceNow) < 600 { return o.scene(hour: d.hour!, summer: Days.season(date) == .summer) } // the real sky, when he knows it
         var x = UInt64(d.year! * 372 + d.month! * 31 + d.day!) &* 0x9E37_79B9_7F4A_7C15 &+ UInt64(d.hour! / 4)
         x ^= x >> 31; x = x &* 0xBF58_476D_1CE4_E5B9; x ^= x >> 29
         let roll = x % 10, winter = [12, 1, 2].contains(d.month!)
@@ -86,7 +87,7 @@ enum SceneArt {
 
     static func sky(_ c: PixelCanvas, _ x: Int, _ y: Int, _ w: Int, _ h: Int, hour: Double, weather: Weather, t: Double) {
         var (hi, lo) = skyColors(hour)
-        if weather == .rain || weather == .cloudy || weather == .snow { hi = mix(hi, 0x6A7390, 0.35); lo = mix(lo, 0x9AA3B8, 0.35) }
+        if [.rain, .cloudy, .snow, .fog, .storm].contains(weather) { hi = mix(hi, 0x6A7390, 0.35); lo = mix(lo, 0x9AA3B8, 0.35) }
         let s = PixelCanvas(w, h)
         for yy in 0..<h { for xx in 0..<w {
             let band = (Double(yy) / Double(h) * 7 + ((xx + yy) & 1 == 0 ? 0.25 : -0.25)).rounded() / 7
@@ -108,6 +109,8 @@ enum SceneArt {
             }
         }
         switch weather {
+        case .storm: for i in 0..<(w / 2) { let yy = (noise(i) * 60 + t * 95).truncatingRemainder(dividingBy: Double(h + 6)) - 3, xx = noise(i + 9) * Double(w); s.line(xx, yy, xx - 2, yy + 4, 0xBFE0FF, 0.8) }; if (t * 0.7).truncatingRemainder(dividingBy: 6) < 0.12 { s.rect(0, 0, w, h, 0xFFFFFF, 0.55) }
+        case .fog: for i in 0..<5 { let yy = Double(h) * (0.25 + Double(i) * 0.17), dx = sin(t * 0.3 + Double(i)) * 6; s.rect(Int(dx) - 6, Int(yy), w + 12, 3 + i % 2, 0xD9DEE8, 0.35) }
         case .rain: for i in 0..<(w / 3) { let yy = (noise(i) * 60 + t * 75).truncatingRemainder(dividingBy: Double(h + 6)) - 3, xx = noise(i + 9) * Double(w); s.line(xx, yy, xx - 1, yy + 3, 0xBFE0FF, 0.8) }
         case .snow: for i in 0..<(w / 3) { let yy = (noise(i) * 90 + t * (7 + noise(i + 3) * 6)).truncatingRemainder(dividingBy: Double(h)); s.set(Int(noise(i + 9) * Double(w) + sin(t + Double(i)) * 2), Int(yy), 0xFFFFFF) }
         case .fireflies: for i in 0..<9 where sin(t * 2 + Double(i) * 1.9) > 0 { s.glow(noise(i + 80) * Double(w) + sin(t * 0.6 + Double(i)) * 5, Double(h) * (0.5 + noise(i + 90) * 0.45), 3, 0xE9FF8A, 0.9) }
