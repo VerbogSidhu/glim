@@ -205,7 +205,7 @@ struct DeviceView: View {
     private var games: some View {
         let g = GameKind(rawValue: lastGame) ?? .crumbRain
         return VStack(spacing: 8) {
-            Shelf(items: GameKind.allCases, columns: 3, cell: CGSize(width: 113, height: 76), picked: Binding(get: { g }, set: { lastGame = $0.rawValue }), note: { "Best \(store.s.best[$0.rawValue] ?? 0)" }, name: { $0.title }, dim: { _ in false }) { Pixel(LanternArt.ticket($0), 2) }
+            Shelf(items: GameKind.allCases, columns: 5, cell: CGSize(width: 68, height: 52), picked: Binding(get: { g }, set: { lastGame = $0.rawValue }), note: { "*\(store.s.best[$0.rawValue] ?? 0)" }, name: { $0.title }, dim: { _ in false }) { Pixel(LanternArt.ticket($0), 1.5) }
             Spacer(minLength: 0)
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 5) { PixelText(g.title, Ink.dark); Text(g.how).font(typed(12)).fixedSize(horizontal: false, vertical: true) }
@@ -431,7 +431,7 @@ struct SettingsTray: View {
 /// Real controls for whichever game is running, so the lantern is the gamepad.
 private struct GamePad: View {
     let game: MiniGame, world: World
-    private var keys: [(String, GameKey)] { switch game.kind { case .crumbRain: [("<", .left), (">", .right)]; case .echoLanterns: [("1", .n1), ("2", .n2), ("3", .n3), ("4", .n4)]; case .rolyHill: [("Hop!", .action)]; case .starFishing: [("Hold", .action)]; case .snackTower: [("Drop", .action)] } }
+    private var keys: [(String, GameKey)] { switch game.kind { case .crumbRain: [("<", .left), (">", .right)]; case .echoLanterns: [("1", .n1), ("2", .n2), ("3", .n3), ("4", .n4)]; case .rolyHill: [("Hop!", .action)]; case .starFishing: [("Hold", .action)]; case .snackTower: [("Drop", .action)]; default: game.kind.pads } }
     var body: some View {
         VStack(spacing: 22) {
             Text(game.kind.how).font(typed(13)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 14)

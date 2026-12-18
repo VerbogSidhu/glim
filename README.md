@@ -101,7 +101,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests}.swift -o build/tests
 ./build/tests
 ```
 
