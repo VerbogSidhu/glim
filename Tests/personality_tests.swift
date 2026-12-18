@@ -1,6 +1,6 @@
 import Foundation
 
-/// Moods, drifting traits and remembering you. Called from tests.swift.
+/// Moods, drifting traits and remembering you. Called from tests.swift. (Not personality.swift: on a case-insensitive Mac its object file would clash with Sources/Personality.swift.)
 @MainActor func personalityTests(_ ok: (Bool, String) -> Void) {
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString), p = PetStore(folder: dir); var clock = Date(); p.now = { clock }
   p.s.form = .wick; p.s.trait = .shy; p.s.lastTick = clock
