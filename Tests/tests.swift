@@ -1,6 +1,7 @@
 import Foundation
 @main struct T { @MainActor static func main() {
   var fails = 0
+  Chatter.keep = false // never write test chatter into real preferences
   func ok(_ c: Bool, _ m: String) { print(c ? "pass" : "FAIL", m); if !c { fails += 1 } }
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let p = PetStore(folder: dir); var clock = Date(); p.now = { clock }; p.s.lastTick = clock
