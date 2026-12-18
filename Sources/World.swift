@@ -21,6 +21,7 @@ import SwiftUI
     var pointer: (Double, Double)?
     var onOpen: () -> Void = {}
     lazy var around = Surroundings(self)
+    lazy var dreams = Dreamer(self)
 
     private var lastForm: Form, bubbleLeft = 0.0, second = 0.0, saveIn = 10.0, senseIn = 5.0, chatterIn = 40.0, hot = 0
     private var quiet: [String: Date] = [:], autoSlept = false
@@ -91,7 +92,7 @@ import SwiftUI
             chatterIn = .random(in: 100...260)
             if store.s.chatter, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
         }
-        roomPet.update(dt, mood: store.mood)
+        roomPet.update(dt, mood: store.mood); dreams.update(dt)
         if MusicBox.shared.playing != nil, !store.away, store.s.form != .egg, !store.s.dim, Double.random(in: 0...1) < dt * 0.6 { let col: RGB = [0xFFE27A, 0x7FE0CF, 0xFF8FB0].randomElement()!; roomPet.burst(.note, 1, color: col, y: -34); deskPet.burst(.note, 1, color: col, y: -34) }
         if roomVisible {
             if let game { runGame(game, dt) } else { wander(dt) }
@@ -136,7 +137,7 @@ import SwiftUI
         if let p = s.life.trip { LifeArt.gone(c, p, left: max(0, s.life.tripEnd.timeIntervalSince(date))); return }
         if s.asleep { c.rect(0, 0, c.w, c.h, 0x0B0B2A, 0.5) }
         c.ellipse(roomX, 114, 15, 3, 0x1B1533, 0.35)
-        roomPet.draw(c, s, store.mood, custom: store.custom, fx: roomX, fy: 114, focusing: store.focusEnd != nil)
+        roomPet.draw(c, s, store.mood, custom: store.custom, fx: roomX, fy: 114, focusing: store.focusEnd != nil); dreams.draw(c, fx: roomX, top: 114 - headHeight, t: roomPet.t)
         if store.focusEnd != nil, s.form != .egg {
             // An open book to share.
             let x = Int(roomX) + 15; c.poly([(Double(x) - 8, 110), (Double(x), 113), (Double(x) + 8, 110), (Double(x) + 8, 117), (Double(x), 120), (Double(x) - 8, 117)], 0xFFF8E6); c.line(Double(x), 113, Double(x), 120, 0xB98B4B)

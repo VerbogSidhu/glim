@@ -67,6 +67,7 @@ import SwiftUI
         ball.tell = { [weak self] in self?.heard($0) }
         chicken.onPeck = { [weak self] in self?.pecked() }
         chicken.onDone = { [weak self] in self?.settled($0) }
+        w.dreams.hearing = { [weak self] in self.flatMap { $0.music.playing ? $0.music.song?.name : nil } }
         if Self.trace { panel.alphaValue = 0; bubblePanel.alphaValue = 0 } // test runs stay off the user's screen
     }
 
@@ -146,7 +147,7 @@ import SwiftUI
             drawnFishing = fishing
             drawIn = pet.busy || hypot(mouse.x - pos.x, mouse.y - pos.y) < 200 || abs(pet.squash) > 0.02 || !pet.particles.isEmpty ? 0 : 1 / 31.0; drawn += 1; drawnAs = pet.stance
             let c = PixelCanvas(Self.cw, Self.ch)
-            if !vanished { pet.draw(c, s, mood, custom: world.store.custom, fx: ax, fy: ay, focusing: world.store.focusEnd != nil) }
+            if !vanished { pet.draw(c, s, mood, custom: world.store.custom, fx: ax, fy: ay, focusing: world.store.focusEnd != nil); if pet.stance == .up { world.dreams.draw(c, fx: ax, top: ay - world.headHeight * pet.size, t: pet.t) } }
             view.canvas = c; view.layer?.contents = c.image()
         }
         let o = CGPoint(x: (pos.x - ax * Self.scale).rounded(), y: (pos.y - (Double(Self.ch) - ay) * Self.scale).rounded())
@@ -1136,6 +1137,7 @@ import SwiftUI
                 let quick = rub / max(0.05, rubTime) > 900; rub = 0; rubTime = 0
                 var loving = false; switch pet.act { case .purr, .giggle, .eat, .wash, .evolve, .trick: loving = true; default: break }
                 if !world.store.s.asleep, !loving { if quick, state == .ground { pending = nil; pet.start(.giggle, 2); talk(["Hehehe! Stop!", "That tickles!"], always: true) } else { pet.start(.purr, 1.8) } }
+                if world.store.s.asleep { world.dreams.patted() }
                 pet.burst(.heart, 2, y: -34); if clock - lastPat > 4, !world.store.s.asleep { lastPat = clock; let a = pet.act, g = pet.actAge, l = pet.actLength; world.store.pet(); pet.act = a; pet.actAge = g; pet.actLength = l }
             }
         } else { rub = max(0, rub - 260 * dt); if rub == 0 { rubTime = 0 } }
