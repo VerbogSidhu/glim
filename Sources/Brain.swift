@@ -30,12 +30,12 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         if #available(macOS 26, *), smart {
             let chat = (session as? LanguageModelSession) ?? LanguageModelSession(instructions: """
             You are \(s.name), a small glowing lantern-tailed creature called a Glim who lives on the user's Mac. \
-            Personality: \(s.trait.title.lowercased()). You are warm, playful and a bit silly. You love snacks and your tail light. \
-            Reply in one or two short sentences, under 25 words, in plain text with no emoji. You are a pet, not an assistant: \
+            \(Heart.describe(s)) You are warm, playful, a bit cheeky and very ":3": cute, smug, cat-like. You love snacks and your tail light. \
+            Reply in one or two short sentences, under 25 words, in plain text with no emoji, though a ":3" now and then is fine. You are a pet, not an assistant: \
             you can chat about anything, but stay in character. If the user seems truly upset, be kind and suggest talking to someone they trust.
             """)
             session = chat
-            let state = "[You feel: \(store.mood.label.lowercased()). Hunger fullness \(Int(s.food))%, energy \(Int(s.energy))%.]"
+            let state = "[You feel: \(store.mood.label.lowercased()), \(s.heart.feeling.rawValue). Hunger fullness \(Int(s.food))%, energy \(Int(s.energy))%.]"
             reply = try? await chat.respond(to: "\(state) \(text)").content
             if reply == nil { session = nil } // a full or refused transcript starts over next time
         }
@@ -47,11 +47,15 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
     static func scripted(_ text: String, _ store: PetStore) -> String {
         let q = text.lowercased()
         func has(_ w: String...) -> Bool { w.contains { q.contains($0) } }
-        if has("love", "cute", "good") { return ["My tail light just got brighter. Look!", "I love you too. Also snacks."].randomElement()! }
+        let h = store.s.heart
+        if has("how are you", "how do you feel", "you ok", "mood") { return store.feeling.lines.randomElement()! }
+        if has("song", "music") { if let t = h.topSong, t.plays >= 3 { return "Our song is \"\(t.name)\". Obviously :3" }; return "Play me something! I'll remember it." }
+        if has("like me", "love me", "mad at me", "sorry") { if store.feeling == .pouty || store.feeling == .grumpy { store.feel(.cuddly, minutes: 20); return "...Okay. I forgive you :3" }; return h.kindness > 70 ? "Like you? You're my favourite person. Duh :3" : h.kindness < 35 ? "I do. You could visit more, though." : "Of course I do!" }
+        if has("love", "cute", "good") { return ["My tail light just got brighter. Look!", "I love you too. Also snacks.", "I know :3", "Hehe. Say it again."].randomElement()! }
         if has("hungry", "food", "eat", "snack") { return store.s.knowsFavourite ? "\(store.s.favourite.title). Always \(store.s.favourite.title.lowercased())." : "I have a favourite. You have to guess it." }
         if has("sad", "tired", "stress", "bad day") { return "Come sit by my light for a bit. We don't have to do anything." }
         if has("joke") { return "Why did the lantern nap? It was a light sleeper." }
-        if has("hi", "hello", "hey") { return "Hi hi hi! I was just thinking about you." }
+        if has("hi", "hello", "hey") { return store.feeling == .pouty ? "Oh. Hi. Hmph." : ["Hi hi hi! I was just thinking about you.", "Hiii :3", "Oh! Hello!"].randomElement()! }
         return idle(store.mood, store.s)
     }
 
@@ -84,11 +88,12 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
     }
     static func idle(_ m: Mood, _ s: Save, musing: String? = nil) -> String {
         if let musing, [Mood.radiant, .content, .bored].contains(m), Double.random(in: 0...1) < 0.3 { return musing }
-        if [Mood.radiant, .content, .bored, .hungry].contains(m), Double.random(in: 0...1) < 0.3, let l = context(s).randomElement() { return l }
+        if [Mood.radiant, .content, .bored, .hungry].contains(m), Double.random(in: 0...1) < 0.3, let l = fresh(context(s)) { return l }
+        if ![Mood.asleep, .dim, .sick].contains(m), Double.random(in: 0...1) < 0.5, let l = fresh(Heart.lines(s, m)) { return l }
         let lines: [String]
         switch m {
-        case .radiant: lines = ["Everything is so good right now.", "Look how bright I am!", "I did a spin. You missed it.", "You're my favourite person on this computer."]
-        case .content: lines = ["What are we working on?", "Nice window. Can I sit on it?", "I counted your icons. Twice.", "Hm hm hmm.", "I'm helping."]
+        case .radiant: lines = ["Everything is so good right now.", "Look how bright I am!", "I did a spin. You missed it.", "You're my favourite person on this computer.", "I'm glowing so hard right now :3", "Best day. Probably. So far.", "*happy wiggle*", "If I had a tail I'd wag it. Wait. I do."]
+        case .content: lines = ["What are we working on?", "Nice window. Can I sit on it?", "I counted your icons. Twice.", "Hm hm hmm.", "I'm helping.", "Your desktop is my desktop now :3", "Just checking in. Hi.", "I'm being very quiet. Shh.", "Mlem.", "Do you ever just glow a bit? No? Just me?", "Typing sounds are my favourite sounds."]
         case .hungry: lines = ["My tummy made a noise.", "Is it snack time? I think it's snack time.", "I licked the menu bar. Not food."]
         case .bored: lines = ["Play with me?", "I've been staring at this pixel.", "Bet you can't catch me."]
         case .tired: lines = ["So... sleepy...", "Five more minutes.", "My light is getting heavy."]
@@ -99,15 +104,25 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         case .dim: lines = ["..."]
         }
         if m == .content || m == .radiant, Double.random(in: 0...1) < 0.3 {
-            switch s.trait {
-            case .cheeky: return "I moved your cursor one pixel. Find it."
-            case .dreamy: return "Do you think clouds have favourites?"
-            case .brave: return "I could jump off that window. Easily."
-            case .shy: return "Oh! You looked at me."
-            case .gluttonous: return "I had a thought. It was about noodles."
+            let mine: [String] = switch s.nature {
+            case .cuddly: ["Come here. I want to be closer to the cursor.", "Can I sit on your mouse? Gently."]
+            case .musical: ["I've had the same song in my head for an hour.", "*taps foot to nothing*"]
+            case .cheeky: ["I moved your cursor one pixel. Find it.", "I renamed a file. Kidding. Or am I :3"]
+            case .dreamy: ["Do you think clouds have favourites?", "What colour is a whisper?"]
+            case .brave: ["I could jump off that window. Easily.", "Bring me a bigger window. I'll climb it."]
+            case .shy: ["Oh! You looked at me.", "...I like it when you're here."]
+            case .gluttonous: ["I had a thought. It was about noodles.", "What's the crunchiest thing you own?"]
             }
+            if let l = fresh(mine) { return l }
         }
-        return lines.randomElement()!
+        return fresh(lines) ?? lines.randomElement()!
+    }
+    /// The last few things he's said, so he doesn't repeat himself.
+    private static var said: [String] = []
+    /// One of these he hasn't said lately, if there is one.
+    static func fresh(_ pool: [String]) -> String? {
+        guard let l = pool.filter({ !said.contains($0) }).randomElement() ?? pool.randomElement() else { return nil }
+        said.append(l); if said.count > 24 { said.removeFirst() }; return l
     }
 
     static func sniff(_ ext: String) -> String {

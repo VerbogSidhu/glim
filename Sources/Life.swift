@@ -245,7 +245,7 @@ extension PetStore {
     }
     var wishes: [Wish] { s.life.wishes.compactMap { id in Wish.all.first { $0.id == id } } }
     func bump(_ key: String) {
-        newDay(); s.life.counts[key, default: 0] += 1
+        newDay(); s.life.counts[key, default: 0] += 1; cared(key)
         if let w = wishes.first(where: { $0.id == key }), s.life.counts[key] == w.count { emit(.wishReady(w)) }
     }
     func isReady(_ w: Wish) -> Bool { (s.life.counts[w.id] ?? 0) >= w.count && !s.life.granted.contains(w.id) }
@@ -315,7 +315,7 @@ extension PetStore {
             if let noted, !m.note.isEmpty { lines.append(noted.replacingOccurrences(of: "{}", with: m.note)) }
         }
         m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count = n; m.last = t; if !note.isEmpty { m.note = note }
-        s.life.memories[key] = m
+        s.life.memories[key] = m; jolted(key)
         return lines.isEmpty || Double.random(in: 0...1) > chance ? nil : lines.randomElement()
     }
     /// Something he says out of nowhere about a thing that happened once.
