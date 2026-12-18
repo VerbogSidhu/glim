@@ -55,8 +55,8 @@ enum SceneArt {
             c.rect(1, 4, 18, 7, blue); for y in 4..<11 { for x in 1..<19 where (x + y * 2) % 7 == 0 { c.set(x, y, 0xFFF1DC) } }
             c.poly([(18, 7), (25, 2), (24, 8)], blue); c.poly([(18, 7), (24, 8), (21, 13)], 0x23647A); c.outline(0x1B1533); return c
         }
-        let c = PixelCanvas(34, 34), top: Double = h == .scarf || h == .shades || h == .halo ? 17 : 22
-        GlimArt.drawHat(c, h, cx: 17, top: top, headY: h == .shades ? 16 : top + 4, hx: 12, hy: 10, neckY: 14)
+        let c = PixelCanvas(34, 34), top: Double = h == .scarf || h == .shades || h == .halo || h == .specs || h == .mask || h == .cape ? 17 : 22
+        GlimArt.drawHat(c, h, cx: 17, top: top, headY: h == .shades || h == .specs || h == .mask ? 16 : top + 4, hx: 12, hy: 10, neckY: 14)
         return c
     }
 

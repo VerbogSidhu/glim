@@ -4,6 +4,7 @@ import Foundation
 /// seconds long, has its own props, and can be asked for by name.
 enum Habit: String, CaseIterable {
     case campfire, book, paint, kite, bubbles, tea, ukulele, telescope, raincloud, snowman, box, laptop, juggle, yoyo, butterfly, flower, sign, nap, stretch, sneeze, scratch, sit, fishing, bowl, hiccups
+    case wave, yawn, loaf, chase, peekaboo, blep, daydream, mirror, squish
 
     var title: String {
         switch self {
@@ -12,11 +13,14 @@ enum Habit: String, CaseIterable {
         case .box: "Sit in a box"; case .laptop: "Do some work"; case .juggle: "Juggle"; case .yoyo: "Play with a yo-yo"; case .butterfly: "Meet a butterfly"
         case .flower: "Grow you a flower"; case .sign: "Hold up a sign"; case .nap: "Take a nap"; case .stretch: "Stretch"; case .sneeze: "Sneeze"; case .scratch: "Scratch an itch"
         case .sit: "Dangle his legs"; case .fishing: "Go fishing"; case .bowl: "Ask for food"; case .hiccups: "Get the hiccups"
+        case .wave: "Wave hello"; case .yawn: "Yawn"; case .loaf: "Be a loaf"; case .chase: "Chase his tail"; case .peekaboo: "Play peekaboo"
+        case .blep: "Blep"; case .daydream: "Daydream"; case .mirror: "Admire himself"; case .squish: "Squish his cheeks"
         }
     }
     var length: Double {
         switch self {
         case .stretch: 2.8; case .sneeze: 2.4; case .hiccups: 7.5; case .scratch: 3; case .bowl, .sign: 7; case .yoyo, .juggle, .bubbles: 10
+        case .wave, .squish: 3.4; case .yawn: 3.8; case .blep: 6; case .chase: 5; case .peekaboo: 7.2; case .mirror: 7; case .daydream: 9
         case .snowman, .paint, .nap: 16; case .campfire, .fishing, .box, .raincloud, .butterfly: 14; default: 12
         }
     }
@@ -27,7 +31,8 @@ enum Habit: String, CaseIterable {
         case .campfire: "Golden. Not burnt. Golden."; case .book: "Shh. Good bit."; case .paint: "Don't look yet!"; case .kite: "Higher! Higher!"; case .tea: "Pinky out. I have no pinky."
         case .ukulele: "This one's about soup."; case .telescope: "I can see my house from here."; case .raincloud: "Why only me?"; case .snowman: "He needs a hat."; case .box: "It fits. I fit."
         case .laptop: "Very busy. Typing things."; case .butterfly: "Nobody move."; case .flower: "This is for you."; case .sneeze: "Ah... ah..."; case .fishing: "Any bites down there?"; case .bowl: "It's empty. Look. Empty."
-        case .sit: "Nice view up here."; case .hiccups: "Hic!"; default: nil
+        case .sit: "Nice view up here."; case .hiccups: "Hic!"
+        case .wave: "Hiii! :3"; case .loaf: "I am bread now."; case .chase: "I'll get it this time!"; case .peekaboo: "Where did Glim go?"; case .mirror: "Who's this cutie? Oh. Me."; case .daydream: "Mmm..."; default: nil
         }
     }
 
@@ -63,6 +68,26 @@ enum Habit: String, CaseIterable {
         case .hiccups:
             if a > 5.4 { p.eyes = a > 6.6 ? .happy : .closed; p.mouth = a > 6.6 ? .grin : .flat; p.squash -= a < 6.6 ? 0.18 : 0; p.blush = a < 6.6 } // holding his breath
             else if let h = Habits.hic.last(where: { $0 <= a }), a - h < 0.25 { p.eyes = .wide; p.mouth = .small; p.squash -= 0.25 } else { p.mouth = .flat }
+        case .wave: p.paws = .wave; p.eyes = a > 0.4 ? .happy : .open; p.mouth = .grin; p.blush = true; p.lookX = 0; p.lookY = 0; p.perk = 1
+        case .yawn:
+            if a < 0.6 { p.eyes = .closed; p.mouth = .small }
+            else if a < 2.3 { p.eyes = .squint; p.mouth = .yawn; p.paws = .cheer; p.squash -= sin(min(1, (a - 0.6) / 1.7) * .pi) * 0.3; p.perk = -1; p.blush = false }
+            else { p.eyes = a < 3 ? .teary : .sleepy; p.mouth = .smile; p.squash += 0.08 }
+        case .loaf: p.squash += 0.4 + sin(t * 1.4) * 0.03; p.paws = .hug; p.eyes = a.truncatingRemainder(dividingBy: 6) > 4.5 ? .closed : .smug; p.mouth = .smile; p.lookX = 0; p.lookY = 0.3; p.blush = a > 3
+        case .chase:
+            if a < L - 1.3 { p.flip = Int(a * 2.6) % 2 == 0 ? p.flip : !p.flip; p.lookX = -1; p.lookY = -0.3; p.eyes = .sparkle; p.mouth = .fang; p.walking = true; p.stride = a * 14 }
+            else { p.eyes = .dizzy; p.mouth = .wobble; p.squash += 0.12 }
+        case .peekaboo:
+            let q = a.truncatingRemainder(dividingBy: 2.4)
+            if q < 1.5 { p.paws = .cover; p.mouth = .smile; p.squash += 0.12 } else { p.paws = .cheer; p.eyes = .sparkle; p.mouth = .grin; p.blush = true; p.perk = 1; if q < 1.8 { p.mark = .bang } }
+        case .blep:
+            if a < L - 1.8 { p.eyes = .dots; p.mouth = .blep; p.lookX = 0; p.lookY = 0 }
+            else if a < L - 1 { p.eyes = .wide; p.mouth = .blep; p.mark = .bang; p.perk = 1 }
+            else { p.eyes = .squint; p.mouth = .smile; p.blush = true; p.mark = .sweat }
+        case .daydream: p.lookX = 0.7; p.lookY = -1; p.eyes = a > L - 3 ? .sparkle : .happy; p.mouth = a > 4 && a < L - 3 ? .blep : .smile; p.blush = true; p.squash += sin(t * 1.5) * 0.04
+        case .mirror:
+            let k = Int(a / 1.6) % 4; p.lookX = 1; p.lookY = 0.1; p.eyes = [.sparkle, .smug, .heart, .wink][k]; p.mouth = [.smile, .fang, .grin, .smile][k]; p.blush = true; p.mark = k == 1 ? .shine : nil
+        case .squish: p.paws = .cheeks; p.eyes = .squint; p.mouth = .smile; p.blush = true; p.squash += abs(sin(a * 6)) * 0.12; p.mark = a > 1.6 ? .love : nil
         }
     }
 }
@@ -190,7 +215,22 @@ enum Habits {
         case .bowl:
             let y = fy - 12 + (a.truncatingRemainder(dividingBy: 2) < 0.4 ? -2 : 0)
             front.rect(I(fx) - 2, I(y) - 4, 20, 3, 0x86B4C6); front.poly([(fx - 1, y - 1), (fx + 17, y - 1), (fx + 13, y + 5), (fx + 3, y + 5)], 0x4A7C93); front.rect(I(fx), I(y) - 3, 16, 1, 0x2B3D4A); paw(light, -2, -11); paw(light, 18, -11)
-        case .sign: break
+        case .sign, .wave, .yawn, .loaf, .peekaboo, .blep, .squish: break
+        case .chase:
+            if a < L - 1.3 { dx = sin(a * 8.2) * 7; dy = -abs(sin(a * 8.2)) * 2 }
+            else { for k in 0..<3 { let w = a * 5 + Double(k) * 2.094; Particle(kind: .spark, x: cos(w) * 15, y: -tall - 1 + sin(w) * 4, vx: 0, vy: 0, color: 0xFFE27A).draw(light, fx, fy) } }
+        case .daydream: // a little thought bubble, and what he's thinking about
+            let bx = fx + 22, by = top - 16, grow = min(1, a / 1.5)
+            for (k, (dx, dy, r)) in [(-12.0, 12.0, 1.6), (-7, 6, 2.4)].enumerated() where grow > Double(k) * 0.3 { front.ellipse(bx + dx, by + dy, r, r, 0xFFFDF4) }
+            if grow > 0.7 {
+                for (dx, dy, r) in [(-6.0, -2.0, 6.0), (2, -5, 7), (9, -1, 6), (2, 2, 6)] { front.ellipse(bx + dx, by + dy, r, r, 0xFFFDF4) }
+                let foods = Food.allCases, f = foods[Int(pet.actSeed * Double(foods.count)) % foods.count]
+                switch Int(pet.actSeed * 3) { case 0: light.blit(SceneArt.icon(f), I(bx) - 6, I(by) - 9); case 1: Particle(kind: .heart, x: 2, y: -3, vx: 0, vy: 0).draw(light, bx, by); default: Particle(kind: .note, x: -1, y: -6, vx: 0, vy: 0, color: 0x7C6FD6).draw(light, bx, by); Particle(kind: .note, x: 5, y: -8, vx: 0, vy: 0, color: 0xF2527D).draw(light, bx, by) }
+            }
+        case .mirror: // a hand mirror, held up to his face
+            let x = fx + 17, y = fy - 26 + sin(a * 2) * 1.2
+            front.line(x - 3, y + 6, x - 7, fy - 11, 0xC9A04A, width: 2); front.ellipse(x, y, 5.6, 6.6, 0xE9B44C); front.ellipse(x, y, 4.2, 5.2, 0xBFE3EA)
+            front.line(x - 2, y - 3, x + 1, y - 5, 0xFFFFFF); front.set(I(x) + 2, I(y) + 2, 0xFFFFFF); paw(light, 10, -11)
         }
         // A fresh prop drops in from just above.
         let drop = a < 0.18 ? Int((0.18 - a) * 60) : 0
