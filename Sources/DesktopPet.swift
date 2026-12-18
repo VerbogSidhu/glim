@@ -20,6 +20,10 @@ import SwiftUI
     let ball = DeskBall()
     /// Boops, squishes, the laser dot, games and presents. See Play.swift.
     private(set) lazy var play = Play(self)
+    /// Toys on the desktop, and sitting on the window you're typing in. See Toys.swift and Perch.swift.
+    private(set) lazy var toys = Toys(self)
+    /// Cooking together, from his menu. See DeskKitchen.swift.
+    private(set) lazy var kitchen = Kitchen(self)
     private let chicken = Chicken()
     private let plane = Sprite()
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
@@ -34,7 +38,7 @@ import SwiftUI
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
     /// Surprises that aren't visits: friends, finds, rare sights, little adventures and silliness.
-    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; return h }()
+    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; h.song = { [unowned self] in self.music.playing ? self.music.song.map { ($0.name, $0.length, self.music.position) } : nil }; return h }()
     private var visit: Visit?, vAge = 0.0, vPos = CGPoint.zero, vVel = CGVector.zero, vPhase = 0, vSeed = 0.0, vLeft = false, nextVisit = 420.0, visitBag: [Visit] = [], testVisited = false, told: [Int] = []
     private var toasted = false, dazed = false, worried = false, crowded = false, bonked = false, charge = false, bombKicks = 0, notesIn = 0.0
     private var restUntil = 0.0
@@ -67,6 +71,7 @@ import SwiftUI
         ball.tell = { [weak self] in self?.heard($0) }
         chicken.onPeck = { [weak self] in self?.pecked() }
         chicken.onDone = { [weak self] in self?.settled($0) }
+        w.dreams.hearing = { [weak self] in self.flatMap { $0.music.playing ? $0.music.song?.name : nil } }
         if Self.trace { panel.alphaValue = 0; bubblePanel.alphaValue = 0 } // test runs stay off the user's screen
     }
 
@@ -102,10 +107,10 @@ import SwiftUI
         ball.update(dt); flyPlane(dt); chicken.update(dt, prey: able && state != .held && state != .tunnel ? pos : nil)
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
-        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() } }
+        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() }; toys.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt
-        music.update(dt)
+        music.update(dt); Chatter.tune = music.playing ? music.song.map { ($0.name, $0.artist, music.genre) } : nil; Chatter.perched = ledge != nil
         // Asking where the windows are is the costliest thing he does, so only when it matters.
         if state == .air || ledge != nil { if scanIn <= 0 { scanIn = ledge == nil ? 0.2 : NSEvent.pressedMouseButtons == 0 ? 0.6 : 0.1; scan() } } else { scanIn = 0 }
         let mood = world.store.mood
@@ -126,7 +131,7 @@ import SwiftUI
         case .ground: stand(dt, mood)
         }
         singed(); antics(dt); oddities()
-        play.update(dt, mouse)
+        play.update(dt, mouse); toys.update(dt, mouse); kitchen.update(dt)
         gaze = nil; runVisit(dt); runCues(); groove(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
@@ -146,7 +151,7 @@ import SwiftUI
             drawnFishing = fishing
             drawIn = pet.busy || hypot(mouse.x - pos.x, mouse.y - pos.y) < 200 || abs(pet.squash) > 0.02 || !pet.particles.isEmpty ? 0 : 1 / 31.0; drawn += 1; drawnAs = pet.stance
             let c = PixelCanvas(Self.cw, Self.ch)
-            if !vanished { pet.draw(c, s, mood, custom: world.store.custom, fx: ax, fy: ay, focusing: world.store.focusEnd != nil) }
+            if !vanished { pet.draw(c, s, mood, custom: world.store.custom, fx: ax, fy: ay, focusing: world.store.focusEnd != nil); if pet.stance == .up { world.dreams.draw(c, fx: ax, top: ay - world.headHeight * pet.size, t: pet.t) } }
             view.canvas = c; view.layer?.contents = c.image()
         }
         let o = CGPoint(x: (pos.x - ax * Self.scale).rounded(), y: (pos.y - (Double(Self.ch) - ay) * Self.scale).rounded())
@@ -1136,6 +1141,7 @@ import SwiftUI
                 let quick = rub / max(0.05, rubTime) > 900; rub = 0; rubTime = 0
                 var loving = false; switch pet.act { case .purr, .giggle, .eat, .wash, .evolve, .trick: loving = true; default: break }
                 if !world.store.s.asleep, !loving { if quick, state == .ground { pending = nil; pet.start(.giggle, 2); talk(["Hehehe! Stop!", "That tickles!"], always: true) } else { pet.start(.purr, 1.8) } }
+                if world.store.s.asleep { world.dreams.patted() }
                 pet.burst(.heart, 2, y: -34); if clock - lastPat > 4, !world.store.s.asleep { lastPat = clock; let a = pet.act, g = pet.actAge, l = pet.actLength; world.store.pet(); pet.act = a; pet.actAge = g; pet.actLength = l }
             }
         } else { rub = max(0, rub - 260 * dt); if rub == 0 { rubTime = 0 } }
@@ -1200,6 +1206,9 @@ extension DesktopPet {
     func calm() { happen.stop(); if visit != nil { endVisit() }; settle() }
     func shush() { if world.bubble != nil { world.bubble = nil } }
     func puff() { ball.effect.puff(at: CGPoint(x: pos.x, y: pos.y + 30)) }
+    /// Sends him flying, from a trampoline or a jump at a bubble.
+    func fling(_ v: CGVector) { state = .air; ledge = nil; goal = nil; through = false; vel = v; pet.walking = false }
+    func hopUp(to p: CGPoint) { jump(to: p) }
     /// Somewhere along the floor, or on top of a window.
     func hideSomewhere() {
         scan(); guard let f = screen(at: pos)?.visibleFrame else { return }

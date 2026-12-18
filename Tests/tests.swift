@@ -1,6 +1,7 @@
 import Foundation
 @main struct T { @MainActor static func main() {
   var fails = 0
+  Chatter.keep = false // never write test chatter into real preferences
   func ok(_ c: Bool, _ m: String) { print(c ? "pass" : "FAIL", m); if !c { fails += 1 } }
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let p = PetStore(folder: dir); var clock = Date(); p.now = { clock }; p.s.lastTick = clock
@@ -37,7 +38,7 @@ import Foundation
   q2.s.life.seeds["moonbean"] = 1; _ = q2.plant(1, .moonbean); wait(100); let dry = q2.s.life.plots[1].grown; ok(dry > 70 && dry < 78, "dry pots grow slower (\(Int(dry)))")
   q2.s.pantry = ["moonberry": 2, "toast": 1, "carrot": 1]; let pie = q2.cook(.toast, .moonberry); ok(pie?.0 == .berrypie && pie?.isNew == true && q2.s.pantry["toast"] == 0 && q2.s.pantry["berrypie"] == 1, "cooks a recipe in either order")
   ok(q2.cook(.toast, .moonberry) == nil, "no cooking without stock"); ok(q2.cook(.carrot, .moonberry)?.0 == .mysterymush, "odd pairs make mush")
-  let pairs = Food.dishes.compactMap(\.recipe); ok(Set(pairs).count == pairs.count && pairs.count == 9, "recipes are distinct")
+  let pairs = Food.dishes.compactMap(\.recipe); ok(Set(pairs).count == pairs.count && pairs.count == 21, "recipes are distinct")
   q2.s.energy = 90; q2.s.food = 80; q2.depart(.mosswood); ok(q2.away, "departs"); let m = q2.s.meals; q2.s.pantry["toast"] = 1; q2.feed(.toast); q2.wash(); ok(q2.s.meals == m, "no care while away")
   wait(16); ok(!q2.away && q2.s.life.trips == 1 && q2.s.life.postcards.count == 1 && q2.s.life.finds.count == 1, "comes home with a souvenir and postcard")
   q2.s.energy = 90; q2.s.food = 80; q2.depart(.quietmoon); q2.callHome(); ok(!q2.away && q2.s.life.trips == 1, "called home early earns nothing")
@@ -64,8 +65,8 @@ import Foundation
   ok(older != nil && q9.s.life.memories["paint"]?.note == "pink" && q9.s.life.memories["paint"]?.today == 1, "days later it's been a while, and the colour is kept: \(older ?? "nil")")
   ok(q9.musing() != nil, "he can bring up old times")
   let back = Save.read(try! JSONEncoder().encode(q9.s)); ok(back?.life.memories["bomb"]?.count == 2, "memories are saved")
-  personalityTests(ok); voiceTests(ok)
-  collectionTests(ok)
+  personalityTests(ok); voiceTests(ok); chatterTests(ok)
+  collectionTests(ok); arcadeTests(ok); dreamTests(ok); photoTests(ok); tasteTests(ok)
   var dressed = Save(); dressed.worn = [.crown, .shades, .scarf]
   ok(Brain.context(dressed).contains { $0.contains("Fashion") || $0.contains("outfit") } && Brain.context(dressed).contains { $0.contains("cool") || $0.contains("Can't see") }, "what he's wearing gives him things to say")
 
@@ -115,6 +116,12 @@ import Foundation
   let rainyMidnight = Now(hour: 0, sky: .rain); ok(Happening.telly.fits(rainyMidnight) && Happening.puddle.fits(rainyMidnight) && Happening.hiddenhour.fits(rainyMidnight) && !Happening.puddle.fits(Now(sky: .clear)) && !Happening.hiddenhour.fits(Now(hour: 1)) && !Happening.puddle.fits(Now(low: false, sky: .rain)), "weather and hour moments wait for their moment")
   ok(Happening.howl.fits(Now(hour: 22, moon: 0.51)) && !Happening.howl.fits(Now(hour: 22, moon: 0.2)) && Happening.doodle.fits(Now(feeling: .cheeky)) && !Happening.doodle.fits(Now()) && Happening.cocoa.fits(Now(temp: -3)) && !Happening.cocoa.fits(Now()), "full moons, moods and cold days")
   var deck3 = HappeningDeck(); let quiet = (0..<300).compactMap { deck3.draw(at: Double($0) * 300, now: Now(hour: 15)) }; ok(Double(quiet.filter { $0.kind == .nod }.count) < Double(quiet.count) * 0.08, "the winks stay rare")
+  ok(Chances.time(hour: 23, minute: 11)?.0 == .wish && Chances.time(hour: 13, minute: 37)?.0 == .leet && Chances.time(hour: 15, minute: 33)?.0 == .sametime && Chances.time(hour: 21, minute: 21)?.0 == .mirrortime && Chances.time(hour: 12, minute: 21)?.0 == .palindrome && Chances.time(hour: 9, minute: 41) == nil, "notices special clock readings")
+  ok(Chances.date(month: 2, day: 22, dayOfYear: 53) == .twosday && Chances.date(month: 9, day: 13, dayOfYear: 256) == .devday && Chances.date(month: 7, day: 7, dayOfYear: 188) == .doubleday && Chances.date(month: 7, day: 8, dayOfYear: 189) == nil, "notices special dates")
+  ok(Chances.song("Fly Me to the Moon", night: true, wet: false) == "moon" && Chances.song("Fly Me to the Moon", night: false, wet: false) == nil && Chances.song("Here Comes the Rain Again", night: false, wet: true) == "rain+" && Chances.song("Stray Cat Strut", night: false, wet: false) == "cat" && Chances.song("Catalogue", night: false, wet: false) == nil, "notices what a song is called, by whole words")
+  let cal = Calendar(identifier: .gregorian), d0 = cal.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 9))!
+  ok(Chances.streak(last: "2026-03-01", count: 6, today: d0, cal: cal) == 7 && Chances.streak(last: "2026-03-02", count: 7, today: d0, cal: cal) == 7 && Chances.streak(last: "2026-02-20", count: 9, today: d0, cal: cal) == 1 && Chances.streak(last: "", count: 0, today: d0, cal: cal) == 1, "counts days in a row")
+  ok(Chances.pats(from: 990, to: 1003) == 1000 && Chances.pats(from: 1003, to: 1100) == nil && Happening.allCases.filter { $0.kind == .chance }.allSatisfy { $0.weight == 0 }, "pat milestones, and chance moments never come from the deck")
   for k in Happening.allCases { _ = k.title }; ok(HappenArt.whale(1, left: true).w == 130 && HappenArt.kitty(1, pose: 2, left: false).w == 40, "happening pictures draw")
 
   // the world outside: weather, seasons, holidays, the moon

@@ -54,7 +54,7 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         if has("love", "cute", "good") { return ["My tail light just got brighter. Look!", "I love you too. Also snacks.", "I know :3", "Hehe. Say it again."].randomElement()! }
         if has("hungry", "food", "eat", "snack") { return store.s.knowsFavourite ? "\(store.s.favourite.title). Always \(store.s.favourite.title.lowercased())." : "I have a favourite. You have to guess it." }
         if has("sad", "tired", "stress", "bad day") { return "Come sit by my light for a bit. We don't have to do anything." }
-        if has("joke") { return "Why did the lantern nap? It was a light sleeper." }
+        if has("joke") { return fresh(Chatter.jokes) ?? "Why did the lantern nap? It was a light sleeper." }
         if has("hi", "hello", "hey") { return store.feeling == .pouty ? "Oh. Hi. Hmph." : ["Hi hi hi! I was just thinking about you.", "Hiii :3", "Oh! Hello!"].randomElement()! }
         return idle(store.mood, store.s)
     }
@@ -72,7 +72,7 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         if month == 12, day >= 24, day <= 26 { l.append("Happy holidays! I got you... my company.") }
         if month == 1, day == 1 { l.append("Happy new year! Resolution: more naps.") }
         if month == 10, day == 31 { l.append("Boo! Happy spooky day!") }
-        l += Days.lines(d, born: s.born) + (Weatherman.fresh.map(Weatherman.lines) ?? [])
+        l += Days.lines(d, born: s.born) + (Weatherman.fresh.map(Weatherman.lines) ?? []) + s.tasteLines(d)
         if w.contains(.crown) { l += ["Bow before me. Kidding. Unless...?", "Heavy is the head that wears the crown. It's actually really light."] }
         if w.contains(.shades) { l += ["Too cool for this desktop.", "Can't see much. Look great, though."] }
         if w.contains(.scarf) { l.append("Cosy scarf, cosy me.") }
@@ -96,6 +96,7 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
     }
     static func idle(_ m: Mood, _ s: Save, musing: String? = nil) -> String {
         if let musing, [Mood.radiant, .content, .bored].contains(m), Double.random(in: 0...1) < 0.3 { return musing }
+        if m == .asleep || Double.random(in: 0...1) < 0.6, let l = Chatter.line(s, m) { return l } // see Chatter.swift
         if [Mood.radiant, .content, .bored, .hungry].contains(m), Double.random(in: 0...1) < 0.3, let l = fresh(context(s)) { return l }
         if ![Mood.asleep, .dim, .sick].contains(m), Double.random(in: 0...1) < 0.5, let l = fresh(Heart.lines(s, m)) { return l }
         let lines: [String]

@@ -22,7 +22,7 @@ class MiniGame {
         c.text("\(score)", 4, 2, 0xFFE27A); c.text(right, c.w - c.textWidth(right) - 4, 2, 0xFFFFFF)
     }
     static func make(_ k: GameKind, _ s: Save, _ c: PixelCanvas?) -> MiniGame {
-        switch k { case .crumbRain: CrumbRain(k, s, c); case .echoLanterns: EchoLanterns(k, s, c); case .rolyHill: RolyHill(k, s, c); case .starFishing: StarFishing(k, s, c); case .snackTower: SnackTower(k, s, c) }
+        switch k { case .crumbRain: CrumbRain(k, s, c); case .echoLanterns: EchoLanterns(k, s, c); case .rolyHill: RolyHill(k, s, c); case .starFishing: StarFishing(k, s, c); case .snackTower: SnackTower(k, s, c); default: makeArcade(k, s, c) }
     }
 }
 

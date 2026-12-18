@@ -7,12 +7,15 @@ import Foundation
 enum Happening: String, CaseIterable {
     case firefly, duckling, kitty, bee, jellyfish, feather, yarn, button, clover, pebble, bubblewrap, golden, whale, meteors, rainbow, aurora, treasure, dustbunny, stare, loaf, knock, mrrp, tail, count, faces
     case mouse, bubble, fortune, puddle, snowangel, breeze, sunbeam, icecream, cocoa, sunrise, lunch, latenight, weekend, howl, doodle, cloudshapes, paperheart, hiddenhour, tarot, bluedoor, telly, gang, awaken, bondup
-    enum Kind: CaseIterable { case visitor, find, rare, adventure, antic, moment, nod }
+    case glitch, comet, rubberduck, lostballoon, doublerainbow
+    case wish, palindrome, mirrortime, leet, countup, sametime, noon, teatime, twosday, devday, doubleday, onrepeat, songmatch, longsong, shortsong, streak, pats, marathon
+    enum Kind: CaseIterable { case visitor, find, rare, adventure, antic, moment, nod, chance }
     var kind: Kind {
         switch self {
         case .firefly, .duckling, .kitty, .bee, .mouse: .visitor
         case .feather, .yarn, .button, .clover, .pebble, .bubblewrap, .bubble, .fortune: .find
-        case .golden, .whale, .meteors, .rainbow, .aurora, .jellyfish: .rare
+        case .golden, .whale, .meteors, .rainbow, .aurora, .jellyfish, .glitch, .comet, .rubberduck, .lostballoon, .doublerainbow: .rare
+        case .wish, .palindrome, .mirrortime, .leet, .countup, .sametime, .noon, .teatime, .twosday, .devday, .doubleday, .onrepeat, .songmatch, .longsong, .shortsong, .streak, .pats, .marathon: .chance
         case .treasure, .dustbunny: .adventure
         case .stare, .loaf, .knock, .mrrp, .tail, .count, .faces: .antic
         case .puddle, .snowangel, .breeze, .sunbeam, .icecream, .cocoa, .sunrise, .lunch, .latenight, .weekend, .howl, .doodle, .cloudshapes, .paperheart: .moment
@@ -31,6 +34,10 @@ enum Happening: String, CaseIterable {
         case .sunrise: "Good morning"; case .lunch: "Lunchtime"; case .latenight: "Up too late"; case .weekend: "It's the weekend"; case .howl: "Howl at the full moon"
         case .doodle: "A cheeky doodle"; case .cloudshapes: "Cloud shapes"; case .paperheart: "A paper heart"
         case .hiddenhour: "The hidden hour"; case .tarot: "A tarot card"; case .bluedoor: "A blue door"; case .telly: "A telly at midnight"; case .gang: "A gang of dust bunnies"; case .awaken: "Awaken"; case .bondup: "Our bond grows"
+        case .glitch: "A glitch"; case .comet: "A comet"; case .rubberduck: "A flying rubber duck"; case .lostballoon: "A lost balloon"; case .doublerainbow: "A double rainbow"
+        case .wish: "11:11"; case .palindrome: "A palindrome time"; case .mirrortime: "A mirror hour"; case .leet: "13:37"; case .countup: "12:34"; case .sametime: "Same digits"; case .noon: "High noon"; case .teatime: "Tea time"
+        case .twosday: "Twosday"; case .devday: "Programmers' Day"; case .doubleday: "A double date"; case .onrepeat: "A song on repeat"; case .songmatch: "A song about the moment"; case .longsong: "A very long song"; case .shortsong: "A very short song"
+        case .streak: "A streak of days"; case .pats: "A head-pat milestone"; case .marathon: "A long day together"
         }
     }
     /// How likely next to everything else. Silly things are common, rare things are rare.
@@ -45,22 +52,27 @@ enum Happening: String, CaseIterable {
         case .puddle, .snowangel, .breeze, .sunbeam, .icecream, .cocoa, .howl: 7; case .sunrise, .lunch, .latenight, .weekend: 5; case .doodle, .cloudshapes, .paperheart: 4
         // Little nods, kept rare so they stay a wink.
         case .hiddenhour: 6; case .telly: 4; case .tarot, .bluedoor: 1.2; case .gang: 1; case .bondup: 1.5; case .awaken: 0.3
+        // Once-in-a-blue-moon sights.
+        case .lostballoon: 0.4; case .comet: 0.3; case .rubberduck: 0.2; case .glitch: 0.15; case .doublerainbow: 0.12
+        // These never come from the deck: the clock, the calendar, your music and your streaks set them off.
+        case .wish, .palindrome, .mirrortime, .leet, .countup, .sametime, .noon, .teatime, .twosday, .devday, .doubleday, .onrepeat, .songmatch, .longsong, .shortsong, .streak, .pats, .marathon: 0
         }
     }
     /// Minutes before the same one can happen again.
     var cooldown: Double {
         switch self {
-        case .whale, .awaken: return 720
+        case .whale, .awaken, .glitch, .doublerainbow: return 720
+        case .onrepeat, .longsong, .shortsong: return 90; case .songmatch: return 25; case .streak, .pats, .marathon: return 1
         case .sunrise, .lunch, .latenight, .weekend, .hiddenhour, .telly, .bondup: return 600 // about once a day
-        default: switch kind { case .antic: return 20; case .find: return 40; case .visitor: return 60; case .adventure: return 90; case .moment: return 120; case .nod: return 240; case .rare: return 240 }
+        default: switch kind { case .chance: return 600; case .antic: return 20; case .find: return 40; case .visitor: return 60; case .adventure: return 90; case .moment: return 120; case .nod: return 240; case .rare: return 240 }
         }
     }
     /// Whether it suits right now.
     func fits(_ n: Now) -> Bool {
         let wet = [Sky.drizzle, .rain, .storm].contains(n.sky ?? .clear)
         switch self {
-        case .firefly, .meteors, .aurora, .jellyfish: return n.night
-        case .bee, .rainbow: return !n.night
+        case .firefly, .meteors, .aurora, .jellyfish, .comet: return n.night
+        case .bee, .rainbow, .doublerainbow: return !n.night
         case .duckling, .kitty, .yarn, .treasure, .dustbunny, .mouse, .gang, .puddle, .snowangel: return n.low && fitsWeather(n, wet)
         case .breeze: return n.windy
         case .sunbeam: return n.sky == .clear && (9...17).contains(n.hour)
@@ -389,5 +401,90 @@ extension HappenArt {
         for k in 0..<5 { let x = 12 + k * 4, on = k < stars; c.set(x + 1, 19, on ? 0xFFD74F : 0x6B78B8); c.set(x, 20, on ? 0xFFD74F : 0x6B78B8); c.set(x + 1, 20, on ? 0xFFF6B0 : 0x6B78B8); c.set(x + 2, 20, on ? 0xFFD74F : 0x6B78B8); c.set(x + 1, 21, on ? 0xFFD74F : 0x6B78B8) }
         if sin(t * 5) > 0.5 { c.set(28, 15, 0xFFFFFF) }
         c.outline(Ink.dark); return c
+    }
+}
+
+/// The hyper-specific stuff: exact minutes, odd dates, what your music is called, and streaks.
+/// Each function says whether this moment is one of them. Whether it actually happens is up to chance and cooldowns.
+enum Chances {
+    /// A clock reading worth noticing, and how likely he is to notice.
+    static func time(hour h: Int, minute m: Int) -> (Happening, Double)? {
+        let h12 = h % 12 == 0 ? 12 : h % 12, four = String(format: "%02d%02d", h, m)
+        if h12 == 11 && m == 11 { return (.wish, 0.85) }
+        if h == 13 && m == 37 { return (.leet, 0.7) }
+        if h12 == 12 && m == 34 { return (.countup, 0.6) }
+        if h == 12 && m == 0 { return (.noon, 0.5) }
+        if (1...5).contains(h12) && m == h12 * 11 { return (.sametime, 0.45) }
+        if h >= 10 && h == m { return (.mirrortime, 0.35) }
+        if h >= 10 && four == String(four.reversed()) { return (.palindrome, 0.35) }
+        if h == 16 && m == 0 { return (.teatime, 0.4) }
+        return nil
+    }
+    /// A date worth a mention, once that day.
+    static func date(month: Int, day: Int, dayOfYear: Int) -> Happening? {
+        if month == 2 && day == 22 { return .twosday }
+        if dayOfYear == 256 { return .devday }
+        if month == day { return .doubleday }
+        return nil
+    }
+    /// Words in a song title that suit the moment, and what they mean to him.
+    static let words: [(String, [String])] = [("moon", ["moon", "lunar"]), ("rain", ["rain", "raining", "storm", "thunder"]), ("cat", ["cat", "cats", "kitty", "meow", "kitten"]), ("star", ["star", "stars", "starlight"]),
+        ("dance", ["dance", "dancing", "disco", "party"]), ("sleep", ["sleep", "lullaby", "dream", "dreams", "dreaming"]), ("light", ["light", "glow", "lantern", "fire", "flame", "candle"]), ("snow", ["snow", "winter", "cold"])]
+    /// What a song's title has to do with right now, if anything.
+    static func song(_ title: String, night: Bool, wet: Bool) -> String? {
+        let t = Set(title.lowercased().split { !$0.isLetter }.map(String.init))
+        for (key, list) in words where !t.isDisjoint(with: list) {
+            if (key == "moon" || key == "sleep") && !night { continue }
+            return key == "rain" && wet ? "rain+" : key
+        }
+        return nil
+    }
+    /// Days in a row worth celebrating.
+    static let streaks = [3, 7, 14, 30, 50, 100, 200, 365, 500, 1000]
+    /// The head-pat milestone crossed going from `a` to `b`, if any.
+    static func pats(from a: Int, to b: Int) -> Int? { [100, 250, 500, 1000, 2500, 5000, 10000, 25000].first { a < $0 && b >= $0 } }
+    /// Days in a row he's been seen, given the last day ("yyyy-MM-dd") and the count then.
+    static func streak(last: String, count: Int, today: Date, cal: Calendar = .current) -> Int {
+        let f = DateFormatter(); f.calendar = cal; f.timeZone = cal.timeZone; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        guard let d = f.date(from: last) else { return 1 }
+        let gap = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: today)).day ?? 99
+        return gap == 0 ? max(1, count) : gap == 1 ? count + 1 : 1
+    }
+}
+
+extension HappenArt {
+    /// A little digital clock, or any short sign, in a 130 x 130 sky.
+    static func lcd(_ text: String, t: Double, color: RGB = 0x9CFF9C) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), w = text.count * 6 + 7
+        c.rect(65 - w / 2, 58, w, 15, 0x22222A); c.rect(65 - w / 2 + 1, 59, w - 2, 13, 0x101418)
+        c.text(text, 65 - w / 2 + 4, 62, sin(t * 6) > -0.6 ? color : 0x2E5A2E); c.outline(Ink.dark); return c
+    }
+    /// A calendar page with a number on it.
+    static func calendar(_ n: Int) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), s = "\(n)", w = max(26, s.count * 6 + 10)
+        c.rect(65 - w / 2, 52, w, 24, 0xFFFDF4); c.rect(65 - w / 2, 52, w, 6, 0xE5483A); c.set(65 - w / 2 + 4, 51, Ink.dark); c.set(65 + w / 2 - 5, 51, Ink.dark)
+        c.text(s, 65 - (s.count * 6 - 1) / 2, 62, Ink.dark); c.outline(Ink.dark); return c
+    }
+    /// Pixels going wrong.
+    static func glitch(_ t: Double) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), k = Int(t * 20), cols: [RGB] = [0xFF2D6F, 0x2DFFF0, 0xFFFFFF, 0x7A5FC0]
+        for i in 0..<9 { let y = (i * 37 + k * 13) % 110 + 10, x = (i * 53 + k * 29) % 90 + 5, w = 10 + (i * 17 + k) % 30; c.rect(x, y, w, 2 + i % 3, cols[(i + k) % 4], 0.85) }
+        return c
+    }
+    static func comet(_ t: Double, left: Bool) -> PixelCanvas {
+        let c = PixelCanvas(130, 130), dx = left ? 1.0 : -1
+        for k in 0..<60 { let q = Double(k), a = 1 - q / 60; c.ellipse(65 + dx * q * 1.1, 65 - q * 0.35 + sin(q * 0.3 + t * 4) * q * 0.04, 2.5 * a + 0.5, 2.5 * a + 0.5, k < 6 ? 0xFFFFFF : 0x9FE8FF, a * 0.6) }
+        c.ellipse(65, 65, 3, 3, 0xFFFFFF); return c
+    }
+    static func rubberduck(_ t: Double, left: Bool) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), y = 22 + sin(t * 2) * 1.5
+        c.ellipse(19, y, 7, 4.5, 0xFFD23F); c.ellipse(24, y - 6, 4, 3.8, 0xFFD23F); c.poly([(27, y - 6), (31, y - 5), (27, y - 4)], 0xF27A2E); c.set(25, Int(y) - 7, Ink.dark)
+        c.ellipse(17, y - 1, 3, 2, 0xF2C230); c.outline(Ink.dark)
+        guard left else { return c }; let o = PixelCanvas(40, 40); o.blit(c, 0, 0, flip: true); return o
+    }
+    static func balloon(_ t: Double) -> PixelCanvas {
+        let c = PixelCanvas(40, 40), s = sin(t * 1.5) * 1.5
+        c.ellipse(20 + s, 14, 6, 7.5, 0xE5483A); c.ellipse(18 + s, 11, 1.6, 2.4, 0xFF9C8C); c.poly([(19 + s, 21), (21 + s, 21), (20 + s, 23)], 0xC23A2E)
+        for k in 0..<12 { let y = 23 + Double(k); c.set(Int(20 + s + sin(y * 0.6 + t * 3) * 1.2), Int(y), 0xB9C2CC) }; c.outline(Ink.dark); return c
     }
 }

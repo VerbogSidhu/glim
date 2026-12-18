@@ -24,19 +24,40 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   "go to bed" in the small hours. His mood joins in too: cheeky days get doodles, dreamy days get cloud-watching.
   And for anyone who knows: a card or two from the major arcana, a blue door, a telly that's on at midnight in the rain,
   a strange green hour after midnight, and once in a long while, something that answers when he calls.
+- **Notices the oddly specific**: 11:11 wishes, 13:37, 12:34, 3:33, mirror hours and palindrome times on a little clock;
+  Twosday, Programmers' Day and dates where the month and day match; songs on repeat, very long or very short songs, and
+  titles that suit the moment (a moon song at night, a rain song while it rains, anything about cats). He counts days in a
+  row and head pats too, and once in a blue moon sees a comet, a double rainbow, a lost balloon, a flying rubber duck or a glitch.
 - **Talks, in his own little voice**: every line comes out as made-up mews worked out from the words, so the same line always
   sounds the same. Questions go up, "..." trails off, SHOUTING is louder, and a :3 ends in a happy mew~. mrrp, nya, hehe and zzz,
   and *purrs* or *sniff sniff*, are the real sound. Sparks squeak, big Glims are lower, and grumpy, sleepy or bouncy all show.
   All of it is synthesised, no recordings.
+- **Always has something new to say**: over 500 little lines, from the hour and the weekday to the weather, his mood, what's
+  playing, the room he's in and whether he's perched on a window, plus silly thoughts, Glim facts, pretend games and
+  awful jokes. He also brings up what you did together ("That toast earlier? Best part of my day :3"). He picks a topic he
+  hasn't been on lately and a line he hasn't said lately, and remembers his last 300 lines across restarts.
 - **Remembers things** that happened to him, and brings them up later.
+- **Dreams** when he's asleep, in a little thought cloud over his head (on the desktop and in his room): a snack storm of his
+  favourite food, the song you were playing (or the one that's on right now), the kitty he met today, a trip he went on, flying,
+  sitting on the moon, counting sheep, being enormous. Now and then after a rough day he has a wobbly one; a pat soothes it into
+  a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu.
 - **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
   his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
   fairy lights, a disco ball and a record player that liven up when music's on, a fish called Fish, a box he will absolutely sit
   in, and a few things that only go on sale once he's seen what they're based on. Poke them in his room and he shows them off :3
+- **Takes photos**: whenever something worth remembering happens (a whale in the sky, a kitty who boops him, a friend at the
+  door, growing up, a new hat, his birthday, 100 days together) he snaps a little polaroid of it and writes on it in his own
+  words. They live in the **Photos** page of his book, with a film-camera date in the corner and, now and then, his paw in
+  the shot. Star your favourites to keep them for good, and **Save PNG** prints one (or all of them) to your Mac with his
+  note underneath. The camera on the lantern adds yours to the album too :3
 - **Has moods and a personality that grows**: he gets bouncy, cuddly, cheeky, dreamy, smug, curious, pouty or grumpy for a while,
   and his traits drift with how you raise him (lots of pats and he gets cuddlier, lots of music and he gets musical). He notices
   how you treat him, when you're usually around, your favourite songs and the first one you ever played him. Leave him hungry and
   he pouts; a few pats and you're forgiven :3
+- **Has tastes, and cooks with you**: besides his favourite, he has two more snacks he likes, one he can't stand (he'll eat it, with a
+  face), and the odd craving he'll drop hints about. Ten new snacks and twelve new dishes. **Cook with** in his menu sets a little pot
+  next to him on the desktop: pick a recipe, let him choose, or drop things in one at a time. He has opinions about every ingredient,
+  stirs and hums, and is very proud of whatever comes out (except Mystery mush).
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
   picks the app; Automatic follows whichever one is playing.
@@ -101,7 +122,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
 ./build/tests
 ```
 

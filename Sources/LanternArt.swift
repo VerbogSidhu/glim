@@ -208,6 +208,7 @@ enum LanternArt {
         case .rolyHill: SceneArt.sky(c, 0, 0, 44, 34, hour: 10, weather: .clear, t: 1); for x in 0..<44 { c.rect(x, 16 + x / 4, 1, 34, 0x4F8A5B); c.rect(x, 16 + x / 4, 1, 2, 0x8FD07A) }; c.ellipse(16, 13, 7.5, 7.5, Coat.dusk.outline); c.ball(16, 13, 6.5, 6.5, Coat.dusk.ramp); c.rect(17, 11, 2, 2, Ink.dark); c.rect(12, 11, 2, 2, Ink.dark); c.ellipse(33, 23, 4, 3, 0x8B8FA8)
         case .starFishing: SceneArt.sky(c, 0, 0, 44, 34, hour: 22, weather: .clear, t: 1); c.ellipse(8, 5, 9, 4, 0xDCE3F5); c.line(17, 4, 24, 4, 0xB98550); c.line(24, 4, 24, 22, 0xF1E7CC); c.blit(SceneArt.icon(.starcandy), 18, 18); c.ellipse(35, 14, 4, 2, 0xA79BF0); c.poly([(32, 14), (28, 12), (28, 16)], 0xA79BF0); c.set(37, 13, Ink.dark)
         case .snackTower: SceneArt.sky(c, 0, 0, 44, 34, hour: 12, weather: .clear, t: 1); for (i, col) in [RGB(0xE3B06B), 0xF2A3B8, 0x9CDBC0, 0xF6D27A].enumerated() { let x = 11 + [0, 2, 1, 3][i], y = 27 - i * 6; c.rect(x, y, 20, 6, Ink.dark); c.rect(x + 1, y + 1, 18, 4, col); c.rect(x + 1, y + 1, 18, 1, mix(col, 0xFFFFFF, 0.45)) }
+        default: ArcadeArt.ticket(g, c)
         }
         c.frame(0, 0, 44, 34, Ink.dark); return c
     }
