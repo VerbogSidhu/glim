@@ -197,7 +197,7 @@ struct DeviceView: View {
         case .tricks: TricksTray(store: store)
         case .wishes: WishesTray(store: store)
         case .music: MusicTray()
-        case .finds: FindsTray(store: store)
+        case .finds: BookTray(world: world, store: store)
         }
     }
 
@@ -306,7 +306,7 @@ private struct ClosetTray: View {
     var body: some View {
         let s = store.s
         VStack(spacing: 8) {
-            Tabs(names: ["Outfits", "Rooms", "Lantern"], tab: $tab)
+            Tabs(names: ["Outfits", "Rooms", "Lantern", "Decor"], tab: $tab)
             switch tab {
             case 0:
                 Shelf(items: Hat.allCases, columns: 5, cell: CGSize(width: 68, height: 36), picked: $hat, note: { s.worn.contains($0) ? "on" : s.hats.contains($0) ? "own" : "\($0.price)" }, name: { $0.title }, dim: { _ in false }) { Pixel(SceneArt.hatIcon($0).trimmed(), 2) }
@@ -314,9 +314,10 @@ private struct ClosetTray: View {
             case 1:
                 Shelf(items: Room.allCases, columns: 3, cell: CGSize(width: 113, height: 56), picked: $room, note: { s.room == $0 ? "here" : s.rooms.contains($0) ? "own" : "\($0.price)" }, name: { $0.title }, dim: { _ in false }) { RoomThumb(room: $0) }
                 foot(room.title, s.room == room ? nil : s.rooms.contains(room) ? "Move in" : "Buy \(room.price)") { store.pick(room) }
-            default:
+            case 2:
                 Shelf(items: Shell.allCases, columns: 5, cell: CGSize(width: 68, height: 76), picked: $shell, note: { s.shell == $0 ? "on" : s.shells.contains($0) ? "own" : "\($0.price)" }, name: { $0.title }, dim: { _ in false }) { Pixel(LanternArt.lanternIcon($0), px) }
                 foot(shell.title + " enamel", s.shell == shell ? nil : s.shells.contains(shell) ? "Use" : "Buy \(shell.price)") { store.pick(shell) }
+            default: DecorShelf(world: world, store: store)
             }
         }.onAppear { hat = s.worn.last ?? .bow; room = s.room; shell = s.shell }
     }

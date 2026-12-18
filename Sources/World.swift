@@ -89,7 +89,7 @@ import SwiftUI
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
         if chatterIn <= 0 {
             chatterIn = .random(in: 100...260)
-            if store.s.chatter, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(Brain.idle(store.mood, store.s, musing: store.musing())) }
+            if store.s.chatter, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
         }
         roomPet.update(dt, mood: store.mood)
         if MusicBox.shared.playing != nil, !store.away, store.s.form != .egg, !store.s.dim, Double.random(in: 0...1) < dt * 0.6 { let col: RGB = [0xFFE27A, 0x7FE0CF, 0xFF8FB0].randomElement()!; roomPet.burst(.note, 1, color: col, y: -34); deskPet.burst(.note, 1, color: col, y: -34) }
@@ -130,6 +130,7 @@ import SwiftUI
     func drawRoom(_ c: PixelCanvas, date: Date = Date()) {
         let s = store.s
         SceneArt.room(c, s.room, date: date, t: roomPet.t); Days.decorate(c, date: date, t: roomPet.t, born: s.born)
+        DecorArt.room(c, s.book.out, t: roomPet.t, music: MusicBox.shared.playing != nil || Decor.hearing())
         for (i, m) in s.messes.enumerated() { SceneArt.mess(c, 16 + m * 136, Double(102 + (i * 7) % 18), roomPet.t) }
         if let v = s.life.visitor { c.ellipse(142, 117, 11, 2, 0x1B1533, 0.35); c.blit(LifeArt.visitor(v, t: roomPet.t), 127, 92) }
         if let p = s.life.trip { LifeArt.gone(c, p, left: max(0, s.life.tripEnd.timeIntervalSince(date))); return }
@@ -156,6 +157,9 @@ import SwiftUI
         if store.s.life.visitor != nil, abs(x - 142) < 15, y > 88 { if let gift = store.greet() { Sound.shared.play(.gift); say(gift, 6) }; return }
         if abs(x - roomX) < 20, y > 58 { store.pet(); return }
         if let i = store.s.messes.firstIndex(where: { abs(16 + $0 * 136 - x) < 9 }), y > 90 { store.s.messes.remove(at: i); Sound.shared.play(.wash); return }
+        if !store.away, store.s.form != .egg, !store.s.dim, let d = DecorArt.hit(store.s.book.out, x, y), d.spot != .right || store.s.life.visitor == nil {
+            roomGoal = max(34, min(134, x)); wanderIn = 5; Sound.shared.play(.chirp); roomPet.burst(.heart, 2); say(store.poke(d), 3); return
+        }
         if y > 84 { roomGoal = max(28, min(140, x)); wanderIn = 5 }
     }
 

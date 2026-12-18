@@ -25,6 +25,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   And for anyone who knows: a card or two from the major arcana, a blue door, a telly that's on at midnight in the rain,
   a strange green hour after midnight, and once in a long while, something that answers when he calls.
 - **Remembers things** that happened to him, and brings them up later.
+- **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
+  his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
+  fairy lights, a disco ball and a record player that liven up when music's on, a fish called Fish, a box he will absolutely sit
+  in, and a few things that only go on sale once he's seen what they're based on. Poke them in his room and he shows them off :3
 - **Has moods and a personality that grows**: he gets bouncy, cuddly, cheeky, dreamy, smug, curious, pouty or grumpy for a while,
   and his traits drift with how you raise him (lots of pats and he gets cuddlier, lots of music and he gets musical). He notices
   how you treat him, when you're usually around, your favourite songs and the first one you ever played him. Leave him hungry and
@@ -90,7 +94,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings}.swift Tests/{tests,personality_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection}.swift Tests/{tests,personality_tests,collection_tests}.swift -o build/tests
 ./build/tests
 ```
 
