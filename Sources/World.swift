@@ -56,7 +56,7 @@ import SwiftUI
         switch e {
         case .ate(let f, let loved): snd.play(.eat); say(loved ? "\(f.title)! My FAVOURITE!" : ["Mmm!", "Nom nom.", "More later, please."].randomElement()!)
         case .refused: snd.play(.hurt); say("Too full. So round.")
-        case .petted: snd.play(store.s.form == .egg ? .boing : .chirp)
+        case .petted: snd.play(store.s.form == .egg ? .boing : .chirp); if let l = store.patted() { say(l, 3) }
         case .washed: snd.play(.wash); say("Sparkly!")
         case .healed: snd.play(.gift); say("Yuck. But... better!")
         case .hatched, .evolved:
@@ -104,6 +104,7 @@ import SwiftUI
         let idle = Senses.idleSeconds, hour = Calendar.current.component(.hour, from: Date())
         if !store.s.asleep, store.focusEnd == nil, idle > (hour >= 22 || hour < 7 ? 240 : 900) { autoSlept = true; store.sleep() }
         else if store.s.asleep, autoSlept, idle < 10, store.s.energy > 35, (7..<22).contains(hour) { autoSlept = false; store.wake(); say("You're back!") }
+        if let hi = store.seen(idle < 90), store.s.chatter, !store.s.asleep, bubble == nil { say(hi, 5) }
         guard !store.s.asleep, store.s.chatter, store.focusEnd == nil else { return }
         if let b = Senses.battery, b.level <= 15, !b.charging { occasionally("battery", every: 1800) { say("Psst. Battery's at \(b.level)%. I know about running out of glow.", 6) } }
         if let load = Senses.cpuLoad() {

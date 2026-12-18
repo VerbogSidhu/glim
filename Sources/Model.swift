@@ -91,7 +91,7 @@ enum Shell: String, Codable, CaseIterable, Identifiable {
 }
 
 enum Trait: String, Codable, CaseIterable {
-    case cheeky, dreamy, brave, shy, gluttonous
+    case cheeky, dreamy, brave, shy, gluttonous, cuddly, musical
     var title: String { self == .gluttonous ? "Always snacking" : rawValue.capitalized }
 }
 
@@ -172,6 +172,8 @@ struct Save: Codable {
     var form = Form.egg
     var coat = Coat.dusk
     var trait = Trait.cheeky
+    /// Moods, drifting traits and what he remembers about you. See Personality.swift.
+    var heart = Heart()
     var favourite = Food.moonberry
     var knowsFavourite = false
     var generation = 1
@@ -278,7 +280,7 @@ enum PetEvent {
         if let data = try? JSONEncoder().encode(s) { try? data.write(to: file, options: .atomic); dirty = false }
     }
 
-    func emit(_ e: PetEvent) { listeners.forEach { $0(e) } }
+    func emit(_ e: PetEvent) { felt(e); listeners.forEach { $0(e) } }
 
     func note(_ text: String) {
         s.journal.insert(JournalEntry(date: now(), text: text), at: 0)
@@ -328,7 +330,7 @@ enum PetEvent {
             advance(step / 3600, away: away)
             left -= step
         }
-        live(min(gap, 86400 * 4) / 60)
+        live(min(gap, 86400 * 4) / 60); drift(min(gap, 86400 * 4) / 60)
         if !self.away { grow() }
     }
 
@@ -347,7 +349,7 @@ enum PetEvent {
             v = min(100, v > floor ? max(floor, n) : v)
         }
         let sleepy = s.asleep
-        drop(&s.food, sleepy ? 4 : s.trait == .gluttonous ? 11 : 9)
+        drop(&s.food, sleepy ? 4 : s.nature == .gluttonous ? 11 : 9)
         drop(&s.joy, sleepy ? 1.5 : 7)
         drop(&s.clean, (sleepy ? 2 : 5) + Double(s.messes.count) * 3)
         if sleepy { s.energy = min(100, s.energy + 300 * h) /* empty to full in 20 minutes */ } else { drop(&s.energy, 6) }

@@ -470,6 +470,7 @@ import SwiftUI
             let today = PetStore.stamp(Date()); m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count += 1; m.last = Date(); m.note = s.artist
             world.store.s.life.memories[key] = m
         }
+        if let s = music.song, let l = world.store.heard(s.name, s.artist) { cue(4) { [self] in talk([l], always: true) } }
         guard vibing, let (old, played) = music.previous else { return }
         if played > 1, played < 25 { talk(["Skip! Yeah, not feeling that one either.", "Next! Picky. I respect it.", "That one got the boot.", "Gone already? It barely said hi."], always: Self.twisty || Double.random(in: 0...1) < 0.4) }
         else if old.length > 0, played > old.length * 0.85, Double.random(in: 0...1) < 0.25 { talk(["That was a good one.", "Banger. Certified.", "Again! Again! ...No? Okay.", "10 out of 10. Would bop again."], always: true) }
@@ -950,6 +951,7 @@ import SwiftUI
             if winter { pool += [.snowman, .snowman] }
             if mood == .grubby { pool += [.scratch, .scratch, .scratch] }
         }
+        if ![.hungry, .tired, .sick].contains(mood) { switch world.store.feeling { case .bouncy: pool += [.kite, .juggle, .yoyo]; case .cuddly: pool += [.flower, .sign, .sign]; case .cheeky: pool += [.box, .box, .juggle]; case .dreamy: pool += [.telescope, .book, .paint]; case .smug: pool += [.sign, .ukulele]; case .curious: pool += [.butterfly, .book]; case .pouty, .grumpy: pool += [.raincloud, .box]; case .calm: pool += [.tea] } }
         if ledge != nil, mood != .sick { pool = pool.filter { ![.campfire, .snowman, .flower, .kite].contains($0) } + Array(repeating: .sit, count: 4) + Array(repeating: .fishing, count: 4) }
         return pool.filter { !recent.contains($0.rawValue) }.randomElement() ?? pool.randomElement()
     }
@@ -1149,7 +1151,7 @@ import SwiftUI
             let k = 1 / (b.1 - a.1)
             vel = CGVector(dx: max(-1600, min(1600, (b.0.x - a.0.x) * k)), dy: max(-900, min(1500, (b.0.y - a.0.y) * k)))
         }
-        if hypot(vel.dx, vel.dy) > 700 { world.say("Wheeeee!", 2); if world.store.s.form != .egg { world.store.unlock("throw") } }
+        if hypot(vel.dx, vel.dy) > 700 { world.say("Wheeeee!", 2); if world.store.s.form != .egg { world.store.unlock("throw"); if let l = world.store.tossed() { cue(2.4) { [self] in talk([l], always: true) } } } }
     }
     func tapped(_ count: Int) { if state == .balloon { pop(); return }; if count >= 2 { world.onOpen() } else { world.store.pet() } }
     func fed(_ url: URL) { var d: ObjCBool = false; FileManager.default.fileExists(atPath: url.path, isDirectory: &d); world.store.nibble(d.boolValue ? "" : url.pathExtension) }
