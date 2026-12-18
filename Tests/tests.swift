@@ -37,7 +37,7 @@ import Foundation
   q2.s.life.seeds["moonbean"] = 1; _ = q2.plant(1, .moonbean); wait(100); let dry = q2.s.life.plots[1].grown; ok(dry > 70 && dry < 78, "dry pots grow slower (\(Int(dry)))")
   q2.s.pantry = ["moonberry": 2, "toast": 1, "carrot": 1]; let pie = q2.cook(.toast, .moonberry); ok(pie?.0 == .berrypie && pie?.isNew == true && q2.s.pantry["toast"] == 0 && q2.s.pantry["berrypie"] == 1, "cooks a recipe in either order")
   ok(q2.cook(.toast, .moonberry) == nil, "no cooking without stock"); ok(q2.cook(.carrot, .moonberry)?.0 == .mysterymush, "odd pairs make mush")
-  let pairs = Food.dishes.compactMap(\.recipe); ok(Set(pairs).count == pairs.count && pairs.count == 9, "recipes are distinct")
+  let pairs = Food.dishes.compactMap(\.recipe); ok(Set(pairs).count == pairs.count && pairs.count == 21, "recipes are distinct")
   q2.s.energy = 90; q2.s.food = 80; q2.depart(.mosswood); ok(q2.away, "departs"); let m = q2.s.meals; q2.s.pantry["toast"] = 1; q2.feed(.toast); q2.wash(); ok(q2.s.meals == m, "no care while away")
   wait(16); ok(!q2.away && q2.s.life.trips == 1 && q2.s.life.postcards.count == 1 && q2.s.life.finds.count == 1, "comes home with a souvenir and postcard")
   q2.s.energy = 90; q2.s.food = 80; q2.depart(.quietmoon); q2.callHome(); ok(!q2.away && q2.s.life.trips == 1, "called home early earns nothing")
@@ -65,7 +65,7 @@ import Foundation
   ok(q9.musing() != nil, "he can bring up old times")
   let back = Save.read(try! JSONEncoder().encode(q9.s)); ok(back?.life.memories["bomb"]?.count == 2, "memories are saved")
   personalityTests(ok); voiceTests(ok)
-  collectionTests(ok)
+  collectionTests(ok); tasteTests(ok)
   var dressed = Save(); dressed.worn = [.crown, .shades, .scarf]
   ok(Brain.context(dressed).contains { $0.contains("Fashion") || $0.contains("outfit") } && Brain.context(dressed).contains { $0.contains("cool") || $0.contains("Can't see") }, "what he's wearing gives him things to say")
 

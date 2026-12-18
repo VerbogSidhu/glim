@@ -53,20 +53,20 @@ struct CookTray: View {
                 Spacer(minLength: 0); Plate("Cook", off: a == nil || b == nil) { cook() }
             }
             Text(line).font(typed(12.5)).foregroundStyle(Color(made == nil ? Ink.dark : Ink.red)).frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(62), spacing: 6), count: 5), spacing: 5) { ForEach(Food.basics + Food.crops) { f in
+            ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.fixed(62), spacing: 6), count: 5), spacing: 5) { ForEach(Food.ingredients) { f in
                 let n = (store.s.pantry[f.rawValue] ?? 0), used = a == f || b == f
                 Button { choose(f) } label: {
                     HStack(spacing: 3) { Pixel(SceneArt.icon(f), 2); PixelText("\(n)", n == 0 ? Ink.soft : Ink.dark) }.frame(width: 62, height: 40).background(Notched(2).fill(Color(used ? 0xF3C777 : 0xFFFCF1))).opacity(n == 0 ? 0.42 : 1).contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(n == 0).help(f.title).accessibilityLabel("\(f.title), \(n) left")
-            } }
+            } } }
         }
     }
     /// Once a recipe is known, the pot shows what it will make.
-    private var guess: Food? { guard let a, let b else { return nil }; return store.s.life.recipes.first { $0.recipe == [a, b] } }
+    private var guess: Food? { guard let a, let b else { return nil }; return store.s.knownDishes.first { $0.recipe == [a, b] } }
     private var line: String {
         if let m = made { return m.1 ? (m.0 == .mysterymush ? "Oh no. You invented Mystery mush." : "New recipe! \(m.0.title).") : "\(m.0.title), ready in the pantry." }
-        let found = store.s.life.recipes.filter { $0 != .mysterymush }.count
-        return found == 9 ? "You know every recipe by heart." : "Put two different things in the pot. \(found) of 9 recipes found."
+        let found = store.s.knownDishes.filter { $0 != .mysterymush }.count, all = Food.dishes.count - 1
+        return found == all ? "You know every recipe by heart." : "Put two different things in the pot. \(found) of \(all) recipes found."
     }
     private func slot(_ f: Food?, _ clear: @escaping () -> Void) -> some View {
         Button(action: clear) { ZStack { Notched(3).fill(Color(0xFFFCF1)); Notched(3).stroke(Color(Ink.paperEdge), style: StrokeStyle(lineWidth: 2, dash: f == nil ? [4, 4] : [])); if let f { Pixel(SceneArt.icon(f), 3) } }.frame(width: 60, height: 60).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(f.map { "\($0.title). Click to take out" } ?? "Empty slot")

@@ -120,7 +120,7 @@ struct Memory: Codable {
 extension Food {
     static let basics: [Food] = [.moonberry, .toast, .riceball, .carrot, .dumpling, .noodles, .pudding, .honeymilk, .starcandy, .hotcocoa]
     static let crops: [Food] = [.glowcap, .sunroot, .dewmelon, .emberpepper, .moonbean]
-    static let dishes: [Food] = [.berrypie, .sunroottoastie, .glowcapnoodles, .melonfloat, .emberdumplings, .moonbeanmousse, .cometcocoa, .goldensoup, .fireflysalad, .mysterymush]
+    static let dishes: [Food] = [.berrypie, .sunroottoastie, .glowcapnoodles, .melonfloat, .emberdumplings, .moonbeanmousse, .cometcocoa, .goldensoup, .fireflysalad] + fancy + [.mysterymush]
     var growMinutes: Double { switch self { case .glowcap: 20; case .sunroot: 45; case .dewmelon: 90; case .emberpepper: 150; case .moonbean: 240; default: 0 } }
     var seedPrice: Int { switch self { case .glowcap: 5; case .sunroot: 7; case .dewmelon: 10; case .emberpepper: 14; case .moonbean: 18; default: 0 } }
     /// The two things that make a dish.
@@ -135,7 +135,7 @@ extension Food {
         case .cometcocoa: [.starcandy, .hotcocoa]
         case .goldensoup: [.carrot, .sunroot]
         case .fireflysalad: [.dewmelon, .emberpepper]
-        default: nil
+        default: Food.moreRecipes[self]
         }
     }
 }
@@ -180,11 +180,11 @@ extension PetStore {
     func cook(_ a: Food, _ b: Food) -> (Food, isNew: Bool)? {
         guard a != b, (s.pantry[a.rawValue] ?? 0) > 0, (s.pantry[b.rawValue] ?? 0) > 0 else { return nil }
         s.pantry[a.rawValue]! -= 1; s.pantry[b.rawValue]! -= 1
-        let dish = Food.dishes.first { $0.recipe == [a, b] } ?? .mysterymush, fresh = !s.life.recipes.contains(dish)
+        let dish = Food.dishes.first { $0.recipe == [a, b] } ?? .mysterymush, fresh = !s.knows(dish)
         s.pantry[dish.rawValue, default: 0] += 1; s.life.dishes += 1; bump("cook")
-        if fresh { s.life.recipes.append(dish); note(dish == .mysterymush ? "Invented Mystery mush. Nobody is proud." : "Worked out how to make \(dish.title.lowercased()).") }
+        if fresh { if Food.fancy.contains(dish) { s.tastes.recipes.append(dish.rawValue) } else { s.life.recipes.append(dish) }; note(dish == .mysterymush ? "Invented Mystery mush. Nobody is proud." : "Worked out how to make \(dish.title.lowercased()).") }
         if dish == .mysterymush { unlock("mush") } else { unlock("chef") }
-        if Food.dishes.allSatisfy({ s.life.recipes.contains($0) }) { unlock("cookbook") }
+        if Food.dishes.allSatisfy(s.knows) { unlock("cookbook") }; if Food.fancy.allSatisfy(s.knows) { unlock("fancy") }
         return (dish, fresh)
     }
 

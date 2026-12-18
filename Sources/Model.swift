@@ -7,6 +7,9 @@ enum Food: String, Codable, CaseIterable, Identifiable {
     case moonberry, toast, riceball, carrot, dumpling, noodles, pudding, honeymilk, starcandy, hotcocoa
     case glowcap, sunroot, dewmelon, emberpepper, moonbean
     case berrypie, sunroottoastie, glowcapnoodles, melonfloat, emberdumplings, moonbeanmousse, cometcocoa, goldensoup, fireflysalad, mysterymush
+    // More snacks and dishes, in Tastes.swift
+    case pancake, mochi, cheese, apple, cookie, popcorn, fishcake, lemon, broccoli, marshmallow
+    case honeypancakes, berrymochi, cheesytoast, applecrumble, starpopcorn, fishyriceball, lemonade, cheesytrees, fluffycocoa, smore, carrotcake, fishnoodles
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -25,7 +28,7 @@ enum Food: String, Codable, CaseIterable, Identifiable {
         case .goldensoup: "Golden soup"
         case .fireflysalad: "Firefly salad"
         case .mysterymush: "Mystery mush"
-        default: rawValue.capitalized
+        default: Food.moreTitles[self] ?? rawValue.capitalized
         }
     }
     var price: Int {
@@ -40,7 +43,7 @@ enum Food: String, Codable, CaseIterable, Identifiable {
         case .hotcocoa: 15
         case .noodles: 18
         case .pudding: 20
-        default: 0 // grown or cooked, never sold
+        default: Food.morePrices[self] ?? 0 // grown or cooked, never sold
         }
     }
     /// food, joy, energy, health
@@ -71,9 +74,10 @@ enum Food: String, Codable, CaseIterable, Identifiable {
         case .goldensoup: (48, 12, 14, 16)
         case .fireflysalad: (34, 24, 20, 14)
         case .mysterymush: (15, -4, 0, 0)
+        default: Food.moreEffects[self] ?? (10, 4, 0, 0)
         }
     }
-    var isSweet: Bool { [.starcandy, .pudding, .hotcocoa, .berrypie, .cometcocoa, .moonbeanmousse].contains(self) }
+    var isSweet: Bool { [.starcandy, .pudding, .hotcocoa, .berrypie, .cometcocoa, .moonbeanmousse].contains(self) || Food.moreSweets.contains(self) }
 }
 
 enum Room: String, Codable, CaseIterable, Identifiable {
@@ -158,7 +162,7 @@ struct Achievement: Identifiable {
         .init(id: "fish", title: "The big one", detail: "Score 40 in Star Fishing", reward: 60),
         .init(id: "tower", title: "Do not sneeze", detail: "Stack 15 in Snack Tower", reward: 60),
         .init(id: "rekindle", title: "Never gave up", detail: "Rekindle a dimmed Glim", reward: 30),
-    ] + collecting
+    ] + collecting + tasting
 }
 
 struct JournalEntry: Codable, Identifiable { var id = UUID(); var date: Date; var text: String }
@@ -176,6 +180,8 @@ struct Save: Codable {
     var heart = Heart()
     /// Everyone he's met and everything he's found, and his room decor. See Collection.swift.
     var book = Book()
+    /// The snacks he likes, the one he can't stand, and what he's cooked with you. See Tastes.swift.
+    var tastes = Tastes()
     var favourite = Food.moonberry
     var knowsFavourite = false
     var generation = 1
@@ -409,14 +415,15 @@ enum PetEvent {
         if s.asleep { wake() }
         if s.food > 94 { emit(.refused); return }
         s.pantry[f.rawValue]! -= 1
-        let loved = f == s.favourite, e = f.effect
-        s.food = min(100, s.food + e.0); s.joy = max(0, min(100, s.joy + e.1 + (loved ? 15 : 0)))
+        let loved = f == s.favourite, e = f.effect, o = opinion(f)
+        s.food = min(100, s.food + e.0); s.joy = max(0, min(100, s.joy + e.1 + (loved ? 15 : 0) + o.joy))
         s.energy = max(0, min(100, s.energy + e.2)); s.health = max(1, min(100, s.health + e.3))
         s.bond = min(100, s.bond + (loved ? 2 : 0.7)); s.growth += 4; s.meals += 1
         s.digest = max(s.digest, 0) + 20
         emit(.ate(f, loved: loved)); bump("meal")
         unlock("snack1"); if s.meals >= 50 { unlock("snack50") }
         if loved, !s.knowsFavourite { s.knowsFavourite = true; note("\(s.name)\u{2019}s favourite food is \(f.title.lowercased()).") ; unlock("fave") }
+        tasted(f, o)
     }
 
     func pet() {

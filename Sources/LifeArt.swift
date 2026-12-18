@@ -23,7 +23,7 @@ enum LifeArt {
         case .goldensoup: dish(0xB5533C); c.ellipse(7, 7, 5.5, 2, 0xF6B83C); c.rect(4, 6, 2, 1, 0xF58B3C); c.rect(8, 7, 2, 1, 0xF58B3C); c.set(5, 2, 0xEDE7DA); c.set(6, 3, 0xEDE7DA); c.set(9, 1, 0xEDE7DA); c.set(8, 3, 0xEDE7DA)
         case .fireflysalad: dish(bowl); c.ellipse(4, 6, 3, 2.2, leaf); c.ellipse(9, 6, 3.6, 2.4, 0x8FD07A); c.rect(6, 4, 2, 2, 0xE5483A); c.set(3, 3, 0xF3FF9A); c.set(11, 2, 0xF3FF9A); c.set(7, 1, 0xF3FF9A)
         case .mysterymush: dish(0x7C8794); c.ellipse(7, 6, 5.5, 3, 0x8B8A55); c.ellipse(5, 4.5, 2, 1.6, 0xA5A36A); c.rect(8, 5, 2, 2, 0xF7ECCB); c.set(9, 6, 0x1B1533); c.rect(3, 2, 1, 1, 0xA5A36A)
-        default: break
+        default: KitchenArt.food(f, c)
         }
     }
 

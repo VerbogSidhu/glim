@@ -76,7 +76,7 @@ struct BookTray: View {
         let l = store.s.life
         return ScrollView { VStack(alignment: .leading, spacing: 8) {
             PixelText("Recipes", Ink.dark)
-            ForEach(Food.dishes.filter { $0.recipe != nil }) { d in let known = l.recipes.contains(d), parts = d.recipe!.sorted { $0.rawValue < $1.rawValue }
+            ForEach(Food.dishes.filter { $0.recipe != nil }) { d in let known = store.s.knows(d), parts = d.recipe!.sorted { $0.rawValue < $1.rawValue }
                 HStack(spacing: 8) { Pixel(known ? SceneArt.icon(d) : BookArt.shadow(SceneArt.icon(d)), 2); Text(known ? d.title : "Undiscovered").font(typed(13, bold: true)); Spacer(); if known { Pixel(SceneArt.icon(parts[0]), 2); PixelText("+", Ink.soft); Pixel(SceneArt.icon(parts[1]), 2) } else { Text("Try something with \(parts[0].title.lowercased())").font(typed(11)).foregroundStyle(Color(Ink.soft)) } }.frame(height: 32)
             }
             PixelText("Postcards", Ink.dark).padding(.top, 6)

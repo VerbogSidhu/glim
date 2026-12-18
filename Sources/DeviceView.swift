@@ -268,17 +268,16 @@ private struct PantryTray: View {
     @ObservedObject var store: PetStore
     @AppStorage("lastFood") private var last = Food.moonberry.rawValue
     @State private var tab = 0
-    private var sets: [[Food]] { [Food.basics, Food.crops, Food.dishes] }
+    private var sets: [[Food]] { [Food.basics, Food.treats, Food.crops, Food.dishes] }
     var body: some View {
         let picked = Food(rawValue: last) ?? .moonberry, food = sets[tab].contains(picked) ? picked : sets[tab][0], have = store.s.pantry[food.rawValue] ?? 0
-        let secret = tab == 2 && !store.s.life.recipes.contains(food) && have == 0
+        let secret = tab == 3 && !store.s.knows(food) && have == 0
         VStack(spacing: 8) {
-            Tabs(names: ["Snacks", "Grown", "Cooked"], tab: $tab)
-            Shelf(items: sets[tab], columns: 5, cell: CGSize(width: 68, height: 50), picked: Binding(get: { food }, set: { last = $0.rawValue }),
-                  note: { let n = store.s.pantry[$0.rawValue] ?? 0; return n > 0 ? "x\(n)" : "none" }, name: { tab == 2 && !store.s.life.recipes.contains($0) ? "Undiscovered" : $0.title }, dim: { (store.s.pantry[$0.rawValue] ?? 0) == 0 }) { Pixel(SceneArt.icon($0), 3) }
-            Spacer(minLength: 0)
+            Tabs(names: ["Snacks", "Treats", "Grown", "Cooked"], tab: $tab)
+            ScrollView { Shelf(items: sets[tab], columns: 5, cell: CGSize(width: 68, height: 50), picked: Binding(get: { food }, set: { last = $0.rawValue }),
+                  note: { let n = store.s.pantry[$0.rawValue] ?? 0; return n > 0 ? "x\(n)" : "none" }, name: { tab == 3 && !store.s.knows($0) ? "Undiscovered" : $0.title }, dim: { (store.s.pantry[$0.rawValue] ?? 0) == 0 }) { Pixel(SceneArt.icon($0), 3) } }.frame(maxHeight: .infinity) // the cooked shelf runs to five rows
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) { PixelText(secret ? "Undiscovered" : food.title, Ink.dark); Text(secret ? "Two things in the pot make this" : have == 0 && tab == 1 ? "Grow it in the garden" : have == 0 && tab == 2 ? "Cook another in the kitchen" : about(food)).font(typed(11.5)).fixedSize(horizontal: false, vertical: true) }
+                VStack(alignment: .leading, spacing: 4) { PixelText(secret ? "Undiscovered" : food.title, Ink.dark); Text(secret ? "Two things in the pot make this" : have == 0 && tab == 2 ? "Grow it in the garden" : have == 0 && tab == 3 ? "Cook another in the kitchen" : about(food)).font(typed(11.5)).fixedSize(horizontal: false, vertical: true) }
                 Spacer(minLength: 0)
                 Plate("Feed", off: have == 0) { store.feed(food) }
                 if food.price > 0 { Plate("Buy \(food.price)", plain: true) { if store.buyFood(food) { Sound.shared.play(.coin) } else { broke(world) } } }
@@ -290,7 +289,7 @@ private struct PantryTray: View {
         var t = [e.0 >= 30 ? "Very filling" : e.0 >= 15 ? "A good bite" : "Light snack"]
         if e.1 >= 15 { t.append("a real treat") }
         if e.2 <= -5 { t.append("makes them sleepy") } else if e.3 >= 4 { t.append("good for them") } else if e.3 <= -2 { t.append("a bit naughty") }
-        return (store.s.knowsFavourite && f == store.s.favourite ? "Their favourite! " : "") + t.joined(separator: ", ")
+        return (store.s.knowsFavourite && f == store.s.favourite ? "Their favourite! " : store.tasteNote(f)) + t.joined(separator: ", ")
     }
 }
 

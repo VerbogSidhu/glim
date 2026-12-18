@@ -20,7 +20,7 @@ enum SceneArt {
         case .emberpepper, .emberdumplings: 0xE5483A
         case .moonbean, .moonbeanmousse: 0xC9C6F2
         case .mysterymush: 0x8B8A55
-        default: 0xE3B06B
+        default: KitchenArt.crumb(f) ?? 0xE3B06B
         }
     }
 
