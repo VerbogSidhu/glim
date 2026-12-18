@@ -97,6 +97,7 @@ enum Trait: String, Codable, CaseIterable {
 
 enum GameKind: String, Codable, CaseIterable, Identifiable {
     case crumbRain, echoLanterns, rolyHill, starFishing, snackTower
+    case boopPatrol, mrrpMelody, sockDrawer, wigglePounce, wheresSqueak // Arcade.swift
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -105,6 +106,7 @@ enum GameKind: String, Codable, CaseIterable, Identifiable {
         case .rolyHill: "Roly Hill"
         case .starFishing: "Star Fishing"
         case .snackTower: "Snack Tower"
+        default: arcadeTitle
         }
     }
     var how: String {
@@ -114,6 +116,7 @@ enum GameKind: String, Codable, CaseIterable, Identifiable {
         case .rolyHill: "Roll downhill. Click or press space to hop, twice for a double hop."
         case .starFishing: "Hold to lower the line, let go to reel up. Catch stars, not soot eels."
         case .snackTower: "Click or press space to drop each snack. Keep the stack neat."
+        default: arcadeHow
         }
     }
 }
@@ -158,7 +161,7 @@ struct Achievement: Identifiable {
         .init(id: "fish", title: "The big one", detail: "Score 40 in Star Fishing", reward: 60),
         .init(id: "tower", title: "Do not sneeze", detail: "Stack 15 in Snack Tower", reward: 60),
         .init(id: "rekindle", title: "Never gave up", detail: "Rekindle a dimmed Glim", reward: 30),
-    ] + collecting
+    ] + collecting + arcade
 }
 
 struct JournalEntry: Codable, Identifiable { var id = UUID(); var date: Date; var text: String }
@@ -450,7 +453,7 @@ enum PetEvent {
     func wake() { guard s.asleep else { return }; s.asleep = false; emit(.woke) }
 
     func finished(_ g: GameKind, score: Int) -> Int {
-        let pay: Int = switch g { case .crumbRain: score; case .echoLanterns: score * 5; case .rolyHill: score / 2; case .starFishing: score * 2 / 3; case .snackTower: score * 2 }
+        let pay: Int = switch g { case .crumbRain: score; case .echoLanterns: score * 5; case .rolyHill: score / 2; case .starFishing: score * 2 / 3; case .snackTower: score * 2; default: g.arcadePay(score) }
         s.coins += pay
         guard s.form != .egg, !s.dim else { return pay }
         s.joy = min(100, s.joy + 14); s.energy = max(0, s.energy - 5); s.food = max(0, s.food - 2)
@@ -461,6 +464,7 @@ enum PetEvent {
         if g == .rolyHill, score >= 60 { unlock("hill") }
         if g == .starFishing, score >= 40 { unlock("fish") }
         if g == .snackTower, score >= 15 { unlock("tower") }
+        arcadeDone(g, score: score)
         emit(.played); return pay
     }
 
