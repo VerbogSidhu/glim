@@ -34,7 +34,7 @@ import AppKit
         let speed = hypot(m.x - lastM.x, m.y - lastM.y) / max(dt, 0.01); defer { lastM = m }
         still = speed < 25 ? still + dt : 0; scrollSum = max(0, scrollSum - 300 * dt)
         runTreat(dt); runGift(dt, m)
-        guard d.able else { if game != nil { stop() }; hunt = 0; afk = false; return }
+        guard d.able else { if game != nil { stop() }; hunt = 0; if afk { afk = false; d.unwait() }; return } // or an hour's wait outlives his nap
         if d.held { if game == .hide, gPhase == 2 { found() } else if game != nil { stop() }; hunt = 0; fellOff = false; holding(dt, speed); return }
         windows(dt); jitter(m)
         if let g = game { gAge += dt; run(g, dt, m, speed); return }

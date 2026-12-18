@@ -4,7 +4,7 @@ import SwiftUI
 final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; override var canBecomeMain: Bool { true } }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
-    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false
+    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false, resting = false
     private let born = CACurrentMediaTime()
 
     private let updater = Updater()
@@ -31,12 +31,15 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     private func startFrames() {
         timer?.invalidate()
-        let t = Timer(timeInterval: 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
-        t.tolerance = 0.001; RunLoop.main.add(t, forMode: .common); timer = t
+        // 60 a second while there's something to see. With him off the desktop and the lantern shut, 4 is plenty.
+        let t = Timer(timeInterval: resting ? 0.25 : 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
+        t.tolerance = resting ? 0.05 : 0.003; RunLoop.main.add(t, forMode: .common); timer = t
     }
     private func frame() {
-        let now = CACurrentMediaTime(), dt = min(0.1, now - last); last = now
+        let now = CACurrentMediaTime(), dt = min(resting ? 0.3 : 0.1, now - last); last = now
         world.roomVisible = window.isVisible && window.occlusionState.contains(.visible)
+        let rest = !desk.showing && !world.roomVisible && world.game == nil && world.bubble == nil
+        if rest != resting { resting = rest; startFrames() }
         desk.update(dt)
         if DesktopPet.trace, ProcessInfo.processInfo.environment["GLIM_FAULT"] != nil, !faulted, now - born > 6 { faulted = true; print("FAULT"); fflush(stdout); NSException(name: .genericException, reason: "test", userInfo: nil).raise() }
         // Games get all 60 frames. The quiet room is fine on half.

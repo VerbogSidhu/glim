@@ -11,6 +11,8 @@ import AppKit
     var puff: (CGPoint) -> Void = { _ in }
     private let pet: Puppet, store: PetStore, thing = Sprite(), extra = Sprite(), big = Sprite(260)
     private var deck = HappeningDeck(), clock = 0.0, nextAt = 150.0, tested = false, st = Stage()
+    /// Asked for from the menu while he was busy (up a wall, say): starts once he's settled, if that's soon.
+    private var wanted: (Happening?, Double)?
     private(set) var now: Happening?
     private var age = 0.0, phase = 0, p = CGPoint.zero, v = CGVector.zero, from = 1.0, seed = 0.0, n = 0, spot = 0.0, beat = 0
     var on: Bool { now != nil }
@@ -20,6 +22,7 @@ import AppKit
     func tick(_ dt: Double, _ s: Stage) -> CGPoint? {
         clock += dt; st = s
         if DesktopPet.trace, !tested, clock > 4, let h = ProcessInfo.processInfo.environment["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
+        if let (h, by) = wanted, now == nil { if clock > by { wanted = nil } else if s.calm { wanted = nil; start(h) } }
         if now == nil, clock > nextAt {
             nextAt = clock + (s.energy == 2 ? .random(in: 50...120) : s.energy == 1 ? .random(in: 150...320) : .random(in: 200...480))
             if s.free, let h = deck.draw(at: clock, night: s.night, low: s.low) { begin(h) }
@@ -30,9 +33,11 @@ import AppKit
     }
     /// From the menu: this one now, or whatever the deck picks.
     func start(_ asked: Happening?) {
-        guard st.calm, st.frame != .zero else { return }
+        guard st.calm, st.frame != .zero else { stop(); wanted = (asked, clock + 6); return }
         stop()
-        if let h = asked { deck.record(h, at: clock); begin(h) } else if let h = deck.draw(at: clock, night: st.night, low: st.low) ?? deck.draw(at: clock + 86400 * 2, night: st.night, low: st.low) { begin(h) }
+        // With everything on cooldown, look two days ahead to find one, but note it as now, or it stays "used" for days.
+        if let h = asked { deck.record(h, at: clock); begin(h) } else if let h = deck.draw(at: clock, night: st.night, low: st.low) { begin(h) }
+        else if let h = deck.draw(at: clock + 86400 * 2, night: st.night, low: st.low) { deck.last[h] = clock; if h.kind == .rare { deck.rareAt = clock }; begin(h) }
     }
     func stop() { if now != nil { hold(0, nil) }; now = nil; thing.hide(); extra.hide(); big.hide() }
     /// Draws only while something's still happening, so nothing lingers after it ends.
