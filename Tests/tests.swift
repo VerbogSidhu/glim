@@ -101,6 +101,18 @@ import Foundation
   ok(LastFM.milestone(from: 1990, to: 2004) == 2000 && LastFM.milestone(from: 2004, to: 2900) == nil && LastFM.milestone(from: 9_990, to: 10_010) == 10_000 && LastFM.milestone(from: 10_500, to: 11_200) == nil && LastFM.milestone(from: 0, to: 5000) == nil, "scrobble milestones")
   ok(LastFM.songURL(name: "Song A", artist: "Band/X")?.absoluteString == "https://www.last.fm/music/Band%2FX/_/Song+A", "links a song on Last.fm")
 
+  // random happenings
+  var deck = HappeningDeck(); var seen: [Happening] = []
+  for i in 0..<400 { if let h = deck.draw(at: Double(i) * 300, night: i % 2 == 0) { seen.append(h) } }
+  ok(Set(seen).count > 18, "the deck gets round most happenings (\(Set(seen).count) of \(Happening.allCases.count))")
+  ok(!zip(seen, seen.dropFirst()).contains { $0 == $1 }, "never the same one twice in a row")
+  let gaps = Happening.allCases.compactMap { h -> Bool? in let at = seen.indices.filter { seen[$0] == h }.map { Double($0) * 300 }; return at.count > 1 ? zip(at, at.dropFirst()).allSatisfy { $1 - $0 >= h.cooldown * 60 } : nil }
+  ok(!gaps.isEmpty && !gaps.contains(false), "waits out each cooldown")
+  ok(seen.filter { $0.kind == .rare }.count < seen.filter { $0.kind == .antic }.count / 2, "rare things stay rare")
+  var deck2 = HappeningDeck(); deck2.record(.whale, at: 0); ok(deck2.odds(.whale, at: 600, night: true) == 0 && deck2.odds(.firefly, at: 600, night: false) == 0 && deck2.odds(.kitty, at: 600, night: false, low: false) == 0 && deck2.odds(.stare, at: 600, night: false) > 0, "cooldowns, night-only and floor-only")
+  ok(deck2.odds(.golden, at: 4 * 3600, night: false) > deck2.odds(.golden, at: 600, night: false), "the longer without something rare, the likelier")
+  for k in Happening.allCases { _ = k.title }; ok(HappenArt.whale(1, left: true).w == 130 && HappenArt.kitty(1, pose: 2, left: false).w == 40, "happening pictures draw")
+
   // the world outside: weather, seasons, holidays, the moon
   let wj = #"{"current":{"temperature_2m":-2.4,"weather_code":73,"is_day":0,"wind_speed_10m":40.1}}"#
   let wx = Weatherman.parse(Data(wj.utf8)); ok(wx?.sky == .snow && wx?.temp == -2.4 && wx?.day == false && wx!.cold && wx!.windy && !wx!.wet, "reads Open-Meteo's weather")
