@@ -66,7 +66,7 @@ struct DeviceView: View {
     private var nameTag: some View {
         HStack(spacing: 0) {
             PixelText(store.s.name, Ink.dark); Spacer(minLength: 6)
-            PixelText(store.away ? "Exploring" : store.mood.tag(egg: store.s.form == .egg), !store.away && [.sick, .dim, .hungry, .grubby].contains(store.mood) && store.s.form != .egg ? Ink.red : Ink.soft)
+            PixelText(store.away ? "Exploring" : store.tagLine, !store.away && [.sick, .dim, .hungry, .grubby].contains(store.mood) && store.s.form != .egg ? Ink.red : Ink.soft)
         }.padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity).background(Paper())
     }
 
