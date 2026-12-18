@@ -155,6 +155,7 @@ struct DeviceView: View {
         }
     }
     private func snapshot() {
+        store.snap(.you)
         let c = PixelCanvas(SceneArt.w, SceneArt.h); world.drawRoom(c)
         guard let img = c.upscaled(8).image() else { return }
         let p = NSSavePanel(); p.allowedContentTypes = [.png]; p.nameFieldStringValue = "\(store.s.name).png"

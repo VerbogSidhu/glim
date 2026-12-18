@@ -33,6 +33,11 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
   fairy lights, a disco ball and a record player that liven up when music's on, a fish called Fish, a box he will absolutely sit
   in, and a few things that only go on sale once he's seen what they're based on. Poke them in his room and he shows them off :3
+- **Takes photos**: whenever something worth remembering happens (a whale in the sky, a kitty who boops him, a friend at the
+  door, growing up, a new hat, his birthday, 100 days together) he snaps a little polaroid of it and writes on it in his own
+  words. They live in the **Photos** page of his book, with a film-camera date in the corner and, now and then, his paw in
+  the shot. Star your favourites to keep them for good, and **Save PNG** prints one (or all of them) to your Mac with his
+  note underneath. The camera on the lantern adds yours to the album too :3
 - **Has moods and a personality that grows**: he gets bouncy, cuddly, cheeky, dreamy, smug, curious, pouty or grumpy for a while,
   and his traits drift with how you raise him (lots of pats and he gets cuddlier, lots of music and he gets musical). He notices
   how you treat him, when you're usually around, your favourite songs and the first one you ever played him. Leave him hungry and
@@ -101,7 +106,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,LastFM,Outside,Version,Personality,Happenings,Collection,Photos,Babble}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,photo_tests}.swift -o build/tests
 ./build/tests
 ```
 
