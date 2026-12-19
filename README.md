@@ -32,6 +32,13 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   Twosday, Programmers' Day and dates where the month and day match; songs on repeat, very long or very short songs, and
   titles that suit the moment (a moon song at night, a rain song while it rains, anything about cats). He counts days in a
   row and head pats too, and once in a blue moon sees a comet, a double rainbow, a lost balloon, a flying rubber duck or a glitch.
+- **Notices the little things about how you use your Mac**: Calculator, Chess, Photo Booth, Disk Utility and the other apps
+  nobody opens; hopping between apps until he's dizzy; two hours in one window; caps lock left on; a very long scroll; fifteen
+  minutes of solid typing, typing at 3 AM or still at it on a Friday evening; working right through lunch; a lot of copy and paste;
+  a drive plugged in (by name), a second screen, the internet dropping out, the disk filling up, Low Power Mode, the clocks
+  changing and a Mac that hasn't restarted in weeks. He counts how often, so the third Calculator of the day gets a different
+  line from the first. Only counts and times are kept, never what you type, copy or scroll. **Notice Little Things** in his
+  menu turns it off.
 - **Talks, in his own little voice**: every line comes out as made-up mews worked out from the words, so the same line always
   sounds the same. Questions go up, "..." trails off, SHOUTING is louder, and a :3 ends in a happy mew~. mrrp, nya, hehe and zzz,
   and *purrs* or *sniff sniff*, are the real sound. Sparks squeak, big Glims are lower, and grumpy, sleepy or bouncy all show.
@@ -127,7 +134,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen,Quirks}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests,quirk_rules_tests}.swift -o build/tests
 ./build/tests
 ```
 
