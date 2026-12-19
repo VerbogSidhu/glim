@@ -19,12 +19,8 @@ import AudioToolbox
     var source = Source(rawValue: UserDefaults.standard.string(forKey: "musicSource") ?? "") ?? .auto { didSet { UserDefaults.standard.set(source.rawValue, forKey: "musicSource"); if source == .music, from == .cider { stopped(.cider) }; if source == .cider, from == .music { stopped(.music) } } }
     /// Whether Cider wants an app token (or a different one) before it'll talk.
     private(set) var ciderLocked = false, ciderSeen = false
-    /// What Last.fm says about this song and about you, once it's answered. See LastFM.swift.
-    private(set) var facts: LastFM.Song?, profile: LastFM.Profile?
-    /// Goes up by one each time you pass a big round number of scrobbles, with the number.
-    private(set) var milestone: (Int, Int) = (0, 0)
-    /// A genre to go on: the app's own, else Last.fm's top tag.
-    var genre: String { song.map { $0.genre.isEmpty ? facts?.tags.first ?? "" : $0.genre } ?? "" }
+    /// A genre to go on, from the app that's playing.
+    var genre: String { song?.genre ?? "" }
     let beats = BeatTracker()
     /// Seconds since the last song change or play.
     private(set) var since = 0.0
@@ -41,10 +37,10 @@ import AudioToolbox
     var on = UserDefaults.standard.object(forKey: "danceToMusic") as? Bool ?? true { didSet { UserDefaults.standard.set(on, forKey: "danceToMusic"); refresh() } }
     /// Looks up words to sing along to.
     var sings = UserDefaults.standard.object(forKey: "singAlong") as? Bool ?? true { didSet { UserDefaults.standard.set(sings, forKey: "singAlong"); if sings { lookUp() } } }
-    private let tap = AppTap(), live = !DesktopPet.trace // test runs never ask Cider or Last.fm anything
+    private let tap = AppTap(), live = !DesktopPet.trace // test runs never ask Cider anything
     private static let scripts = DispatchQueue(label: "glim.music.scripts")
     private(set) var fake: Double?
-    private var fakeDrop = false, asked: Song?, askedFacts: Song?, polling = false, pollIn = 0.0, profileIn = 3.0, tapTried = -99.0
+    private var fakeDrop = false, asked: Song?, polling = false, pollIn = 0.0, tapTried = -99.0
 
     init() {
         if DesktopPet.trace { // test runs never touch the real Music app, its sound, or the internet
@@ -91,7 +87,7 @@ import AudioToolbox
         var fresh = false
         if let s, s != song {
             if let old = song { previous = (old, position ?? since) }
-            changes += 1; song = s; lyrics = nil; instrumental = false; facts = nil; fresh = true
+            changes += 1; song = s; lyrics = nil; instrumental = false; fresh = true
             position = now ? 0 : nil // a new song announced as it starts
         }
         // Cider tells us exactly where it is every time. Music only sometimes.
@@ -129,7 +125,6 @@ import AudioToolbox
     /// Play, pause, skip and love, in whichever app is playing. Music needs a one-time Automation permission for this.
     func control(_ c: Control) {
         let p = playing || source == .auto ? from : source == .cider ? .cider : .music
-        if c == .love, facts != nil { facts!.loved = true }
         if p == .cider {
             let cmd: Cider.Command = switch c { case .playPause: .playpause; case .next: .next; case .previous: .previous; case .love: .love; case .library: .library }
             Task { [weak self] in if await Cider.send(cmd) { self?.pollIn = 0.2 } }
@@ -154,39 +149,11 @@ import AudioToolbox
             self.lyrics = found?.lines ?? []; self.instrumental = found?.instrumental ?? false
         }
     }
-    /// Asks Last.fm about this song once it's been on a few seconds, so skipping through doesn't send a flurry.
-    private func lookUpFacts() {
-        guard live, lastfmOn, playing, since > 4, let s = song, s != askedFacts, !s.artist.isEmpty else { return }
-        askedFacts = s
-        Task { [weak self] in
-            let f = await LastFM.song(name: s.name, artist: s.artist)
-            guard let self, self.song == s else { return }
-            self.facts = f
-        }
-    }
-    /// Last.fm, on or off. On by default when there's a username to go on.
-    var lastfmOn: Bool { get { UserDefaults.standard.object(forKey: "lastfmOn") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "lastfmOn"); if newValue { askedFacts = nil; profileIn = 0 } else { facts = nil; profile = nil } } }
-    /// Your Last.fm numbers, refreshed every ten minutes or so. Notices round-number scrobble counts as they pass.
-    private func lookUpProfile(_ dt: Double) {
-        guard live, lastfmOn, !LastFM.username.isEmpty else { return }
-        profileIn -= dt; guard profileIn <= 0 else { return }
-        profileIn = 600
-        Task { [weak self] in
-            guard let p = await LastFM.profile(), let self else { return }
-            let seen = UserDefaults.standard.integer(forKey: "lastfmSeen")
-            if let m = LastFM.milestone(from: seen, to: p.scrobbles) { self.milestone = (self.milestone.0 + 1, m) }
-            UserDefaults.standard.set(p.scrobbles, forKey: "lastfmSeen")
-            self.profile = p
-        }
-    }
-    /// Forget what Last.fm said, after the username changes.
-    func lastfmChanged() { facts = nil; askedFacts = nil; profile = nil; profileIn = 0; UserDefaults.standard.removeObject(forKey: "lastfmSeen") }
     /// Call every frame: passes on whatever was heard since last time.
     func update(_ dt: Double) {
         since += dt
-        poll(dt); lookUpProfile(dt)
+        poll(dt)
         guard on, playing else { return }
-        lookUpFacts()
         if position != nil { position! += dt }
         if let bpm = fake { // made-up music for test runs, in step with the clock
             let target = Int(since * BeatTracker.rate)
