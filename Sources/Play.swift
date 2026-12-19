@@ -5,8 +5,8 @@ import AppKit
 /// Only where the pointer is and what it does to him is used. Nothing is clicked, typed or read.
 @MainActor final class Play: NSObject {
     enum Game: String, CaseIterable {
-        case laser, hide, sneak, stare, treat
-        var title: String { switch self { case .laser: "Laser pointer"; case .hide: "Hide and seek"; case .sneak: "Sneak up on me"; case .stare: "Staring contest"; case .treat: "Toss a treat" } }
+        case fetch, laser, hide, sneak, stare, treat
+        var title: String { switch self { case .fetch: "Fetch"; case .laser: "Laser pointer"; case .hide: "Hide and seek"; case .sneak: "Sneak up on me"; case .stare: "Staring contest"; case .treat: "Toss a treat" } }
     }
     enum Gift: CaseIterable { case leaf, pebble, flower, bug, button, drawing }
     private unowned let d: DesktopPet
@@ -19,6 +19,7 @@ import AppKit
     private var idleIn = 0.0, afk = false, lastLedge: CGRect?, quake = 0.0, quakeAt = -99.0, fellOff = false
     private let giftSprite = Sprite(), treatSprite = Sprite()
     private var gift: Gift?, giftPos = CGPoint.zero, giftAge = 0.0, petsSeen = -1, nextGift = 900.0
+    private var brought = 0, caught = false
     private var treat: CGPoint?, treatVY = 0.0, treatDown = false, treatAge = 0.0, treats: [Double] = []
     init(_ d: DesktopPet) { self.d = d }
     private var now: Double { d.now }
@@ -206,6 +207,7 @@ import AppKit
         if g == .treat { toss(); return }
         game = g; gAge = 0; gPhase = 0; gNext = 0; gGrace = 0
         switch g {
+        case .fetch: gN = d.ball.throwsSeen; brought = 0; d.bringBall(); say(["Fetch! Throw it! Throw it throw it throw it :3", "BALL! Throw the ball and I'll bring it back!", "Ready! Throw it as far as you like :3"])
         case .laser: hunt = 1; huntAge = 0; huntN = 0; say(["Wiggle your pointer on the floor! Where's the dot?!", "Laser pointer! I'm SO ready."])
         case .hide: d.wait(60); say(["Hide and seek! Count to ten. No peeking!", "Close your eyes! I'm hiding! :3"])
         case .sneak: gN = 3; gLooking = false; gNext = 2.5; say(["I'm not looking... :3", "Bet you can't sneak up on me. Touch me with your pointer!"])
@@ -216,10 +218,51 @@ import AppKit
     func stop() {
         guard game != nil || hunt > 0 else { return }
         if game == .hide { p.smallLeft = 0; d.hidden = false }
+        if game == .fetch { d.ballAway() }
         game = nil; hunt = 0; p.face = nil; p.faceLeft = 0; d.unwait()
+    }
+    /// Everything of his put away, for when he leaves the desktop or naps. A present waits in his pocket for next time.
+    func tidy() { stop(); treat = nil; treatSprite.hide(); if gift != nil { gift = nil; giftSprite.hide(); petsSeen = max(0, petsSeen - 12); nextGift = min(nextGift, now + 60) } }
+
+    /// You throw the ball, he runs after it and brings it back to your pointer. `gPhase`: 0 waits, 1 runs after it, 2 brings it.
+    private func fetch(_ dt: Double, _ m: CGPoint) {
+        let b = d.ball, me = d.spot, gap = b.pos.x - me.x
+        guard b.out else { if gAge > 0.5 { stop(); say(["Ball's away. Good game :3", "Aww. Again later? :3"]) }; return }
+        d.wait(0.5); gNext += dt
+        func go(_ n: Int) { if DesktopPet.trace { print("FETCH \(n)") }; gPhase = n; gNext = 0 }
+        if b.inHand { // wound up, watching your hand
+            gPhase = 0; gNext = 0; guard d.onFloor else { return }
+            p.walking = false; p.flip = m.x < me.x; p.squash += sin(now * 34) * 0.02; face(.wide, .grin); return
+        }
+        if b.throwsSeen != gN { gN = b.throwsSeen; go(1); if roll(0.35) { say(["ON IT!", "Mine mine mine!", "I'll get it! :3", "Wheee!"]) } }
+        if gPhase == 2 { b.carried = CGPoint(x: me.x + (p.flip ? -1 : 1) * 20 * p.size, y: me.y + p.tall * DesktopPet.scale * p.size * 0.34 + p.lift * DesktopPet.scale) }
+        guard d.onFloor else { return }
+        switch gPhase {
+        case 1:
+            let up = b.pos.y - me.y
+            if abs(gap) < 30, up < 74, up > -20 {
+                caught = abs(b.vel.dy) > 120; b.carried = b.pos; go(2); p.walking = false; p.hop(caught ? 90 : 40); Sound.shared.play(.boop)
+                if caught { p.burst(.spark, 6); say(["Caught it! In the AIR! :3", "Did you SEE that?!"]) }
+            } else if gNext > 15 { go(0); say(["I can't reach it! Help? :3", "It's too far up. Bring it down? :3"]) }
+            else if abs(gap) > 12 { _ = d.walk(to: b.pos.x, 300, dt) } else { p.walking = false } // right underneath, waiting for it to come down
+        case 2:
+            face(.happy, .grin)
+            if abs(m.x - me.x) < 44 || gNext > 12 || d.walk(to: clampX(m.x + (me.x < m.x ? -36 : 36)), 180, dt) {
+                let k: Double = m.x < me.x ? -1 : 1
+                brought += 1; b.drop(CGVector(dx: k * 70, dy: 170)); go(0); p.walking = false; p.flip = k < 0; p.hop(60); Sound.shared.play(.chirp)
+                let s = d.store; s.s.joy = min(100, s.s.joy + 1); s.bumpedBall()
+                if brought % 4 == 0 { p.burst(.heart, 4, y: -30) }
+                if brought == 1 || roll(0.45) { say(["Here! Again! :3", "Ball delivered :3", "*drops it at your pointer* Again?", "I brought it back! It's a bit soggy.", "Fetched! Who's good? Me. I'm good :3"]) }
+            }
+        default:
+            p.walking = false; p.flip = gap < 0
+            if DesktopPet.trace, gNext > 2 { b.pitch(CGVector(dx: Bool.random() ? 700 : -700, dy: 700)) }
+            if gNext > 45 { let n = brought; stop(); say(n > 0 ? ["\(n) fetch\(n == 1 ? "" : "es")! Good arm :3", "Phew. Best game. Nap soon :3"] : ["No throw? Okay. Later :3"]) }
+        }
     }
     private func run(_ g: Game, _ dt: Double, _ m: CGPoint, _ speed: Double) {
         switch g {
+        case .fetch: fetch(dt, m)
         case .laser:
             if hunt == 0 { if gAge < 25 { hunt = 1; huntAge = 0 } else { stop(); say(["I'll get it next time >:3", "Best game. 10 out of 10."]); return } }
             stalk(dt, m, game: true)

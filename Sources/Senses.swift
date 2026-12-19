@@ -12,8 +12,10 @@ enum Senses {
         }
         return nil
     }
+    /// Test runs pretend someone's there, or at night he'd doze off before the test was done.
+    private static let test = ProcessInfo.processInfo.environment["GLIM_TRACE"] != nil
     static var idleSeconds: Double {
-        [CGEventType.mouseMoved, .keyDown, .leftMouseDown, .scrollWheel].map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
+        test ? 0 : [CGEventType.mouseMoved, .keyDown, .leftMouseDown, .scrollWheel].map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
     }
     private static var last: (Double, Double)?
     static func cpuLoad() -> Double? {

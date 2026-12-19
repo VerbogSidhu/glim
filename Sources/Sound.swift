@@ -8,6 +8,8 @@ import CoreMediaIO
     enum Cue: Hashable { case click, chirp, eat, coin, hurt, jump, wash, sleep, wake, evolve, gift, done, boing, tap, knock, tick, boom, thud, squelch, eek, crack, pop, cluck, funk, parp(Int), tone(Int), purr, mrrp, boop, nya, snore }
     static let shared = Sound()
     var enabled = true
+    /// Not a peep while he naps through something full screen.
+    var napping = false
     private var cache: [Cue: Data] = [:], sung: [String: Data] = [:], lastKey = ""
     private let speaker = Speaker()
     private(set) var lastAt = -99.0
@@ -17,7 +19,7 @@ import CoreMediaIO
     static var voiceOn: Bool { get { UserDefaults.standard.object(forKey: "soundVoice") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "soundVoice") } }
     static var volume: Float { Float(0.5 * level) }
     /// Nobody is listening while the screen is off, and nobody wants a mrrp in the middle of a call.
-    var ready: Bool { enabled && Self.level > 0 && CGDisplayIsAsleep(CGMainDisplayID()) == 0 && Hush.shared.calm }
+    var ready: Bool { enabled && !napping && Self.level > 0 && CGDisplayIsAsleep(CGMainDisplayID()) == 0 && Hush.shared.calm }
 
     func play(_ cue: Cue) {
         guard ready else { return }
