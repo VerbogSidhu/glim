@@ -24,6 +24,7 @@ import SwiftUI
     var onOpen: () -> Void = {}
     lazy var around = Surroundings(self)
     lazy var dreams = Dreamer(self)
+    lazy var noticer = Noticer(self)
 
     private var lastForm: Form, bubbleLeft = 0.0, second = 0.0, saveIn = 10.0, senseIn = 5.0, chatterIn = 40.0, hot = 0
     private var quiet: [String: Date] = [:], autoSlept = false
@@ -98,9 +99,9 @@ import SwiftUI
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
         if chatterIn <= 0 {
             chatterIn = .random(in: 100...260)
-            if store.s.chatter, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
+            if store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
         }
-        roomPet.update(dt, mood: store.mood); dreams.update(dt)
+        roomPet.update(dt, mood: store.mood); dreams.update(dt); noticer.update(dt)
         if MusicBox.shared.playing != nil, !store.away, store.s.form != .egg, !store.s.dim, Double.random(in: 0...1) < dt * 0.6 { let col: RGB = [0xFFE27A, 0x7FE0CF, 0xFF8FB0].randomElement()!; roomPet.burst(.note, 1, color: col, y: -34); deskPet.burst(.note, 1, color: col, y: -34) }
         if roomVisible {
             if let game { runGame(game, dt) } else { wander(dt) }

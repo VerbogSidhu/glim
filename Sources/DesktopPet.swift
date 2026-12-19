@@ -32,7 +32,7 @@ import SwiftUI
     static let twisty = trace && ProcessInfo.processInfo.environment["GLIM_TWIST"] != nil
     let music = MusicListener()
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
-    private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, toldTempo = false, headbang = 0
+    private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
@@ -140,7 +140,7 @@ import SwiftUI
         gaze = nil; runVisit(dt); runCues(); groove(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
-        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
+        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, Feature.visitors.on, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
         if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
         if Self.trace, !testAsked, clock > 3, let g = ProcessInfo.processInfo.environment["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
@@ -470,14 +470,14 @@ import SwiftUI
         // A beat is wherever the phase wraps round. Counting them ourselves keeps the count steady when the guess is nudged.
         if phase < lastPhase - 0.5, clock - lastBeatAt > 0.25 { beatNo += 1; lastBeatAt = clock; onBeat(beatNo) }
         lastPhase = phase; pet.groove = phase; pet.grooveCount = beatNo
-        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; announce(s) }
+        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) } }
         if !toldTempo, music.hearsBeat, music.since > 14, let b = music.beats.bpm {
             toldTempo = true
             if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true) }
         }
         sing()
         // Loud again after a quiet stretch.
-        if music.drops != dropsSeen { dropsSeen = music.drops; if Self.trace { print("DROP") }; pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if Self.twisty || Double.random(in: 0...1) < 0.7 { talk(["THE DROP!", "HERE IT COMES!", "WOOOO!", "Oh it DROPPED.", "My whole body just went BOOM."], always: true) } }
+        if music.drops != dropsSeen { dropsSeen = music.drops; if Self.trace { print("DROP") }; pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if dropSaidFor != music.song, world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.7, let l = SongTalk.pick(SongTalk.drops) { dropSaidFor = music.song; talk([l], always: true) } }
         if music.quietFor > 3, !saidQuiet { saidQuiet = true; if Double.random(in: 0...1) < 0.4 { talk(["Shh. Quiet bit.", "Ooh, the calm part.", "Waiting for it to come back...", "*sways gently*"]) }; if pet.held == nil, Double.random(in: 0...1) < 0.5 { pet.held = .lighter; heldLeft = 10 } } else if music.quietFor == 0 { saidQuiet = false }
         // Long listening sessions.
         for (mins, line) in [(30.0, "We've been jamming for half an hour!"), (60, "A whole hour of music! My feet hurt. Worth it."), (120, "Two hours! We're basically a band now.")] where listened >= mins * 60 && listened - dt < mins * 60 { talk([line], always: true) }
@@ -493,8 +493,8 @@ import SwiftUI
         }
         if let s = music.song, let l = world.store.heard(s.name, s.artist) { cue(4) { [self] in talk([l], always: true) } }
         guard vibing, let (old, played) = music.previous else { return }
-        if played > 1, played < 25 { talk(["Skip! Yeah, not feeling that one either.", "Next! Picky. I respect it.", "That one got the boot.", "Gone already? It barely said hi."], always: Self.twisty || Double.random(in: 0...1) < 0.4) }
-        else if old.length > 0, played > old.length * 0.85, Double.random(in: 0...1) < 0.25 { talk(["That was a good one.", "Banger. Certified.", "Again! Again! ...No? Okay.", "10 out of 10. Would bop again."], always: true) }
+        if played > 1, played < 25 { if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.4, let l = SongTalk.pick(SongTalk.skipped) { talk([l], always: true) } }
+        else if old.length > 0, played > old.length * 0.85, Double.random(in: 0...1) < 0.25, world.store.s.chatter, let l = SongTalk.pick(SongTalk.finished) { talk([l], always: true) }
     }
     private func announce(_ s: MusicListener.Song) {
         let past = world.store.s.life.memories["song"]?.note, same = past == s.name
@@ -519,19 +519,18 @@ import SwiftUI
             let top = world.store.s.life.memories.filter { $0.key.hasPrefix("artist:") }.max { $0.value.count < $1.value.count }
             if m.count >= 10, top?.key == "artist:" + artist { lines.append("You REALLY like \(s.artist), huh? Me too, now.") }
         }
-        var always = Self.twisty || Double.random(in: 0...1) < 0.5
-        if artist.contains("jane remover") || artist.contains("dltzk") {
-            lines = ["Jane Remover! Volume UP.", "Oh, it's a Jane Remover moment.", "Wall of sound time. Hold on to something.", "This goes SO hard.", "My ears are melting. Good melting."]; always = true
-            if album.contains("revengeseekerz") {
-                lines.append("Revengeseekerz! I'm feeling... fiery.")
-                if Self.twisty || Double.random(in: 0...1) < 0.2 { cue(7) { [self] in if vibing, poseLeft <= 0 { strikePose() } } }
-            }
-        } else if artist.contains("brakence") {
-            lines = ["brakence! In my feelings now.", "Oh no. Emotions. With drums.", "Sad, but make it bounce.", "brakence weather incoming."]; always = true
-            if Self.twisty || Double.random(in: 0...1) < 0.4 { rainy = true; cue(5) { [self] in if vibing { pet.rain = 22; talk(["It's raining. Just on me. Fitting.", "Personal rain cloud. Very on theme."], always: true) } } }
+        var always = Self.twisty || Double.random(in: 0...1) < 0.5, special: [String] = []
+        if let fan = SongTalk.fan(s.artist) {
+            // His favourite artists get big pools of their own, and he comments less often the more of theirs you've had today.
+            let m = world.store.s.life.memories["artist:" + artist], n = m?.day == PetStore.stamp(Date()) ? m?.today ?? 1 : 1
+            (lines, special) = SongTalk.announce(fan, song: s.name, album: s.album, today: n, ever: m?.count ?? 0, hour: h)
+            always = Self.twisty || Double.random(in: 0...1) < SongTalk.chance(today: n)
+            if fan == .jane, album.contains("revengeseekerz"), Self.twisty || Double.random(in: 0...1) < 0.2 { cue(7) { [self] in if vibing, poseLeft <= 0 { strikePose() } } }
+            if fan == .brakence, Self.twisty || Double.random(in: 0...1) < SongTalk.rainChance(today: n) { rainy = true; cue(5) { [self] in if vibing { pet.rain = 22; if let l = SongTalk.pick(SongTalk.rain) { talk([l], always: true) } } } }
         }
-        if same { lines = ["This one AGAIN? ...I love it.", "On repeat! Respect."] }
-        talk(lines, always: always)
+        if same { lines = SongTalk.again; special = [] }
+        guard always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4, world.store.s.chatter, let l = SongTalk.pick(lines, first: special) else { return }
+        talk([l], always: true)
     }
     /// Play, pause, skip and love from his menu, with a bit of a reaction.
     func musicControl(_ c: MusicListener.Control) {

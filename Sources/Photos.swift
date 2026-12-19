@@ -164,7 +164,7 @@ extension PetStore {
     /// Takes a photo if this one's worth it: big things always, everything else the first time and now and then after.
     @discardableResult func snap(_ shot: Shot, roll: Double = .random(in: 0..<1)) -> Snap? {
         if case .happening(let h) = shot, !Shot.worthIt(h) { return nil }
-        guard s.form != .egg, !s.dim, !away else { return nil }
+        guard s.form != .egg, !s.dim, !away, Feature.photos.on || shot == .you else { return nil } // a photo you take yourself always comes out
         let t = now(), first = !s.photos.taken.contains(shot.key), rested = s.photos.lastAuto.map { t.timeIntervalSince($0) > 1800 } ?? true
         let recent = s.photos.snaps.contains { $0.key == shot.key && t.timeIntervalSince($0.date) < 86400 * 20 }
         switch shot {

@@ -114,7 +114,7 @@ import AppKit
         jit.removeAll { now - $0 > 1.6 }
     }
     private func pointer(_ dt: Double, _ m: CGPoint) {
-        guard d.unoccupied, !d.store.s.asleep else { return }
+        guard d.unoccupied, !d.store.s.asleep, Feature.pointerPlay.on else { jit = []; return }
         let me = d.spot, far = hypot(m.x - me.x, m.y - me.y - 45), over = d.touching(m)
         if jit.count >= 5, now - huntAt > 15 { jit = []; hunt = 1; huntAge = 0; huntN = 0; return }
         // Resting the pointer on his head: he pushes up into it.
@@ -149,8 +149,8 @@ import AppKit
         idleIn -= dt
         if idleIn <= 0 {
             idleIn = 1; let idle = Senses.idleSeconds
-            if !afk, idle > 300, d.unoccupied { afk = true; d.wait(3600, to: clampX(m.x)) }
-            else if afk, idle < 2 || !d.waiting { afk = false; d.unwait(); guard idle < 2 else { return }; p.start(.happy, 1.6); p.hop(80); p.burst(.heart, 5, y: -30); Sound.shared.play(.chirp); say(["You're back!! :3", "I waited SO long. (I napped.)", "Welcome back! I guarded your pointer.", "There you are! :3"]) }
+            if !afk, idle > 300, d.unoccupied, Feature.afkWait.on { afk = true; d.wait(3600, to: clampX(m.x)) }
+            else if afk, idle < 2 || !d.waiting || !Feature.afkWait.on { afk = false; d.unwait(); guard idle < 2 else { return }; p.start(.happy, 1.6); p.hop(80); p.burst(.heart, 5, y: -30); Sound.shared.play(.chirp); say(["You're back!! :3", "I waited SO long. (I napped.)", "Welcome back! I guarded your pointer.", "There you are! :3"]) }
         }
         if afk, d.arrived { face(.closed, .smile, 0.3); p.look = (0, -1); if Double.random(in: 0...1) < dt * 0.7 { p.particles.append(Particle(kind: .zed, x: 10, y: -32, vx: 5, vy: -9, life: 2, color: 0xC9D6FF)) } }
     }
@@ -171,7 +171,7 @@ import AppKit
     /// After lots of love he brings you something. Point at it to take it.
     private func presents(_ dt: Double) {
         let pets = d.store.s.pets; if petsSeen < 0 { petsSeen = pets }
-        guard gift == nil, now > nextGift, pets - petsSeen >= 12, d.unoccupied, d.onFloor, roll(dt * 0.2) else { return }
+        guard gift == nil, Feature.presents.on, now > nextGift, pets - petsSeen >= 12, d.unoccupied, d.onFloor, roll(dt * 0.2) else { return }
         petsSeen = pets; nextGift = now + .random(in: 900...1800)
         let k = Gift.allCases.randomElement()!, x = clampX(d.spot.x + (p.flip ? -34 : 34))
         d.wait(3); p.start(.sniff, 1.2); say(["I got you something!", "Wait there. I have a present.", "Close your eyes! ...okay, open."])

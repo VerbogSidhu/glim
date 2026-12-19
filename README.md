@@ -32,6 +32,13 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   Twosday, Programmers' Day and dates where the month and day match; songs on repeat, very long or very short songs, and
   titles that suit the moment (a moon song at night, a rain song while it rains, anything about cats). He counts days in a
   row and head pats too, and once in a blue moon sees a comet, a double rainbow, a lost balloon, a flying rubber duck or a glitch.
+- **Notices the little things about how you use your Mac**: Calculator, Chess, Photo Booth, Disk Utility and the other apps
+  nobody opens; hopping between apps until he's dizzy; two hours in one window; caps lock left on; a very long scroll; fifteen
+  minutes of solid typing, typing at 3 AM or still at it on a Friday evening; working right through lunch; a lot of copy and paste;
+  a drive plugged in (by name), a second screen, the internet dropping out, the disk filling up, Low Power Mode, the clocks
+  changing and a Mac that hasn't restarted in weeks. He counts how often, so the third Calculator of the day gets a different
+  line from the first. Only counts and times are kept, never what you type, copy or scroll. **Noticing Little Things** under
+  **Things Glim Does** in his menu turns it off.
 - **Talks, in his own little voice**: every line comes out as made-up mews worked out from the words, so the same line always
   sounds the same. Questions go up, "..." trails off, SHOUTING is louder, and a :3 ends in a happy mew~. mrrp, nya, hehe and zzz,
   and *purrs* or *sniff sniff*, are the real sound. Sparks squeak, big Glims are lower, and grumpy, sleepy or bouncy all show.
@@ -44,7 +51,12 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Dreams** when he's asleep, in a little thought cloud over his head (on the desktop and in his room): a snack storm of his
   favourite food, the song you were playing (or the one that's on right now), the kitty he met today, a trip he went on, flying,
   sitting on the moon, counting sheep, being enormous. Now and then after a rough day he has a wobbly one; a pat soothes it into
-  a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu.
+  a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu. Switch them off there
+  with **Dream While He Sleeps** if they get to be a bit much.
+- **Switches for everything he does by himself**: **Things Glim Does** in his menu has an on/off switch for dreams, random
+  happenings, visitors, presents, auto photos, thinking out loud, song and app comments, noticing holidays and your Mac, pointer
+  play, waiting while you're away, playing with toys, sitting on your window, dancing, singing along, the weather and full-screen
+  naps. All on to start. Off only stops him doing it unprompted: picking something from his menu still works.
 - **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
   his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
   fairy lights, a disco ball and a record player that liven up when music's on, a fish called Fish, a box he will absolutely sit
@@ -64,7 +76,9 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   stirs and hums, and is very proud of whatever comes out (except Mystery mush).
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
-  picks the app; Automatic follows whichever one is playing.
+  picks the app; Automatic follows whichever one is playing. He remembers what he's said about songs and reaches for something
+  new each time, with dozens of lines (and some for particular albums and songs) for Jane Remover and brakence, and he comments
+  less often the more of one artist you've had today, so a whole evening of them doesn't get the same line twice.
 - **Notices his world**: the real weather where you live (rain on his window, shivers when it's cold, snow when it snows),
   seasons, holidays, full moons, his own birthday, and your Mac waking up, unlocking, going dark or plugging in.
 - **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
@@ -127,7 +141,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests}.swift -o build/tests
 ./build/tests
 ```
 
