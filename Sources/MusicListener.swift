@@ -87,7 +87,7 @@ import AudioToolbox
         var fresh = false
         if let s, s != song {
             if let old = song { previous = (old, position ?? since) }
-            changes += 1; song = s; lyrics = nil; instrumental = false; facts = nil; fresh = true
+            changes += 1; song = s; lyrics = nil; instrumental = false; fresh = true
             position = now ? 0 : nil // a new song announced as it starts
         }
         // Cider tells us exactly where it is every time. Music only sometimes.
@@ -125,7 +125,6 @@ import AudioToolbox
     /// Play, pause, skip and love, in whichever app is playing. Music needs a one-time Automation permission for this.
     func control(_ c: Control) {
         let p = playing || source == .auto ? from : source == .cider ? .cider : .music
-        if c == .love, facts != nil { facts!.loved = true }
         if p == .cider {
             let cmd: Cider.Command = switch c { case .playPause: .playpause; case .next: .next; case .previous: .previous; case .love: .love; case .library: .library }
             Task { [weak self] in if await Cider.send(cmd) { self?.pollIn = 0.2 } }
