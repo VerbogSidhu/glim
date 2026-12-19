@@ -76,7 +76,9 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   stirs and hums, and is very proud of whatever comes out (except Mystery mush).
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
-  picks the app; Automatic follows whichever one is playing.
+  picks the app; Automatic follows whichever one is playing. He remembers what he's said about songs and reaches for something
+  new each time, with dozens of lines (and some for particular albums and songs) for Jane Remover and brakence, and he comments
+  less often the more of one artist you've had today, so a whole evening of them doesn't get the same line twice.
 - **Notices his world**: the real weather where you live (rain on his window, shivers when it's cold, snow when it snows),
   seasons, holidays, full moons, his own birthday, and your Mac waking up, unlocking, going dark or plugging in.
 - **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
@@ -139,7 +141,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen,Switches,Quirks}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests}.swift -o build/tests
 ./build/tests
 ```
 
