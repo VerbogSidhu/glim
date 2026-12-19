@@ -6,7 +6,7 @@ import Network
 /// that keys were pressed or the page scrolled (never what), that the clipboard changed (never what's on it), drives coming
 /// and going, screens, the network being up or down, free disk space, Low Power Mode, the time zone and the battery.
 @MainActor final class Noticer: NSObject {
-    static var on: Bool { get { UserDefaults.standard.object(forKey: "quirksOn") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "quirksOn") } }
+    static var on: Bool { Feature.littleThings.on }
     private unowned let world: World
     private var book = QuirkBook.load()
     private let born = Date(), net = NWPathMonitor()
@@ -188,7 +188,4 @@ import Network
             if clock - gone > 10 { notice(.online) }
         }
     }
-
-    func item() -> NSMenuItem { let i = NSMenuItem(title: "Notice Little Things", action: #selector(flip), keyEquivalent: ""); i.target = self; i.state = Self.on ? .on : .off; return i }
-    @objc private func flip() { Self.on.toggle() }
 }

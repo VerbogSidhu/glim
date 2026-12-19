@@ -1,0 +1,48 @@
+import Foundation
+
+/// On/off switches for the things Glim gets up to by himself. Everything starts on, so nothing changes until you
+/// flip one off in the "Things He Does" menu. Turning one off only stops him doing it unprompted: asking from his
+/// menu still works (a visitor you invite still comes, a happening you pick still happens).
+/// Kept in UserDefaults, not the save, like his other settings.
+enum Feature: String, CaseIterable {
+    case dreams, happenings, visitors, presents, musings, songTalk, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos
+
+    enum Group: String, CaseIterable { case moments = "Moments", talking = "Talking", play = "Play" }
+
+    var title: String {
+        switch self {
+        case .dreams: "Dreams While He Sleeps"
+        case .happenings: "Random Happenings"
+        case .visitors: "Visitors Dropping By"
+        case .presents: "Bringing You Presents"
+        case .photos: "Snapping Photos"
+        case .musings: "Thinking Out Loud"
+        case .songTalk: "Talking About Songs"
+        case .appTalk: "Commenting on Your Apps"
+        case .notices: "Noticing Holidays and Your Mac"
+        case .littleThings: "Noticing Little Things"
+        case .pointerPlay: "Playing With Your Pointer"
+        case .afkWait: "Waiting When You Step Away"
+        case .toyPlay: "Playing With Toys by Himself"
+        }
+    }
+    var group: Group {
+        switch self {
+        case .dreams, .happenings, .visitors, .presents, .photos: .moments
+        case .musings, .songTalk, .appTalk, .notices, .littleThings: .talking
+        case .pointerPlay, .afkWait, .toyPlay: .play
+        }
+    }
+    var key: String { "feature" + rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+
+    /// Tests set this to false so flipping switches never touches real preferences.
+    nonisolated(unsafe) static var keep = true
+    private nonisolated(unsafe) static var scratch: [String: Bool] = [:]
+
+    var on: Bool {
+        get { Self.keep ? UserDefaults.standard.object(forKey: key) as? Bool ?? true : Self.scratch[key] ?? true }
+        nonmutating set { if Self.keep { UserDefaults.standard.set(newValue, forKey: key) } else { Self.scratch[key] = newValue } }
+    }
+    static var allOn: Bool { allCases.allSatisfy(\.on) }
+    static func turnAllOn() { for f in allCases { f.on = true } }
+}

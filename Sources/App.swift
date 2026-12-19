@@ -107,7 +107,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if desk.able { m.addItem(desk.play.menu(s.name)); m.addItem(desk.toys.menu()) }
         if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu()); m.addItem(world.dreams.menu()); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(world.noticer.item()); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
+        m.addItem(musicMenu()); m.addItem(world.dreams.menu()); m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
@@ -122,6 +122,29 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if MusicBox.shared.playing != nil { add(m, "Stop the music", #selector(hush)) }
         m.addItem(.separator()); add(m, "Check for Updates…", #selector(checkUpdates)); let q = NSMenuItem(title: "Quit Glim", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""); m.addItem(q)
     }
+    /// "Things He Does": one place to switch off whatever he does by himself (see Switches.swift), plus the
+    /// switches that already live in other menus, so you don't have to go hunting. Everything starts on.
+    private var switches: [(get: @MainActor () -> Bool, set: @MainActor (Bool) -> Void)] = []
+    private func featuresMenu(_ name: String) -> NSMenuItem {
+        let top = NSMenuItem(title: "Things \(name) Does", action: nil, keyEquivalent: ""), m = NSMenu(); switches = []
+        func toggle(_ t: String, _ get: @escaping @MainActor () -> Bool, _ set: @escaping @MainActor (Bool) -> Void) { let i = NSMenuItem(title: t, action: #selector(flip(_:)), keyEquivalent: ""); i.target = self; i.tag = switches.count; i.state = get() ? .on : .off; switches.append((get, set)); m.addItem(i) }
+        for g in Feature.Group.allCases {
+            if !m.items.isEmpty { m.addItem(.separator()) }
+            m.addItem(.sectionHeader(title: g.rawValue))
+            for f in Feature.allCases where f.group == g { toggle(f.title, { f.on }, { f.on = $0 }) }
+            if g == .talking { toggle("Talking at All", { [unowned self] in world.store.s.chatter }, { [unowned self] in world.store.s.chatter = $0 }); toggle("\(name)'s Voice", { Sound.voiceOn }, { Sound.voiceOn = $0 }) }
+            if g == .play { let perch = desk.toys.perch; toggle("Sitting on Your Window While You Type", { perch.on }, { perch.on = $0 }) }
+        }
+        m.addItem(.separator()); m.addItem(.sectionHeader(title: "Music and the World"))
+        let music = desk.music
+        toggle("Dancing to Music", { music.on }, { music.on = $0 }); toggle("Singing Along", { music.sings }, { music.sings = $0 })
+        toggle("Checking the Weather", { Weatherman.on }, { [unowned self] in Weatherman.on = $0; world.around.refresh() })
+        toggle("Napping During Full Screen", { [unowned self] in desk.naps }, { [unowned self] in desk.naps = $0 })
+        if switches.contains(where: { !$0.get() }) { m.addItem(.separator()); add(m, "Turn Everything Back On", #selector(allOn)) }
+        top.submenu = m; return top
+    }
+    @objc private func flip(_ i: NSMenuItem) { guard switches.indices.contains(i.tag) else { return }; let s = switches[i.tag]; s.set(!s.get()) }
+    @objc private func allOn() { for s in switches where !s.get() { s.set(true) } }
     /// Now playing, controls for whichever app is playing, and which app to listen to.
     private func musicMenu() -> NSMenuItem {
         let music = desk.music, top = NSMenuItem(title: "Music", action: nil, keyEquivalent: ""), m = NSMenu()

@@ -140,7 +140,7 @@ import SwiftUI
         gaze = nil; runVisit(dt); runCues(); groove(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
-        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
+        if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, Feature.visitors.on, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
         if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
         if Self.trace, !testAsked, clock > 3, let g = ProcessInfo.processInfo.environment["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
@@ -470,7 +470,7 @@ import SwiftUI
         // A beat is wherever the phase wraps round. Counting them ourselves keeps the count steady when the guess is nudged.
         if phase < lastPhase - 0.5, clock - lastBeatAt > 0.25 { beatNo += 1; lastBeatAt = clock; onBeat(beatNo) }
         lastPhase = phase; pet.groove = phase; pet.grooveCount = beatNo
-        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; announce(s) }
+        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) } }
         if !toldTempo, music.hearsBeat, music.since > 14, let b = music.beats.bpm {
             toldTempo = true
             if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true) }
