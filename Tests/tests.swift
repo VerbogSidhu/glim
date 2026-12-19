@@ -29,7 +29,32 @@ import Foundation
   p.s.focusPoints = 0; p.s.playPoints = 70; ok(p.adultForm() == .ember, "ember path"); p.s.playPoints = 0; ok(p.adultForm() == .beacon, "beacon path"); p.s.careSum = 30; ok(p.adultForm() == .gloam, "gloam path")
   p.startFocus(25); ok(!p.checkFocus(), "focus running"); clock += 1501; let c = p.s.coins; ok(p.checkFocus() && p.s.coins >= c + 25 && !p.checkFocus(), "focus pays once")
   p.s.form = .beacon; p.s.coins = 77; p.newGeneration(); ok(p.s.form == .egg && p.s.coins == 77 && p.s.album.count == 1 && p.s.generation == 2, "new generation keeps belongings")
-  try! Data("junk".utf8).write(to: dir.appendingPathComponent("glim.json")); let r = PetStore(folder: dir); ok(r.s.form == .egg && (try! FileManager.default.contentsOfDirectory(atPath: dir.path)).contains { $0.hasPrefix("glim-unreadable") }, "unreadable save is set aside")
+  // a save that can't be read: set aside, and back to the newest copy that can
+  func files(_ d: URL) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: d.path)) ?? []).sorted() }
+  let b1 = dir.appendingPathComponent("lost"), junk = Data("junk".utf8); try! FileManager.default.createDirectory(at: b1, withIntermediateDirectories: true); try! junk.write(to: b1.appendingPathComponent("glim.json"))
+  let r = PetStore(folder: b1); ok(r.s.form == .egg && r.trouble == .lost && files(b1).contains { $0.hasPrefix("glim-unreadable") }, "unreadable save is set aside")
+  r.save(); ok(files(b1.appendingPathComponent("backups")).isEmpty && Save.read(try! Data(contentsOf: b1.appendingPathComponent("glim.json"))) != nil, "an unreadable save isn't kept as a backup, and the new egg saves")
+  let b2 = dir.appendingPathComponent("backed"), kept = b2.appendingPathComponent("backups"), live = b2.appendingPathComponent("glim.json"); var bt = Date()
+  let k1 = PetStore(folder: b2); k1.now = { bt }; ok(k1.trouble == nil, "a first egg is no trouble"); k1.s.coins = 1; k1.save(); ok(files(kept).isEmpty, "nothing to back up before the first save")
+  for i in 2...12 { bt += 86400; k1.s.coins = i; k1.save(); k1.s.coins += 100; k1.save() }
+  ok(files(kept).count == 7 && files(kept).last == "glim-\(PetStore.stamp(bt)).json", "one backup a day, the last seven kept")
+  try! junk.write(to: live); try! junk.write(to: kept.appendingPathComponent(files(kept).last!))
+  let k2 = PetStore(folder: b2); ok(k2.s.coins == 110 && k2.trouble == .restored(PetStore.stamp(bt - 86400)), "comes back from the newest backup that opens")
+  ok((try? Data(contentsOf: b2.appendingPathComponent(files(b2).first { $0.hasPrefix("glim-unreadable") } ?? ""))) == junk, "and the broken one is kept as it was")
+  k2.save(); ok(PetStore(folder: b2).s.coins == 110 && PetStore(folder: b2).trouble == nil, "a restored save carries on as normal")
+  let b3 = dir.appendingPathComponent("stuck"); try! FileManager.default.createDirectory(at: b3, withIntermediateDirectories: true); try! junk.write(to: b3.appendingPathComponent("glim.json"))
+  try! FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: b3.path); let k3 = PetStore(folder: b3); try! FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: b3.path)
+  k3.s.coins = 999; k3.save(); ok(k3.trouble == .stuck && (try! Data(contentsOf: b3.appendingPathComponent("glim.json"))) == junk, "never writes over a save it couldn't set aside")
+  // the daily gift, for a Glim who's never quit
+  let g1 = PetStore(folder: dir.appendingPathComponent("gift")); var gt = Calendar.current.date(from: DateComponents(year: 2026, month: 5, day: 10, hour: 12))!; g1.now = { gt }
+  for _ in 0..<7 { _ = g1.dailyGift(); _ = g1.dailyGift(); gt += 86400 }; ok(g1.s.streak == 7 && g1.s.unlocked["streak7"] != nil, "seven days running, without a relaunch")
+  gt -= 2 * 86400; let gc = g1.s.coins; ok(g1.dailyGift() == nil && g1.s.coins == gc && g1.s.streak == 7, "flying west doesn't pay twice or break the streak")
+  g1.s.lastVisit = "2031-01-01"; ok(g1.dailyGift() != nil, "a clock that was years ahead doesn't stop gifts for good")
+  // full screen
+  let desk = CGRect(x: 0, y: 0, width: 1710, height: 1107), bar = FullScreen.Window(layer: FullScreen.menuBar, rect: CGRect(x: 0, y: 0, width: 1710, height: 34)), big = FullScreen.Window(layer: 0, rect: CGRect(x: 0, y: 34, width: 1710, height: 1073))
+  ok(!FullScreen.fills(desk, [bar, big]) && FullScreen.fills(desk, [big]), "a zoomed window isn't full screen, the same one without a menu bar is")
+  ok(!FullScreen.fills(desk, []) && !FullScreen.fills(desk, [.init(layer: 0, rect: CGRect(x: 0, y: 34, width: 855, height: 1073))]) && !FullScreen.fills(desk, [.init(layer: 20, rect: desk)]) && !FullScreen.fills(desk, [.init(layer: 0, rect: desk, mine: true)]), "nor is an empty desktop, half a screen, the Dock's overlays or Glim himself")
+  let side = CGRect(x: 1710, y: 0, width: 1920, height: 1080); ok(FullScreen.fills(side, [bar, .init(layer: 0, rect: side)]) && !FullScreen.fills(desk, [bar, .init(layer: 0, rect: side)]), "each screen on its own")
   // Life
   let d2 = dir.appendingPathComponent("b"), q2 = PetStore(folder: d2); q2.now = { clock }; q2.s.lastTick = clock; q2.s.form = .wick; q2.s.growth = 100; q2.s.energy = 90; q2.s.coins = 100
   func wait(_ m: Int) { for _ in 0..<m { clock += 60; q2.tick() } }

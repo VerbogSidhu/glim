@@ -17,6 +17,13 @@ import AppKit
     var twist = false
     /// Where it's stuck to him, while it is.
     var anchor: CGPoint?
+    /// The next ball is only a ball, for fetch.
+    var plain = false
+    /// Where he's holding it while he brings it back.
+    var carried: CGPoint?
+    /// Goes up by one with every proper throw.
+    private(set) var throwsSeen = 0
+    var inHand: Bool { held }
     let effect = Effect()
     private let lights = Effect()
     private let panel: NSPanel, view: BallView, r = 17.0
@@ -40,10 +47,11 @@ import AppKit
         pos = CGPoint(x: p.x + 60, y: p.y + 320); vel = CGVector(dx: .random(in: -260...260), dy: 200)
         if let env = ProcessInfo.processInfo.environment["GLIM_TRACE"] { kind = BallKind(rawValue: env) ?? .ball }
         else { kind = NSEvent.modifierFlags.contains(.option) ? .deal() : .roll(bomb: bombChance) }
-        twist = DesktopPet.twisty || Double.random(in: 0...1) < (kind == .ball ? 0.06 : 0.18)
-        fuse = nil; waited = 0; tick = 0; held = false; spin = 0; kicks = 0; flat = 0; flatV = 0; hopped = 0; turn(0); panel.orderFrontRegardless()
+        if plain { kind = .ball }
+        twist = !plain && (DesktopPet.twisty || Double.random(in: 0...1) < (kind == .ball ? 0.06 : 0.18))
+        plain = false; fuse = nil; waited = 0; tick = 0; held = false; spin = 0; kicks = 0; flat = 0; flatV = 0; hopped = 0; turn(0); panel.orderFrontRegardless()
     }
-    func hide() { anchor = nil; panel.orderOut(nil); lights.stop(); sprites.forEach { $0.hide() }; minis = []; held = false }
+    func hide() { anchor = nil; carried = nil; panel.orderOut(nil); lights.stop(); sprites.forEach { $0.hide() }; minis = []; held = false }
     private func turn(_ p: Int) { phase = p; age = 0; tick = 0 }
     private func vanish(puff: Bool = true) { if puff { effect.puff(at: pos); Sound.shared.play(.pop) }; hide(); tell(.gone) }
 
@@ -55,7 +63,7 @@ import AppKit
         clock += dt; age += dt; tick += dt; waited += dt
         flatV += (-flat * 260 - flatV * 9) * dt; flat = max(-0.5, min(0.9, flat + flatV * dt))
         let f = ground()
-        if !held { if !lead(dt, f) { fall(dt, f) } }
+        if let c = carried { pos = c; vel = .zero } else if !held { if !lead(dt, f) { fall(dt, f) } }
         guard out else { return }
         if bomb, smoulder(dt) { return }
         view.layer?.contents = picture().image()
@@ -184,6 +192,10 @@ import AppKit
     }
     /// Sent flying, for trick shots.
     func blast(_ v: CGVector) { held = false; vel = v }
+    /// He lets go of it, with a little toss.
+    func drop(_ v: CGVector) { carried = nil; vel = v }
+    /// Thrown, by you or a test run.
+    func pitch(_ v: CGVector) { carried = nil; vel = v; throwsSeen += 1 }
     /// Gone in a puff, for the balls that do their joke to him and leave.
     func burst() { vanish() }
     /// Sticks to him. He'll keep `anchor` up to date.
@@ -212,12 +224,13 @@ import AppKit
         fuse = nil; kind = .ball; hide(); Sound.shared.play(.boom); effect.boom(at: p, grounded: low); tell(.boom(p, low)); return true
     }
 
-    func grab() { guard kind == .ball || kind == .bomb || phase == 0 else { return }; held = true; trail = [] }
+    func grab() { guard kind == .ball || kind == .bomb || phase == 0 else { return }; held = true; carried = nil; trail = [] }
     func carry() { guard held else { return }; pos = NSEvent.mouseLocation; trail.append((pos, clock)); trail.removeAll { clock - $0.1 > 0.12 } }
     func release() {
         guard held else { return }
         held = false; vel = .zero
         if let a = trail.first, let b = trail.last, b.1 - a.1 > 0.02 { let k = 1 / (b.1 - a.1); vel = CGVector(dx: max(-2000, min(2000, (b.0.x - a.0.x) * k)), dy: max(-1200, min(1900, (b.0.y - a.0.y) * k))) }
+        if hypot(vel.dx, vel.dy) > 150 { throwsSeen += 1 }
         if bomb || hypot(vel.dx, vel.dy) > 250 { stir(vel.dx < 0 ? -1 : 1, thrown: true) }
     }
 }

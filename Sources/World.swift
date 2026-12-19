@@ -18,6 +18,8 @@ import SwiftUI
     @Published var ballOut = false
     private var drawIn = 0.0
     var roomVisible = false
+    /// He's napping while something fills the screen, so no chatter and no noises. See DesktopPet's `napping`.
+    var hushed = false
     var pointer: (Double, Double)?
     var onOpen: () -> Void = {}
     lazy var around = Surroundings(self)
@@ -46,7 +48,9 @@ import SwiftUI
         return h
     }
 
-    func say(_ text: String, _ seconds: Double = 4) { if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s) }
+    func say(_ text: String, _ seconds: Double = 4) { if hushed, !roomVisible { return }; if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s) }
+    /// Coins for turning up, once a day. At launch, and again each new day he's left running.
+    func greetDay() { if let g = store.dailyGift() { Sound.shared.play(.gift); say("Good to see you! \(g) coins for day \(store.s.streak).", 5) } }
     private func occasionally(_ key: String, every: Double, _ body: () -> Void) {
         if let d = quiet[key], Date().timeIntervalSince(d) < every { return }
         quiet[key] = Date(); body()
@@ -81,11 +85,14 @@ import SwiftUI
     }
 
     func update(_ dt: Double) {
+        Sound.shared.napping = hushed && !roomVisible
         second += dt; saveIn -= dt; senseIn -= dt; chatterIn -= dt
         if bubble != nil { bubbleLeft -= dt; if bubbleLeft <= 0 { bubble = nil } }
         if second >= 1 {
             second = 0; store.tick()
-            if store.checkFocus() { Sound.shared.play(.done); say("We did it! Stretch with me?", 8) }
+            if store.checkFocus() { // you asked to be told, so even a nap doesn't keep this quiet
+                let h = hushed; hushed = false; Sound.shared.napping = false; Sound.shared.play(.done); say("We did it! Stretch with me?", 8); hushed = h
+            }
         }
         if saveIn <= 0 { saveIn = 10; store.save() }
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
@@ -103,6 +110,7 @@ import SwiftUI
     }
 
     private func sense() {
+        if !hushed, bubble == nil, game == nil, !store.s.asleep, !store.away, store.focusEnd == nil, Senses.idleSeconds < 60 { greetDay() }
         guard store.s.form != .egg, !store.s.dim, !store.away else { return }
         let idle = Senses.idleSeconds, hour = Calendar.current.component(.hour, from: Date())
         if !store.s.asleep, store.focusEnd == nil, idle > (hour >= 22 || hour < 7 ? 240 : 900) { autoSlept = true; store.sleep() }

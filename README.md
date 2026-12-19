@@ -12,6 +12,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Roams your desktop**: walks the Dock line, climbs onto windows, naps, reads, paints, fishes, and has dozens of little hobbies.
   How lively he is (Chill, Playful, Wild) is up to you. Chill is the default: company, not a show.
 - **Wears outfits**: one thing per spot (neck, ears, hat, eyes, clip), so a scarf, a crown and sunglasses all at once.
+- **Plays fetch**: pick **Play with > Fetch** in his menu and throw the ball. He tears after it, catches it in the air if he can, and
+  drops it at your pointer :3
+- **Naps through the movie**: when something goes full screen on his screen, he curls up and sleeps, with no chatter and no noises, and
+  stretches when it's over. Turn it off with **Nap During Full Screen** in his menu.
 - **Plays ball**, and about 1 throw in 5 isn't really a ball: bombs, bowling balls, eggs that hatch angry chickens, jelly,
   magnets, paint, ice, gum, a disco ball and more, each with rare twists.
 - **Gets visitors**: birds, snails, frogs, a flying saucer, ghosts at night, snow in winter, presents, letters.
@@ -84,7 +88,7 @@ Requires macOS 15 or later, on Apple silicon.
 
 ## Privacy
 
-- **Window outlines**: to walk on your windows, Glim reads where windows are on screen. Never their titles or contents.
+- **Window outlines**: to walk on your windows, and to nap when one goes full screen, Glim reads where windows are on screen. Never their titles or contents.
 - **Music**: Music.app announces what's playing to the whole Mac; Glim listens for that. To find the beat he asks macOS for
   permission to hear Music's audio, and keeps only how loud it is from moment to moment. Nothing is recorded.
   Say no and he still dances, just to a steady groove. Turn it all off with **Dance to Music** in his menu.
@@ -105,6 +109,12 @@ Requires macOS 15 or later, on Apple silicon.
 
 Nothing else leaves your Mac.
 
+## His save
+
+Everything about him is in `~/Library/Application Support/Glim/glim.json`. Once a day Glim copies it to `backups` next to it, and keeps
+the last seven. If the save ever can't be read, he wakes up from the newest backup that can, tells you, and keeps the broken one as
+`glim-unreadable-….json`. To go back yourself, quit Glim and copy a backup over `glim.json`.
+
 ## Build it yourself
 
 You need the Xcode command-line tools (Swift 6) and macOS 15.
@@ -117,7 +127,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
 ./build/tests
 ```
 

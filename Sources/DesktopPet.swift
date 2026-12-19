@@ -41,6 +41,7 @@ import SwiftUI
     private var visit: Visit?, vAge = 0.0, vPos = CGPoint.zero, vVel = CGVector.zero, vPhase = 0, vSeed = 0.0, vLeft = false, nextVisit = 420.0, visitBag: [Visit] = [], testVisited = false, told: [Int] = []
     private var toasted = false, dazed = false, worried = false, crowded = false, bonked = false, charge = false, bombKicks = 0, notesIn = 0.0
     private var restUntil = 0.0
+    private var napping = false, napFor = 0.0, lookIn = 2.0, seen = 0
     private var pending: Caper?, pendingAge = 0.0, pendingHabit: Habit?, age = 0.0, side = 1.0, target = 0.0, pause = 0.0, phase = 0, rounds = 0
     private var through = false, glide = false, pouncing = false, slide = false, sprint = 0, drift = 0.0
     private var nextCaper = 240.0, nextPounce = 60.0, nextCoin = 60.0, recent: [String] = []
@@ -66,6 +67,7 @@ import SwiftUI
         view = PetView(frame: NSRect(origin: .zero, size: size)); panel.contentView = view
         let f = NSScreen.main?.visibleFrame ?? .zero
         pos = CGPoint(x: f.midX + f.width * 0.2, y: f.minY + 260)
+        if Self.trace, let a = ProcessInfo.processInfo.environment["GLIM_AT"]?.split(separator: ",").compactMap({ Double($0) }), a.count == 2 { pos = CGPoint(x: a[0], y: a[1]) }
         view.owner = self
         ball.tell = { [weak self] in self?.heard($0) }
         chicken.onPeck = { [weak self] in self?.pecked() }
@@ -106,13 +108,17 @@ import SwiftUI
         ball.update(dt); flyPlane(dt); chicken.update(dt, prey: able && state != .held && state != .tunnel ? pos : nil)
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
-        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop() }; toys.tuck(shown) }
+        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
-        clock += dt; scanIn -= dt
+        clock += dt; scanIn -= dt; watchScreen(dt)
+        if Self.trace, let h = ProcessInfo.processInfo.environment["GLIM_HIDE"].flatMap(Double.init), clock > h {
+            func out(_ t: String) { print("\(t) panels out: \(NSApp.windows.filter { $0.isVisible && $0.level == .floating }.count)"); fflush(stdout) }
+            out("HIDE"); world.store.s.roams = false; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { out("HIDDEN") }
+        }
         music.update(dt); Chatter.tune = music.playing ? music.song.map { ($0.name, $0.artist, music.genre) } : nil; Chatter.perched = ledge != nil
         // Asking where the windows are is the costliest thing he does, so only when it matters.
         if state == .air || ledge != nil { if scanIn <= 0 { scanIn = ledge == nil ? 0.2 : NSEvent.pressedMouseButtons == 0 ? 0.6 : 0.1; scan() } } else { scanIn = 0 }
-        let mood = world.store.mood
+        let mood = napping && state == .ground && world.store.mood != .dim ? .asleep : world.store.mood
         age += dt; pet.tall = world.headHeight
         pet.dangling = state == .held || state == .cling; pet.cling = state == .cling
         if Self.trace, ProcessInfo.processInfo.environment["GLIM_TRACE"] == "tour" { nextCaper = .infinity; guide() }
@@ -137,18 +143,21 @@ import SwiftUI
         if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
         if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
+        if Self.trace, !testAsked, clock > 3, let g = ProcessInfo.processInfo.environment["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
+        if Self.trace, !testAsked, clock > 3, ProcessInfo.processInfo.environment["GLIM_COOK"] != nil { testAsked = true; print("COOK"); kitchen.begin([]) }
         pet.update(dt, mood: mood)
 
         let eye = gaze ?? mouse, lx = max(-1, min(1, (eye.x - pos.x) / 220)), ly = max(-1, min(1, (pos.y + 45 - eye.y) / 160))
         pet.look = switch pet.stance { case .up: (lx, ly); case .rightWall: (-ly, lx); case .leftWall: (ly, -lx); case .roof: (-lx, -ly) }
         var fishing = false; if case .habit(.fishing) = pet.act { fishing = true }
         let (ax, ay): (Double, Double) = switch pet.stance { case .up: (60, fishing ? 78 : 108); case .rightWall: (108, 60); case .leftWall: (12, 60); case .roof: (60, 12) }
-        // 60 a second whenever he's doing anything. Only breathing, he gets 30.
+        // 60 a second whenever he's doing anything. Only breathing, or sat on a window, he gets 30. Asleep, 15.
+        let asleep = mood == .asleep; var sat = false; if case .habit(.sit) = pet.act { sat = true }
         ticks += 1
         drawIn -= dt
         if drawIn <= 0 || state != .ground || pet.walking || pet.lift > 0 || drawnAs != pet.stance || drawnFishing != fishing {
             drawnFishing = fishing
-            drawIn = pet.busy || hypot(mouse.x - pos.x, mouse.y - pos.y) < 200 || abs(pet.squash) > 0.02 || !pet.particles.isEmpty ? 0 : 1 / 31.0; drawn += 1; drawnAs = pet.stance
+            drawIn = pet.busy && !sat || !asleep && hypot(mouse.x - pos.x, mouse.y - pos.y) < 200 || abs(pet.squash) > 0.02 || pet.particles.contains { $0.kind != .zed } ? 0 : asleep ? 1 / 15.0 : 1 / 31.0; drawn += 1; drawnAs = pet.stance
             let c = PixelCanvas(Self.cw, Self.ch)
             if !vanished { pet.draw(c, s, mood, custom: world.store.custom, fx: ax, fy: ay, focusing: world.store.focusEnd != nil); if pet.stance == .up { world.dreams.draw(c, fx: ax, top: ay - world.headHeight * pet.size, t: pet.t) } }
             view.canvas = c; view.layer?.contents = c.image()
@@ -359,7 +368,8 @@ import SwiftUI
                 else { pet.start(.trick(.spin, true), Trick.spin.length); talk(["Hee-hee!", "Smooth.", "Like butter."], always: true) } }
             return true
         }
-        if paradeLeft > 0, pet.gear == .flag {
+        if paradeLeft > 0, pet.gear != .flag { paradeLeft = 0 } // lost his flag in a fall. Without this he'd count as busy for good
+        if paradeLeft > 0 {
             paradeLeft -= dt; drumIn -= dt; guard let f = screen(at: pos)?.visibleFrame else { return false }
             if drumIn <= 0 { drumIn = 0.5; Sound.shared.play(.thud); pet.squashV += 2 }
             if pos.x < f.minX + 60 { paradeDir = 1 } else if pos.x > f.maxX - 60 { paradeDir = -1 }
@@ -624,6 +634,47 @@ import SwiftUI
     }
     /// From the menu: a happening now, the one asked for or a surprise.
     func surprise(_ h: Happening?) { guard able else { return }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
+    // MARK: Off the desktop, or behind something
+
+    /// Puts away everything that's out with him, for when he goes. Nothing else would: it's all run from his own frames.
+    private func tidy() {
+        kitchen.stop(); play.tidy(); if visit != nil { endVisit() }
+        planeOut = false; planeLeft = 0; plane.hide()
+        napping = false; world.hushed = false; seen = 0
+    }
+    /// Whether he curls up while something fills the screen he's on. On unless it's turned off in his menu.
+    var naps: Bool { get { UserDefaults.standard.object(forKey: "napFullScreen") as? Bool ?? true } set { UserDefaults.standard.set(newValue, forKey: "napFullScreen") } }
+    private func watchScreen(_ dt: Double) {
+        if napping { napFor += dt }
+        lookIn -= dt; guard lookIn <= 0 else { return }; lookIn = 2
+        // A few looks in a row, so a passing overlay or a peek at the menu bar doesn't count.
+        seen = (naps && world.store.s.form != .egg && filled()) == napping ? 0 : seen + 1
+        guard seen >= (napping ? 2 : 3), state != .held else { return }
+        seen = 0
+        if napping { getUp() } else { curlUp() }
+    }
+    private func filled() -> Bool {
+        if Self.trace { // test runs only pretend, for these seconds: "5-20"
+            let t = (ProcessInfo.processInfo.environment["GLIM_FULLSCREEN"] ?? "").split(separator: "-").compactMap { Double($0) }
+            return t.count == 2 && clock > t[0] && clock < t[1]
+        }
+        guard let f = screen(at: pos)?.frame, let top = NSScreen.screens.first?.frame.maxY else { return false }
+        return FullScreen.fills(CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height), FullScreen.windows(me: Int(ProcessInfo.processInfo.processIdentifier)))
+    }
+    private func curlUp() {
+        if Self.trace { print("NAP") }
+        play.tidy(); kitchen.stop(); calm(); world.ballOut = false
+        napping = true; napFor = 0; world.hushed = true; shush()
+    }
+    private func getUp() {
+        if Self.trace { print("UP") }
+        napping = false; world.hushed = false
+        guard able, state == .ground, napFor > 20 || Self.trace else { return }
+        pet.start(.habit(.yawn), Habit.yawn.length); talk(["*yaaawn* All done? :3", "Mmf. Did I miss the ending?", "*stretches* Hi again :3", "I wasn't asleep. I was resting my glow."], always: true)
+    }
+    /// Asleep behind something, with nothing that needs a smooth picture.
+    var resting: Bool { napping && state == .ground && !pet.busy && pet.lift <= 0 }
+
     private func endVisit() { visit = nil; guest.hide(); sky.hide(); if pet.float > 0 { pet.lift = pet.float; pet.float = 0 } }
     private func runVisit(_ dt: Double) {
         guard let k = visit else { return }
@@ -942,7 +993,7 @@ import SwiftUI
     private func remember(_ k: String) { recent.append(k); if recent.count > 7 { recent.removeFirst() } }
     private func talk(_ lines: [String], always: Bool = false) { if world.store.s.chatter, always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4, let l = Brain.fresh(lines) { world.say(l, 2.6) } }
 
-    var able: Bool { let s = world.store.s; return shown && s.form != .egg && !s.dim && !s.asleep && world.store.focusEnd == nil }
+    var able: Bool { let s = world.store.s; return shown && !napping && s.form != .egg && !s.dim && !s.asleep && world.store.focusEnd == nil }
     /// From the menu: do this now, wherever you are.
     func ask(_ h: Habit) { guard able else { return }; settle(); askedUntil = clock + 12; pendingAge = 0; if h.needsLedge, ledge == nil { pendingHabit = h; restUntil = 0 } else if state == .ground { begin(h) } else { queued = h } }
     func ask(_ c: Caper) { guard able else { return }; settle(); askedUntil = clock + 30; remember(c.rawValue); pending = c; pendingAge = 0; phase = 0; target = 0 }
@@ -971,7 +1022,7 @@ import SwiftUI
         pendingAge += dt
         var crouching = false; if case .crouch = pet.act { crouching = true }
         guard pendingAge < 25, !pet.busy || crouching, let s = screen(at: pos) else { pending = nil; return false }
-        if ledge != nil, c == .climb || c == .peek || c == .tunnel { // off the window first
+        if ledge != nil, c == .climb || c == .peek || c == .tunnel || c == .parade { // off the window first
             through = true; ledge = nil; state = .air; vel = CGVector(dx: .random(in: -160...160), dy: 420); Sound.shared.play(.jump); return true
         }
         switch c {
@@ -1168,6 +1219,9 @@ extension DesktopPet {
     func hugPointer() { free(); state = .cling; age = 0; vel = .zero; ledge = nil; goal = nil }
     func calm() { happen.stop(); if visit != nil { endVisit() }; settle() }
     func shush() { if world.bubble != nil { world.bubble = nil } }
+    /// A new ball, promised to be only a ball.
+    func bringBall() { ball.hide(); ball.plain = true; world.ballOut = true }
+    func ballAway() { world.ballOut = false }
     func puff() { ball.effect.puff(at: CGPoint(x: pos.x, y: pos.y + 30)) }
     /// Sends him flying, from a trampoline or a jump at a bubble.
     func fling(_ v: CGVector) { state = .air; ledge = nil; goal = nil; through = false; vel = v; pet.walking = false }

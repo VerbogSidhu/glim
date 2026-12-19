@@ -4,7 +4,7 @@ import SwiftUI
 final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; override var canBecomeMain: Bool { true } }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
-    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false, resting = false
+    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false, pace = 1 / 60.0
     private let born = CACurrentMediaTime()
 
     private let updater = Updater()
@@ -27,19 +27,34 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         let w = DispatchSource.makeTimerSource(queue: .main); w.schedule(deadline: .now() + 2, repeating: 2, leeway: .milliseconds(500))
         w.setEventHandler { [weak self] in MainActor.assumeIsolated { guard let self, CACurrentMediaTime() - self.last > 1.5 else { return }; NSLog("Glim: frames had stopped, restarting them"); self.startFrames() } }
         w.resume(); watchdog = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in if let g = self?.world.store.dailyGift() { Sound.shared.play(.gift); self?.world.say("Good to see you! \(g) coins for day \(self!.world.store.s.streak).", 5) } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.world.greetDay(); self?.saveNews() }
+    }
+    /// Says so if his save couldn't be read, instead of quietly starting over.
+    private func saveNews() {
+        let store = world.store; guard let t = store.trouble else { return }
+        if DesktopPet.trace { print("SAVE \(t)"); return }
+        let a = NSAlert()
+        switch t {
+        case .restored(let day): a.messageText = "\(store.s.name) woke up from a backup"; a.informativeText = "His save couldn't be read, so he's back to how he was on \(day). The save that wouldn't open is kept in his folder."
+        case .lost: a.messageText = "Glim's save couldn't be read"; a.informativeText = "There was no backup to go back to, so there's a new egg. Nothing was deleted: the old save is kept in his folder. If this happened right after an update, the version before it may still open it."
+        case .stuck: a.messageText = "Glim can't look after his save right now"; a.informativeText = "His save couldn't be read or copied, so to keep it safe nothing new is being saved. Check there's space on your disk and that his folder can be opened, then quit Glim and open him again."
+        }
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Show in Finder"); NSApp.activate()
+        if a.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(store.folder) }
     }
     private func startFrames() {
         timer?.invalidate()
-        // 60 a second while there's something to see. With him off the desktop and the lantern shut, 4 is plenty.
-        let t = Timer(timeInterval: resting ? 0.25 : 1 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
-        t.tolerance = resting ? 0.05 : 0.003; RunLoop.main.add(t, forMode: .common); timer = t
+        // 60 a second while there's something to see. With him off the desktop and the lantern shut, 4 is plenty,
+        // and 10 while he naps behind something full screen.
+        let t = Timer(timeInterval: pace, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
+        t.tolerance = pace > 0.02 ? pace / 5 : 0.003; RunLoop.main.add(t, forMode: .common); timer = t
     }
     private func frame() {
-        let now = CACurrentMediaTime(), dt = min(resting ? 0.3 : 0.1, now - last); last = now
+        let now = CACurrentMediaTime(), dt = min(pace > 0.02 ? 0.3 : 0.1, now - last); last = now
         world.roomVisible = window.isVisible && window.occlusionState.contains(.visible)
-        let rest = !desk.showing && !world.roomVisible && world.game == nil && world.bubble == nil
-        if rest != resting { resting = rest; startFrames() }
+        let shut = !world.roomVisible && world.game == nil && world.bubble == nil
+        let want = shut && !desk.showing ? 0.25 : shut && desk.resting ? 0.1 : 1 / 60.0
+        if want != pace { pace = want; startFrames() }
         desk.update(dt)
         if DesktopPet.trace, ProcessInfo.processInfo.environment["GLIM_FAULT"] != nil, !faulted, now - born > 6 { faulted = true; print("FAULT"); fflush(stdout); NSException(name: .genericException, reason: "test", userInfo: nil).raise() }
         // Games get all 60 frames. The quiet room is fine on half.
@@ -97,6 +112,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
             h.submenu = sub; m.addItem(h)
+            add(m, "Nap During Full Screen", #selector(napping), on: desk.naps)
         }
         add(m, world.ballOut ? "Put the ball away" : "Throw a ball", #selector(ball))
         let b = NSMenuItem(title: "Bomb chance", action: nil, keyEquivalent: ""), bs = NSMenu()
@@ -158,6 +174,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     @objc private func visitor(_ i: NSMenuItem) { desk.invite((i.representedObject as? String).flatMap(DesktopPet.Visit.init(rawValue:))) }
     @objc private func habit(_ i: NSMenuItem) { if let r = i.representedObject as? String, let h = Habit(rawValue: r) { desk.ask(h) } }
     @objc private func lively(_ i: NSMenuItem) { if let e = DesktopPet.Energy(rawValue: i.tag) { desk.energy = e } }
+    @objc private func napping() { desk.naps.toggle() }
     @objc private func bombs(_ i: NSMenuItem) { world.store.s.bombChance = i.tag }
     @objc private func ball() { world.ballOut.toggle() }
     @objc private func trick() { if let k = Trick.allCases.filter(world.store.knows).randomElement() { world.store.practise(k) } }

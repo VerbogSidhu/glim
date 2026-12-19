@@ -263,6 +263,14 @@ enum PetEvent {
     private var dirty = false
     let folder: URL
     private var file: URL { folder.appendingPathComponent("glim.json") }
+    /// The last few days' saves, one a day, in case today's goes wrong.
+    private var copies: URL { folder.appendingPathComponent("backups") }
+    private static let keep = 7
+    /// How reading the save went, when it didn't go well. `restored` came from a backup of that day, `lost` had to start over,
+    /// and `stuck` couldn't even be set aside, so nothing is written over it until Glim is opened again.
+    enum Trouble: Equatable { case restored(String), lost, stuck }
+    private(set) var trouble: Trouble?
+    private var backedUp = ""
     var customFile: URL { folder.appendingPathComponent("custom-look.png") }
 
     init(folder: URL? = nil) {
@@ -271,12 +279,15 @@ enum PetEvent {
         self.folder = base
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         let path = base.appendingPathComponent("glim.json")
-        if let data = try? Data(contentsOf: path) {
-            if let loaded = Save.read(data) { s = loaded } else {
+        if FileManager.default.fileExists(atPath: path.path) {
+            if let data = try? Data(contentsOf: path), let loaded = Save.read(data) { s = loaded; keepCopy() } else {
                 // Never overwrite a save we could not read.
                 let aside = base.appendingPathComponent("glim-unreadable-\(Int(Date().timeIntervalSince1970)).json")
-                try? FileManager.default.copyItem(at: path, to: aside)
-                s = PetStore.freshEgg(); note("A new egg arrived.")
+                let safe = (try? FileManager.default.copyItem(at: path, to: aside)) != nil
+                if let (day, kept) = PetStore.newestCopy(base.appendingPathComponent("backups")) { s = kept; trouble = .restored(day); note("Woke up from a copy of \(day).") }
+                else { s = PetStore.freshEgg(); trouble = .lost; note("A new egg arrived.") }
+                if !safe { trouble = .stuck }
+                backedUp = PetStore.stamp(now()) // what's on disk isn't worth a copy
             }
         } else { s = PetStore.freshEgg(); note("A warm, speckled egg turned up on the windowsill.") }
         if s.customLook { custom = CustomLook.load(customFile) }
@@ -291,8 +302,27 @@ enum PetEvent {
     }
 
     func save() {
-        guard dirty else { return }
-        if let data = try? JSONEncoder().encode(s) { try? data.write(to: file, options: .atomic); dirty = false }
+        guard dirty, trouble != .stuck else { return }
+        keepCopy()
+        do { try JSONEncoder().encode(s).write(to: file, options: .atomic); dirty = false } catch { NSLog("Glim: couldn't save: \(error)") }
+    }
+
+    /// Once a day, before the save is written over: copies it as it stands, byte for byte, and lets go of the oldest.
+    private func keepCopy() {
+        let today = PetStore.stamp(now()), fm = FileManager.default, to = copies.appendingPathComponent("glim-\(today).json")
+        guard backedUp != today, fm.fileExists(atPath: file.path) else { return }
+        backedUp = today
+        guard !fm.fileExists(atPath: to.path) else { return }
+        do { try fm.createDirectory(at: copies, withIntermediateDirectories: true); try fm.copyItem(at: file, to: to) } catch { NSLog("Glim: couldn't back up the save: \(error)"); return }
+        for old in PetStore.copyNames(copies).dropFirst(PetStore.keep) { try? fm.removeItem(at: copies.appendingPathComponent(old)) }
+    }
+    /// Newest first.
+    private static func copyNames(_ dir: URL) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix("glim-") && $0.hasSuffix(".json") }.sorted(by: >)
+    }
+    private static func newestCopy(_ dir: URL) -> (String, Save)? {
+        for n in copyNames(dir) { if let d = try? Data(contentsOf: dir.appendingPathComponent(n)), let s = Save.read(d) { return (String(n.dropFirst(5).dropLast(5)), s) } }
+        return nil
     }
 
     func emit(_ e: PetEvent) { felt(e); collected(e); snapped(e); listeners.forEach { $0(e) } }
@@ -527,8 +557,9 @@ enum PetEvent {
     /// Coins for the first visit of the day, or nil if already claimed.
     func dailyGift() -> Int? {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
-        let today = f.string(from: now())
-        guard s.lastVisit != today else { return nil }
+        let today = f.string(from: now()), tomorrow = f.string(from: Calendar.current.date(byAdding: .day, value: 1, to: now())!)
+        // A day ahead is a flight west or a nudged clock: already claimed. Further off, the clock was wrong back then.
+        guard s.lastVisit != today, s.lastVisit != tomorrow else { return nil }
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now())!
         s.streak = s.lastVisit == f.string(from: yesterday) ? s.streak + 1 : 1
         s.lastVisit = today
