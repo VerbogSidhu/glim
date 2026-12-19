@@ -44,7 +44,12 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Dreams** when he's asleep, in a little thought cloud over his head (on the desktop and in his room): a snack storm of his
   favourite food, the song you were playing (or the one that's on right now), the kitty he met today, a trip he went on, flying,
   sitting on the moon, counting sheep, being enormous. Now and then after a rough day he has a wobbly one; a pat soothes it into
-  a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu.
+  a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu. Switch them off there
+  with **Dream While He Sleeps** if they get to be a bit much.
+- **Switches for everything he does by himself**: **Things Glim Does** in his menu has an on/off switch for dreams, random
+  happenings, visitors, presents, auto photos, thinking out loud, song and app comments, noticing holidays and your Mac, pointer
+  play, waiting while you're away, playing with toys, sitting on your window, dancing, singing along, the weather and full-screen
+  naps. All on to start. Off only stops him doing it unprompted: picking something from his menu still works.
 - **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
   his own words (and a ??? for what's still out there). Every milestone earns a **sticker**, and his coins buy **room decor**:
   fairy lights, a disco ball and a record player that liven up when music's on, a fish called Fish, a box he will absolutely sit
@@ -127,7 +132,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,Photos,Tastes,FullScreen,Switches}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,photo_tests,taste_tests,feature_tests}.swift -o build/tests
 ./build/tests
 ```
 

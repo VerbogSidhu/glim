@@ -21,6 +21,8 @@ import AppKit
     }
 
     private var dark: Bool { NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
+    /// Holidays, wake-ups, dark mode and power only; weather has its own switch.
+    private var noticing: Bool { awake && Feature.notices.on }
     private var awake: Bool { let st = world.store, s = st.s; return s.form != .egg && !s.dim && !s.asleep && !st.away && s.chatter && st.focusEnd == nil }
     private func once(_ key: String, every: Double, chance: Double = 1, _ body: () -> Void) {
         if let d = quiet[key], Date().timeIntervalSince(d) < every { return }
@@ -82,7 +84,7 @@ import AppKit
 
     /// Holidays, his birthday and new year's midnight, once each per day.
     private func today() {
-        guard awake, world.bubble == nil else { return }
+        guard noticing, world.bubble == nil else { return }
         let d = Date(), cal = Calendar.current, ud = UserDefaults.standard, stamp = cal.startOfDay(for: d).timeIntervalSince1970
         func first(_ k: String, _ body: () -> Void) { let key = "\(k)@\(Int(stamp))"; guard ud.string(forKey: "glimNoticed\(k)") != key else { return }; ud.set(key, forKey: "glimNoticed\(k)"); body() }
         let c = cal.dateComponents([.month, .day, .hour], from: d), born = world.store.s.born
@@ -100,7 +102,7 @@ import AppKit
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.welcome(gone) } // once the screen is up
     }
     private func welcome(_ gone: Double) {
-        guard awake else { return }
+        guard noticing else { return }
         let ud = UserDefaults.standard, h = Calendar.current.component(.hour, from: Date()), firstToday = !Calendar.current.isDateInToday(ud.object(forKey: "glimGreeted") as? Date ?? .distantPast)
         ud.set(Date(), forKey: "glimGreeted")
         var l: [String]
@@ -117,7 +119,7 @@ import AppKit
 
     private func looked() {
         let d = dark; defer { lastDark = d }
-        guard let was = lastDark, was != d, awake else { return }
+        guard let was = lastDark, was != d, noticing else { return }
         if d { say(["Lights out! Now I'm the brightest thing on screen :3", "Ooh, dark mode. I glow better like this."].randomElement()!, .spark) }
         else { act(.startle, 0.8); say(["AAH. Bright! My eyes!", "Light mode! *squint squint*"].randomElement()!) }
     }
@@ -125,7 +127,7 @@ import AppKit
         guard let b = Senses.battery else { return }
         defer { lastPlugged = b.charging }
         if b.level < 95 { full = false }
-        guard awake, let was = lastPlugged else { return }
+        guard noticing, let was = lastPlugged else { return }
         if b.charging, !was { once("plug", every: 300) { say(["Mmm, plugged in. Your Mac's having a snack :3", "Charging! Om nom electricity."].randomElement()!, .heart, color: 0x7FE0CF, n: 4) } }
         else if !b.charging, was { once("plug", every: 300) { act(.startle, 0.6); say(["Unplugged! Adventure mode.", "Off the cord! Where are we going? :3"].randomElement()!) } }
         else if b.charging, b.level >= 100, !full { full = true; once("full", every: 3600) { say("Battery's full! I'm always full. Of snacks.", .spark) } }

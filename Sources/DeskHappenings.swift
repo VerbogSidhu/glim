@@ -26,13 +26,13 @@ import AppKit
     func tick(_ dt: Double, _ s: Stage) -> CGPoint? {
         clock += dt; st = s
         if DesktopPet.trace, !tested, clock > 4, let h = ProcessInfo.processInfo.environment["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
-        notice(s)
+        if Feature.happenings.on { notice(s) }
         queue.removeAll { $0.until < clock }
         if now == nil, s.free, !queue.isEmpty { let q = queue.removeFirst(); deck.record(q.h, at: clock); begin(q.h); detail = q.detail; n = q.n }
         if let (h, by) = wanted, now == nil { if clock > by { wanted = nil } else if s.calm { wanted = nil; start(h) } }
         if now == nil, clock > nextAt {
             nextAt = clock + (s.energy == 2 ? .random(in: 50...120) : s.energy == 1 ? .random(in: 150...320) : .random(in: 200...480))
-            if s.free, let h = deck.draw(at: clock, now: moment(s)) { begin(h) }
+            if s.free, Feature.happenings.on, let h = deck.draw(at: clock, now: moment(s)) { begin(h) }
         }
         guard let h = now else { return nil }
         guard s.frame != .zero, s.calm || h.kind == .rare else { stop(); return nil }

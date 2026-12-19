@@ -20,7 +20,7 @@ import AppKit
 
     func update(_ dt: Double) {
         if let t = tellIn { tellIn = t - dt; if t - dt <= 0 { tellIn = nil; tell() } }
-        guard sleeping else { if dream != nil { dream = nil }; return }
+        guard sleeping, Feature.dreams.on else { if dream != nil { dream = nil }; return }
         guard var d = dream else {
             next -= dt
             if next <= 0 { dream = Dream.pick(store.s, now: store.now(), song: hearing()); age = 0; mumbled = false; wobbled = 0; length = .random(in: 22...32) }
@@ -91,10 +91,12 @@ import AppKit
         let top = NSMenuItem(title: "Dreams", action: nil, keyEquivalent: ""), m = NSMenu(), log = store.s.dreams.log
         let f = DateFormatter(); f.dateStyle = .short; f.timeStyle = .short; f.doesRelativeDateFormatting = true
         if let d = dream { m.addItem(NSMenuItem(title: "Dreaming about \(d.bad ? d.scene.title.lowercased() : d.scene.bad ? "you" : d.scene.title.lowercased()) right now :3", action: nil, keyEquivalent: "")) }
+        let on = NSMenuItem(title: "Dream While He Sleeps", action: #selector(flip), keyEquivalent: ""); on.target = self; on.state = Feature.dreams.on ? .on : .off; m.addItem(on); m.addItem(.separator())
         if log.isEmpty { m.addItem(NSMenuItem(title: "No dreams yet. Put him to bed!", action: nil, keyEquivalent: "")) }
         for d in log.prefix(8) { m.addItem(NSMenuItem(title: "\(f.string(from: d.at)): \(d.diary)", action: nil, keyEquivalent: "")) }
         if !log.isEmpty { m.addItem(.separator()); let i = NSMenuItem(title: "Tell Me Your Last Dream", action: #selector(retellItem), keyEquivalent: ""); i.target = self; m.addItem(i); m.addItem(NSMenuItem(title: "\(store.s.dreams.count) dreams so far", action: nil, keyEquivalent: "")) }
         top.submenu = m; return top
     }
     @objc private func retellItem() { retell() }
+    @objc private func flip() { Feature.dreams.on.toggle(); if !Feature.dreams.on { dream = nil } }
 }
