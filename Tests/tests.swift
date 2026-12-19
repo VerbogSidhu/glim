@@ -95,13 +95,6 @@ import Foundation
   let cs = Cider.parse(Data(cj.utf8)); ok(cs?.name == "Song A" && cs?.artist == "Band" && cs?.genre == "Rock" && cs?.length == 200.5 && cs?.position == 12.5 && cs?.id == "123" && cs?.artwork?.absoluteString == "https://x/300x300bb.jpg", "reads what Cider is playing")
   ok(cs?.asPlayerInfo["Total Time"] as? Double == 200_500 && cs?.asPlayerInfo["Player State"] as? String == "Paused", "Cider's song reads like Music's")
   ok(Cider.parse(Data(#"{"status":"ok","info":{}}"#.utf8)) == nil && Cider.parse(Data("nope".utf8)) == nil, "nothing loaded in Cider is no song")
-  let tj = #"{"track":{"name":"Song A","listeners":"4321","userplaycount":"57","userloved":"1","toptags":{"tag":[{"name":"shoegaze"},{"name":"rock"}]}}}"#
-  ok(LastFM.parseSong(Data(tj.utf8)) == LastFM.Song(plays: 57, loved: true, listeners: 4321, tags: ["shoegaze", "rock"]), "reads Last.fm's song facts")
-  ok(LastFM.parseSong(Data(#"{"track":{"listeners":"9","toptags":{"tag":{"name":"solo"}}}}"#.utf8))?.tags == ["solo"], "a list of one tag still counts")
-  ok(LastFM.parseUser(Data(#"{"user":{"playcount":"48213","registered":{"unixtime":"1300000000"}}}"#.utf8))?.scrobbles == 48213, "reads scrobble count")
-  ok(LastFM.parseArtists(Data(#"{"topartists":{"artist":[{"name":"A"},{"name":"B"}]}}"#.utf8)) == ["A", "B"] && LastFM.parseSimilar(Data(#"{"similarartists":{"artist":[{"name":"C"}]}}"#.utf8)) == ["C"], "reads artist lists")
-  ok(LastFM.milestone(from: 1990, to: 2004) == 2000 && LastFM.milestone(from: 2004, to: 2900) == nil && LastFM.milestone(from: 9_990, to: 10_010) == 10_000 && LastFM.milestone(from: 10_500, to: 11_200) == nil && LastFM.milestone(from: 0, to: 5000) == nil, "scrobble milestones")
-  ok(LastFM.songURL(name: "Song A", artist: "Band/X")?.absoluteString == "https://www.last.fm/music/Band%2FX/_/Song+A", "links a song on Last.fm")
 
   // random happenings
   var deck = HappeningDeck(); var seen: [Happening] = []
