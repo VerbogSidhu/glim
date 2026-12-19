@@ -26,12 +26,12 @@ import AppKit
     /// Two things to cook, or one to start the pot with (the next comes from the menu).
     func begin(_ fs: [Food]) {
         if phase == .wait, fs.count == 1, !pot.contains(fs[0]) { queue = fs; next(.toss); return }
-        guard !on, d.able, d.onFloor, d.play.game == nil, let f = d.floorFrame else { if !d.onFloor { say(["Put me down first! I can't cook up here.", "Floor first, then cooking :3"]) }; return }
+        guard !on, d.able, d.onFloor, d.play.game == nil, let f = d.floorFrame else { if !d.onFloor { say(["Put me down first! I can't cook up here.", "Floor first, then cooking."]) }; return }
         d.calm(); d.play.stop(); d.store.settleTastes()
         side = d.spot.x < f.midX ? 1 : -1; spot = CGPoint(x: max(f.minX + 40, min(f.maxX - 40, d.spot.x + side * 54)), y: d.spot.y + 30)
         if abs(spot.x - d.spot.x) < 30 { side = -side; spot.x = d.spot.x + side * 54 } // up against the edge: the other side
         pot = []; queue = fs; made = nil; splash = 0; next(.set); Sound.shared.play(.pop)
-        say(["Cooking time! :3", "*ties on an invisible apron*", "Chef \(d.store.s.name), reporting for duty!", "Ooh, are we cooking? We're cooking!"])
+        say(["Cooking time! Goggles on. Safety first.", "*ties on an invisible apron*", "Chef \(d.store.s.name), reporting for duty!", "Ooh, are we cooking? We're cooking!"])
     }
     func stop() { phase = .off; potSprite.hide(); bit.hide(); queue = []; pot = [] }
 
@@ -75,19 +75,19 @@ import AppKit
         let n = f.title.lowercased()
         switch d.store.opinion(f) {
         case .yuck: feel(.squint, .wobble, 2, .sweat); say(["...\(n)? In MY pot? Hmph. Fine.", "Ew, \(n). It'd better be hiding in something good.", "\(f.title)?! *holds nose* okay. Okay."])
-        case .favourite: feel(.heart, .grin, 1.8, .love); say(["\(f.title)! My FAVOURITE goes in :3", "Ooh, \(n)! Great start."])
-        case .likes, .craving: feel(.sparkle, .grin); say(["\(f.title)! Good choice :3", "Yes, \(n)! *wiggle*", "\(f.title)! You know me so well."])
-        default: feel(.happy, .smile, 1); say(Food.crops.contains(f) ? ["Fresh from our garden!", "\(f.title), from our very own pots!"] : ["In you go, \(n)!", "*plop*", "\(f.title)! Splish :3", "Bye bye, \(n). See you in a minute."])
+        case .favourite: feel(.heart, .grin, 1.8, .love); say(["\(f.title)! My FAVOURITE goes in!", "Ooh, \(n)! Great start."])
+        case .likes, .craving: feel(.sparkle, .grin); say(["\(f.title). Good choice.", "Yes, \(n)! *wiggle*", "\(f.title)! You know me so well."])
+        default: feel(.happy, .smile, 1); say(Food.crops.contains(f) ? ["Fresh from our garden!", "\(f.title), from our very own pots!"] : ["In you go, \(n)!", "*plop*", "\(f.title)! Splish.", "Bye bye, \(n). See you in a minute."])
         }
     }
     /// One thing in, waiting for you to pick the next from the menu.
     private func waiting() {
         if at(0.2), let a = pot.first {
             let s = d.store.s, maybe = Food.dishes.filter { !s.knows($0) && $0.recipe?.contains(a) == true }.randomElement()?.parts.first { $0 != a }
-            if let m = maybe, Bool.random() { say(["Hmm... I bet \(a.title.lowercased()) and \(m.title.lowercased()) would be friends :3", "My whiskers say: \(m.title.lowercased()). Don't ask how."]) }
-            else { say(["What else goes in? Pick from my menu :3", "One more thing! *peers into the pot*", "It's lonely in there. Add a friend?"]) }
+            if let m = maybe, Bool.random() { say(["Hmm... I bet \(a.title.lowercased()) and \(m.title.lowercased()) would be friends.", "My whiskers say: \(m.title.lowercased()). Don't ask how."]) }
+            else { say(["What else goes in? Pick from my menu.", "One more thing! *peers into the pot*", "It's lonely in there. Add a friend?"]) }
         }
-        if at(25) { feel(.sleepy, .small, 2); say(["*stares at the pot*", "Still waiting... :3"]) }
+        if at(25) { feel(.sleepy, .small, 2); say(["*stares at the pot*", "Take your time. I'll wait."]) }
         if age > 45 { say(["Nevermind. I'll put it back for later.", "Pot's going cold. Another time!"]); stop() }
     }
     private func cook() {
@@ -96,7 +96,7 @@ import AppKit
     }
     /// Stir, bob, hum.
     private func stir() {
-        if at(0.3) { say(["Stir stir stir~", "*hums a cooking song*", "Secret ingredient: love. And crumbs.", "Bubble bubble :3", "Don't peek! ...okay you can peek.", "Round and round and round..."]) }
+        if at(0.3) { say(["Stir. Stir. Stir.", "*hums a cooking song*", "Secret ingredient: love. And crumbs.", "Bubble bubble.", "Don't peek! ...okay you can peek.", "Round and round and round..."]) }
         if Int(age / 0.5) != Int(max(0, was) / 0.5) { p.squashV += 5; feel(Int(age / 0.5) % 2 == 0 ? .closed : .happy, .smile, 0.6) }
         if age > 3.4 { next(.pop) }
     }
@@ -110,9 +110,9 @@ import AppKit
         let o = d.store.opinion(m.dish)
         if m.dish == .mysterymush { Sound.shared.play(.hurt); feel(.dots, .wobble, 2.4, .what); say(["...it's looking at me.", "Mystery mush. I'm so sorry.", "I don't know what we made. Neither does it.", "It's... a texture. :<"]); return }
         Sound.shared.play(.gift)
-        if m.fresh { p.hop(110); p.burst(.heart, 5); feel(.sparkle, .grin, 2.4, .bang); say(["I MADE A THING!! \(t)! :3", "New recipe! \(t)! Write it down, write it down!", "\(t)! We're geniuses. Tiny geniuses."]) }
-        else if o == .sneaky, let y = d.store.s.tastes.yuck { feel(.smug, .smile, 2.2); say(["There's \(y.title.lowercased()) in it, isn't there. ...I'll allow it :3", "You can't fool me. But it smells good, so."]) }
-        else if [.favourite, .likes, .fancy, .craving].contains(o) { p.burst(.heart, 3); feel(.heart, .grin, 2.2); say(["\(t)! One of my best ones :3", "\(t)! My tummy's already clapping.", "Ooh, \(t.lowercased()). Yes yes yes."]) }
+        if m.fresh { p.hop(110); p.burst(.heart, 5); feel(.sparkle, .grin, 2.4, .bang); say(["I MADE A THING! \(t)!", "New recipe! \(t)! Write it down, write it down!", "\(t)! We're geniuses. Tiny geniuses."]) }
+        else if o == .sneaky, let y = d.store.s.tastes.yuck { feel(.smug, .smile, 2.2); say(["There's \(y.title.lowercased()) in it, isn't there. ...I'll allow it.", "You can't fool me. But it smells good, so."]) }
+        else if [.favourite, .likes, .fancy, .craving].contains(o) { p.burst(.heart, 3); feel(.heart, .grin, 2.2); say(["\(t)! Golden. Not burnt. Golden.", "\(t)! My tummy's already clapping.", "Ooh, \(t.lowercased()). Yes yes yes."]) }
         else { p.burst(.spark, 5); feel(.happy, .grin, 2); say(["\(t), perfected.", "\(t)! Just like last time. Better, even.", "Ta-da! \(t)!"]) }
     }
     /// A chef's taste, sometimes. It doesn't come out of the pantry.
@@ -121,8 +121,8 @@ import AppKit
         bit.draw(KitchenArt.held(m.dish), at: CGPoint(x: spot.x, y: spot.y + 60))
         if at(0.1) {
             if m.dish == .mysterymush { p.start(.refuse, 1.2); feel(.squint, .blep, 1.6); say(["*tiny taste* ...blep. No.", "*sniff* ...I'll let you have this one."]) }
-            else if Double.random(in: 0...1) < 0.6 { p.start(.eat(m.dish), 1.4); Sound.shared.play(.eat); d.store.s.food = min(100, d.store.s.food + 2); say(["Chef's taste! Mmm :3", "*sneaks a nibble* For quality control.", "Just checking it's good. It's good."]) }
-            else { say(["Into the pantry it goes!", "Saved it for you. In the pantry :3", "For later. Don't let me eat it all."]) }
+            else if Double.random(in: 0...1) < 0.6 { p.start(.eat(m.dish), 1.4); Sound.shared.play(.eat); d.store.s.food = min(100, d.store.s.food + 2); say(["Chef's taste! Mmm.", "*sneaks a nibble* For quality control.", "Just checking it's good. It's good."]) }
+            else { say(["Into the pantry it goes!", "Saved it for you. In the pantry.", "For later. Don't let me eat it all."]) }
         }
         if age > 1.8 { next(.done) }
     }
@@ -152,13 +152,13 @@ import AppKit
             let first = NSMenuItem(title: "Put something in the pot", action: nil, keyEquivalent: ""), fm = NSMenu()
             for f in have { let i = NSMenuItem(title: "\(f.title) (\(s.pantry[f.rawValue]!))", action: #selector(chose(_:)), keyEquivalent: ""); i.target = self; i.representedObject = f.rawValue; fm.addItem(i) }
             first.submenu = fm; m.addItem(first)
-            m.addItem(.separator()); add("Psst: try hiding my least favourite in something :3", nil)
+            m.addItem(.separator()); add("Psst: try hiding my least favourite in something. I won't notice. I'll notice.", nil)
         }
         top.submenu = m; return top
     }
     @objc private func chose(_ i: NSMenuItem) { if let r = i.representedObject as? String, let f = Food(rawValue: r) { begin([f]) } }
     @objc private func recipe(_ i: NSMenuItem) { if let r = i.representedObject as? String, let f = Food(rawValue: r), f.parts.count == 2 { begin(f.parts) } }
-    @objc private func quit() { say(["Okay, kitchen's closed :3", "Cleaning up! *clatter*"]); stop() }
+    @objc private func quit() { say(["Okay, kitchen's closed.", "Cleaning up! *clatter*"]); stop() }
     /// He picks: often something he knows, otherwise two things he fancies, never his least favourite if he can help it.
     @objc private func surprise() {
         let s = d.store.s, have = self.have, known = s.knownDishes.filter { $0 != .mysterymush && $0.parts.allSatisfy(have.contains) }

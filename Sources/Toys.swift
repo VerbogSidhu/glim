@@ -48,24 +48,24 @@ import AppKit
         switch k {
         case .bouncy:
             put(.bouncy, CGPoint(x: x(140), y: m.y + 300), r: 12, v: CGVector(dx: side * -120, dy: 100))
-            d.say(["A BOUNCY BALL!! :3", "Boing boing boing! Mine?", "It's so bouncy! Look at it GO."])
+            d.say(["A BOUNCY BALL! It's a real one. I checked.", "Boing boing boing! Mine?", "It's so bouncy! Look at it GO."])
         case .yarn:
             put(.yarn, CGPoint(x: x(150), y: m.y + 260), r: 14, v: CGVector(dx: side * -60, dy: 0))
-            d.say(["YARN. *pupils go huge*", "A ball of yarn! I must... bat it :3", "Ooooh string."])
+            d.say(["YARN. *pupils go huge*", "A ball of yarn! I must... bat it.", "Ooooh string."])
         case .bubbles:
             p.start(.habit(.bubbles), 3.4); d.wait(3.4)
             for i in 0..<9 { d.later(0.35 * Double(i) + 0.3) { [self] in blow() } }
-            d.say(["Bubbles! Pop them before I do :3", "*blows very carefully*", "Bubble time! Don't pop them all. Okay, pop them all."])
+            d.say(["Bubbles! Pop them before I do.", "*blows very carefully*", "Bubble time! Don't pop them all. Okay, pop them all."])
         case .trampoline:
             toys.filter { $0.sort == .tramp }.forEach(remove)
             put(.tramp, CGPoint(x: x(170), y: f.minY), r: 52)
             trampLeft = .random(in: 5...8); trampNext = now + 0.6
-            d.say(["A TRAMPOLINE?! Best day ever :3", "Boing time! Stand back!", "Watch me watch me watch me"])
+            d.say(["A TRAMPOLINE?! Best day ever.", "Boing time! Stand back!", "Watch me watch me watch me"])
         case .snowball:
-            guard Self.wintry else { d.say(["No snow! Can't make a snowball out of nothing... :3"]); return }
+            guard Self.wintry else { d.say(["No snow. Can't make a snowball out of nothing."]); return }
             toys.filter { $0.sort == .snow }.forEach(remove)
             put(.snow, CGPoint(x: x(70), y: f.minY + 7), r: 7)
-            d.say(["Let's roll a big one! :3", "Snowball! It's going to be HUGE.", "Bigger... bigger... *pushes*"])
+            d.say(["Let's roll a big one!", "Snowball! It's going to be HUGE.", "Bigger... bigger... *pushes*"])
         case .fight: startFight()
         }
     }
@@ -111,7 +111,7 @@ import AppKit
             t.sprite.reach(m, t.sort == .tramp ? CGRect(x: t.pos.x - 52, y: t.pos.y, width: 104, height: 34) : CGRect(x: t.pos.x - t.r - 4, y: t.pos.y - t.r - 4, width: t.r * 2 + 8, height: t.r * 2 + 8), t.sort != .bubble && t.sort != .shot && t.sort != .snowman)
         }
         bonks()
-        if tangled > 0 { tangled -= dt; tangle.draw(ToyArt.tangle(now), at: CGPoint(x: d.spot.x, y: d.spot.y + head * 0.4)); if tangled <= 0 { tangle.hide(); d.say(["Free! :3", "*wriggles out* Ta-da!", "I meant to do that."]) } }
+        if tangled > 0 { tangled -= dt; tangle.draw(ToyArt.tangle(now), at: CGPoint(x: d.spot.x, y: d.spot.y + head * 0.4)); if tangled <= 0 { tangle.hide(); d.say(["Free!", "*wriggles out* Ta-da!", "I meant to do that."]) } }
         playWith(dt)
     }
     private func paint(_ t: Toy) {
@@ -186,17 +186,17 @@ import AppKit
         t.pos.x += t.vel.dx * dt; t.pos.y += t.vel.dy * dt
         guard let f = screen(t.pos)?.frame else { pop(t); return }
         if t.pos.y + t.r > f.maxY - 24 || t.pos.x - t.r < f.minX || t.pos.x + t.r > f.maxX || t.pos.y - t.r < (screen(t.pos)?.visibleFrame.minY ?? f.minY) { pop(t); return }
-        if hypot(m.x - t.pos.x, m.y - t.pos.y) < t.r + 5 { pop(t); if roll(0.15) { say(.bubble, ["You popped it! :3", "Hey, that one was mine!", "pop! hehe"]) }; return }
+        if hypot(m.x - t.pos.x, m.y - t.pos.y) < t.r + 5 { pop(t); if roll(0.15) { say(.bubble, ["You popped it!", "Hey, that one was mine!", "pop! hehe"]) }; return }
         for (i, w) in walls.enumerated() where w.insetBy(dx: -t.r, dy: -t.r).contains(t.pos) && !w.insetBy(dx: t.r, dy: t.r).contains(t.pos) && !covered(i, t.pos) { pop(t); return }
     }
     private func pop(_ t: Toy) { guard t.popAt == nil else { return }; t.popAt = now; t.drawnAt = CGPoint(x: -9999, y: 0); if t.sort == .bubble { Sound.shared.play(.pop) } }
-    private func hit(_ t: Toy) { t.vel = .zero; t.popAt = now; t.drawnAt = CGPoint(x: -9999, y: 0); Sound.shared.play(.squelch); let m = NSEvent.mouseLocation; if hypot(m.x - t.pos.x, m.y - t.pos.y) < 40, d.able { p.burst(.heart, 2, y: -30); say(.shot, ["Direct hit! :3", "GOT YOU! >:3", "Bullseye! Snow in your pointer!", "Hehehe. You're all snowy now."], 1, gap: 2) } }
+    private func hit(_ t: Toy) { t.vel = .zero; t.popAt = now; t.drawnAt = CGPoint(x: -9999, y: 0); Sound.shared.play(.squelch); let m = NSEvent.mouseLocation; if hypot(m.x - t.pos.x, m.y - t.pos.y) < 40, d.able { p.burst(.heart, 2, y: -30); say(.shot, ["Direct hit!", "GOT YOU!", "Bullseye! Snow in your pointer!", "Hehehe. You're all snowy now."], 1, gap: 2) } }
     /// Toys dropped on his head.
     private func bonks() {
         let me = d.spot, top = me.y + head
         for t in toys where !t.held && t.popAt == nil && (t.sort == .bouncy || t.sort == .yarn || t.sort == .snow) && t.vel.dy < -300 && abs(t.pos.x - me.x) < 30 && t.pos.y - t.r < top && t.pos.y - t.r > top - 40 {
             t.vel.dy = abs(t.vel.dy) * (t.sort == .bouncy ? 0.8 : 0.3); t.vel.dx += t.pos.x < me.x ? -120 : 120; p.squashV += 6; Sound.shared.play(.boing)
-            guard d.able else { continue }; face(.dizzy, .wobble, 1); say(t.sort, ["bonk :3", "OW. My head. ...again! Do it again!", "Right on the noggin.", "*bonk* hehe"], 0.7, gap: 3)
+            guard d.able else { continue }; face(.dizzy, .wobble, 1); say(t.sort, ["bonk.", "OW. My head. ...again! Do it again!", "Right on the noggin.", "*bonk* hehe"], 0.7, gap: 3)
         }
     }
 
@@ -223,7 +223,7 @@ import AppKit
             let rise = t.pos.y - me.y - head * 0.7
             if rise < 30 { pop(t); p.burst(.spark, 3, color: 0xBFE9FF, y: -40); played(); return }
             d.fling(CGVector(dx: gap * 1.6, dy: min(1200, (2 * 1800 * (rise + 30)).squareRoot()))); p.flip = gap < 0; Sound.shared.play(.jump)
-            d.later(0.25) { [self] in if t.popAt == nil, hypot(t.pos.x - d.spot.x, t.pos.y - d.spot.y - head * 0.7) < t.r + 34 { pop(t); p.burst(.spark, 3, color: 0xBFE9FF, y: -40); say(.bubble, ["Got one! :3", "POP!", "Bubble defeated >:3", "hehe, pop pop"], 0.5) } }
+            d.later(0.25) { [self] in if t.popAt == nil, hypot(t.pos.x - d.spot.x, t.pos.y - d.spot.y - head * 0.7) < t.r + 34 { pop(t); p.burst(.spark, 3, color: 0xBFE9FF, y: -40); say(.bubble, ["Got one!", "POP!", "Bubble defeated. Flawless victory.", "hehe, pop pop"], 0.5) } }
             played(); return
         }
         if t.sort == .snow {
@@ -233,7 +233,7 @@ import AppKit
             t.vel.dx = pushWay * 140; p.flip = pushWay < 0; _ = d.walk(to: t.pos.x - pushWay * (t.r + 18), 150, dt)
             if t.pos.x < f.minX + t.r + 40 || t.pos.x > f.maxX - t.r - 40 { t.vel.dx = 0; pushWay = 0; played() }
             if t.r >= 26 { pushWay = 0; snowman(t); return }
-            say(.snow, ["*push* *push* it's getting BIG :3", "Rolly polly snowball!", "Bigger! BIGGER!", "My paws are cold. Worth it."], 0.25, gap: 12)
+            say(.snow, ["*push* *push* it's getting BIG", "Rolly polly snowball!", "Bigger! BIGGER!", "My paws are cold. Worth it."], 0.25, gap: 12)
             return
         }
         guard abs(gap) < t.r + 24 else {
@@ -246,25 +246,25 @@ import AppKit
         switch t.sort {
         case .bouncy:
             t.vel = CGVector(dx: dir * .random(in: 300...720), dy: .random(in: 500...1000)); p.squashV += 5; p.hop(50); Sound.shared.play(.boing); d.store.bumpedBall()
-            say(.bouncy, ["BOING! :3", "Again! Again!", "Kick! Hehe.", "It went SO high!", "Catch it! ...no, I'll catch it.", "mrrp! >:3"])
+            say(.bouncy, ["BOING!", "Again! Again!", "Kick! Hehe.", "It went SO high!", "Catch it! ...no, I'll catch it.", "Hop! Hop! HOP!"])
         case .yarn:
             t.vel = CGVector(dx: dir * .random(in: 160...340), dy: .random(in: 90...260)); face(.wide, .small, 0.5); Sound.shared.play(.tap)
-            if roll(0.12) { tangled = 3.2; p.start(.stuck, 3.2); face(.dizzy, .wobble, 3); Sound.shared.play(.eek); say(.yarn, ["I'm TANGLED. Help? :3", "This is fine. I'm a yarn burrito now.", "The string won. This time."], 1, gap: 2) }
-            else { say(.yarn, ["*bat* *bat* :3", "Pap pap pap!", "Got it! Lost it. Got it!", "The string is alive!!"]) }
+            if roll(0.12) { tangled = 3.2; p.start(.stuck, 3.2); face(.dizzy, .wobble, 3); Sound.shared.play(.eek); say(.yarn, ["I'm TANGLED. Help?", "This is fine. I'm a yarn burrito now.", "The string won. This time."], 1, gap: 2) }
+            else { say(.yarn, ["*bat* *bat*", "Pap pap pap!", "Got it! Lost it. Got it!", "The string is alive!"]) }
             if t.yarn < 0.18 { rewind(t) }
         default: break
         }
         played()
     }
-    private func played() { chase = nil; fun += 1; restUntil = now + .random(in: 0.4...1.4); if fun >= budget { fun = 0; budget = .random(in: 6...12); restUntil = now + (d.energy == .chill ? .random(in: 40...140) : d.energy == .playful ? .random(in: 15...60) : .random(in: 5...20)); if roll(0.5) { p.start(.habit(.loaf), 4); d.say(["*pant pant* Break time :3", "Okay. Resting. Then MORE.", "Phew! I'm a sweaty loaf."]) } } }
+    private func played() { chase = nil; fun += 1; restUntil = now + .random(in: 0.4...1.4); if fun >= budget { fun = 0; budget = .random(in: 6...12); restUntil = now + (d.energy == .chill ? .random(in: 40...140) : d.energy == .playful ? .random(in: 15...60) : .random(in: 5...20)); if roll(0.5) { p.start(.habit(.loaf), 4); d.say(["*pant pant* Break time.", "Okay. Resting. Then MORE.", "Phew! I'm a sweaty loaf."]) } } }
     private func rewind(_ t: Toy) {
-        rewinding = 3; d.wait(3); p.start(.habit(.sit), 3); say(.yarn, ["Oops, it's all unwound. Rolling it back up :3", "*winds it back up very neatly*"], 1, gap: 1)
+        rewinding = 3; d.wait(3); p.start(.habit(.sit), 3); say(.yarn, ["Oops, it's all unwound. Rolling it back up.", "*winds it back up very neatly*"], 1, gap: 1)
         d.later(3) { [self] in rewinding = 0; t.yarn = 1; t.drawnAt = CGPoint(x: -9999, y: 0); p.start(.happy, 1) }
     }
     private func snowman(_ t: Toy) {
         let at = CGPoint(x: t.pos.x, y: t.pos.y - t.r); remove(t); d.wait(3); p.start(.habit(.snowman), 3); d.puff()
         d.later(2.6) { [self] in put(.snowman, at, r: 26); p.start(.happy, 1.6); p.burst(.heart, 4, y: -30); Sound.shared.play(.done); d.store.s.joy = min(100, d.store.s.joy + 3)
-            d.say(["Look! It's ME! Snow-Glim :3", "A snow-Glim! He has my smile :3", "Built a friend. He's a bit cold."]) }
+            d.say(["Look! It's ME! Snow-Glim.", "A snow-Glim! He needs a hat.", "Built a friend. He's a bit cold."]) }
     }
 
     // MARK: The trampoline
@@ -278,10 +278,10 @@ import AppKit
             tr.sagV += 7; Sound.shared.play(.boing); p.squashV += 6
             if trampLeft > 0 {
                 trampLeft -= 1; bounces += 1; d.wait(2)
-                if trampLeft == 0 { d.fling(CGVector(dx: (me.x < (d.floorFrame?.midX ?? 0) ? 1 : -1) * 260, dy: 760)); d.later(1.2) { [self] in p.start(.dizzy, 1.4); d.say(["Again later! My tummy's wobbly :3", "10 out of 10. The judges agree.", "That was the BEST."]) }; restUntil = now + 4; return }
+                if trampLeft == 0 { d.fling(CGVector(dx: (me.x < (d.floorFrame?.midX ?? 0) ? 1 : -1) * 260, dy: 760)); d.later(1.2) { [self] in p.start(.dizzy, 1.4); d.say(["Again later! My tummy's wobbly.", "10 out of 10. The judges agree.", "That was the BEST."]) }; restUntil = now + 4; return }
                 d.fling(CGVector(dx: (tr.pos.x - me.x) * 2, dy: .random(in: 950...1350)))
                 let tricks: [Trick] = [.backflip, .spin, .tumble]; if roll(0.7) { let k = tricks.randomElement()!; d.later(0.2) { [self] in p.start(.trick(k, true), k.length) } }
-                if bounces == 2 || roll(0.2) { d.later(0.4) { [self] in say(.tramp, ["WHEEEE :3", "I can see the whole desktop!", "Higher! HIGHER!", "Am I flying? I'm flying.", "Triple backflip! (it was one)", "Look at me look at me :3"], 1, gap: 2.5) } }
+                if bounces == 2 || roll(0.2) { d.later(0.4) { [self] in say(.tramp, ["WHEEEE", "I can see the whole desktop!", "Higher! HIGHER!", "Am I flying? I'm flying.", "Triple backflip! (it was one)", "Look at me look at me"], 1, gap: 2.5) } }
             } else if -lastVy > 420 || d.vy > 420 { d.fling(CGVector(dx: (tr.pos.x - me.x) * 1.2, dy: max(-lastVy, d.vy) * 0.82)) } // dropped on it: a few dying boings
             return
         }
@@ -305,12 +305,12 @@ import AppKit
         let m = NSEvent.mouseLocation, me = d.spot, from = CGPoint(x: me.x + (m.x < me.x ? -24 : 24), y: me.y + head * 0.6), T = max(0.5, min(1.2, hypot(m.x - from.x, m.y - from.y) / 750))
         p.flip = m.x < me.x; p.squashV -= 5; Sound.shared.play(.jump)
         put(.shot, from, r: 6, v: CGVector(dx: (m.x - from.x) / T, dy: (m.y - from.y) / T + 0.5 * Self.g * T))
-        if fightLeft == 0 { d.later(1.6) { [self] in d.say(["Truce? :3", "I win the snowball fight. Obviously.", "Okay okay, my paws are frozen."]) } }
+        if fightLeft == 0 { d.later(1.6) { [self] in d.say(["Truce?", "I win the snowball fight. Obviously.", "Okay okay, my paws are frozen."]) } }
     }
     private func startFight() {
-        guard Self.wintry, d.able else { d.say(["No snow... I'll throw a pretend one. *fwoosh* :3"]); return }
+        guard Self.wintry, d.able else { d.say(["No snow... I'll throw a pretend one. *fwoosh*"]); return }
         fightLeft = .random(in: 3...5); fightNext = now + 1.2; nextFight = now + .random(in: 1500...3000); p.start(.crouch, 1)
-        d.say(["SNOWBALL FIGHT! Hold still >:3", "Incoming! :3", "You can't dodge me forever!"])
+        d.say(["SNOWBALL FIGHT! Hold still.", "Incoming!", "You can't dodge me forever!"])
     }
 
     // MARK: Menu
@@ -323,11 +323,11 @@ import AppKit
         }
         if any { m.addItem(.separator()); let t = NSMenuItem(title: "Put the Toys Away", action: #selector(away), keyEquivalent: ""); t.target = self; m.addItem(t) }
         m.addItem(.separator()); m.addItem(perch.item())
-        m.addItem(NSMenuItem(title: "Psst: you can throw them too :3", action: nil, keyEquivalent: ""))
+        m.addItem(NSMenuItem(title: "Psst: you can throw them too.", action: nil, keyEquivalent: ""))
         top.submenu = m; return top
     }
     @objc private func chose(_ i: NSMenuItem) { if let r = i.representedObject as? String, let k = Kind(rawValue: r) { give(k) } }
-    @objc private func away() { if any { d.puff() }; tidy(); Sound.shared.play(.pop); if d.able { d.say(["All tidy! :3", "Toys away. For now >:3"]) } }
+    @objc private func away() { if any { d.puff() }; tidy(); Sound.shared.play(.pop); if d.able { d.say(["All tidy!", "Toys away. For now."]) } }
 }
 
 /// A see-through panel for one toy. Clicks pass through unless the pointer is right on it, so it can be picked up and thrown.

@@ -31,7 +31,7 @@ import Foundation
   C.tune = ("Moonlight Drive", "The Lanterns", "Jazz")
   let mus = C.topics(s, .content, noon).first { $0.name == "music" }?.lines ?? []
   ok(mus.contains { $0.contains("Moonlight Drive") } && mus.contains { $0.contains("The Lanterns") } && mus.contains { $0.contains("Jazz") }, "talks about what's playing, who it's by and what kind it is")
-  s.heart.songs = ["Moonlight Drive\tThe Lanterns": 9]; ok(C.music("Moonlight Drive", "The Lanterns", "", s).contains("OUR SONG! Our song is on! :3"), "knows when it's our song")
+  s.heart.songs = ["Moonlight Drive\tThe Lanterns": 9]; ok(C.music("Moonlight Drive", "The Lanterns", "", s).contains("OUR SONG! Our song is on!"), "knows when it's our song")
   C.tune = nil; ok(C.topics(s, .content, noon).contains { $0.name == "quiet" } && !C.topics(s, .content, noon).contains { $0.name == "music" }, "notices when nothing's playing")
   C.perched = true; ok(C.topics(s, .content, noon).contains { $0.name == "perch" }, "knows when he's sitting on a window"); C.perched = false
 

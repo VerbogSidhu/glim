@@ -25,7 +25,7 @@ struct BookTray: View {
         VStack(spacing: 6) {
             ScrollView { VStack(alignment: .leading, spacing: 6) { ForEach(Entry.Page.allCases, id: \.self) { p in
                 let f = store.filled(p)
-                HStack { PixelText(p.title, Ink.dark); Spacer(); Text(f.got == f.of ? "All found! :3" : "\(f.got) of \(f.of)").font(typed(11.5, bold: true)).foregroundStyle(Color(Ink.red)) }.padding(.top, 4)
+                HStack { PixelText(p.title, Ink.dark); Spacer(); Text(f.got == f.of ? "All found!" : "\(f.got) of \(f.of)").font(typed(11.5, bold: true)).foregroundStyle(Color(Ink.red)) }.padding(.top, 4)
                 grid(Entry.on(p), columns: 5, cell: CGSize(width: 62, height: 42), picked: entry, tag: { let n = store.count($0); return n > 0 ? "x\(n)" : "?" }) { e in
                     let i = BookArt.icon(e); Pixel(store.has(e) ? i : BookArt.shadow(i), min(2, 58 / Double(i.w), 40 / Double(i.h)))
                 } pick: { entry = $0 }

@@ -95,7 +95,7 @@ final class BoopPatrol: MiniGame {
         let gain = (up[i].kind == 1 ? 3 : 1) + min(2, combo / 10)
         score += gain; combo += 1; cheer = 0.3; sound(up[i].kind == 1 ? .coin : .boop)
         words.add(up[i].kind == 1 ? "+\(gain)!" : "BOOP", hx(h), 72, up[i].kind == 1 ? 0xFFE27A : 0xFFFFFF)
-        if combo > 0, combo % 8 == 0 { chat.say(["boop boop boop", "bap bap :3", "unstoppable", "hehe", "paws of justice"]) }
+        if combo > 0, combo % 8 == 0 { chat.say(["boop boop boop", "bap bap", "unstoppable", "hehe", "paws of justice"]) }
     }
     override func press(_ k: GameKey) { switch k { case .n1: boop(0); case .n2: boop(1); case .n3: boop(2); case .n4: boop(3); default: break } }
     override func click(_ x: Double, _ y: Double) { if y > 60 { boop(max(0, min(3, Int(x / 42)))) } }
@@ -178,7 +178,7 @@ final class MrrpMelody: MiniGame {
         let perfect = off < 0.065, gain = (perfect ? 3 : 1) + combo / 20
         score += gain; words.add(perfect ? "PURRFECT" : "NYA", ring, y(pitch) - 12, perfect ? 0xFFE27A : 0xFFFFFF)
         sound(combo % 6 == 0 ? (Bool.random() ? .mrrp : .nya) : .tone(pitch))
-        if combo > 0, combo % 12 == 0 { chat.say(["la la la :3", "mrrrrp!", "encore!!", "i'm a star", "purr purr"]) }
+        if combo > 0, combo % 12 == 0 { chat.say(["la la la", "mrrrrp!", "encore!!", "i'm a star", "purr purr"]) }
     }
     override func press(_ k: GameKey) { if k == .action { tap() } }
     override func click(_ x: Double, _ y: Double) { tap() }
@@ -231,7 +231,7 @@ final class SockDrawer: MiniGame {
         if cards[a] == cards[b] {
             done.formUnion([a, b]); open = []; streak += 1; score += streak; cheer = 0.6; sound(.coin)
             let at = cell(b); words.add(streak > 1 ? "+\(streak)" : "+1", Double(at.x + 12), Double(at.y))
-            if streak >= 3 { chat.say(["a pair :3", "matchy matchy", "socks!!", "sniff sniff... yes", "toasty toes"]) }
+            if streak >= 3 { chat.say(["a pair", "matchy matchy", "socks!!", "sniff sniff... yes", "toasty toes"]) }
             if done.count == cards.count { score += 5; deal = 1; sound(.done); chat.say(["all paired!", "drawer: tidy", "more socks pls", "i love laundry day"]) }
         } else { wait = 0.75; streak = 0; huh = 0.75; sound(.boing); if Int.random(in: 0..<3) == 0 { chat.say(["hmm..", "not twins", "close!", "that one's a liar"]) } }
     }
@@ -305,7 +305,7 @@ final class WigglePounce: MiniGame {
         got = off < 9
         if got {
             let perfect = off < 3.5; score += perfect ? 2 : 1; sound(.coin); words.add(perfect ? "PERFECT" : "GOT IT", to, 70)
-            chat.say(["got it :3", "mine!!", "gentle paws", "friend caught", "hehe wiggle power"])
+            chat.say(["got it", "mine!!", "gentle paws", "friend caught", "hehe wiggle power"])
         } else {
             misses += 1; sound(.boing); home = .random(in: 62...150)
             chat.say(["hm?", "where'd it go", "i meant that", "it cheated", "too much wiggle"])
@@ -378,7 +378,7 @@ final class WheresSqueak: MiniGame {
     private func pick(_ s: Int) {
         guard phase == .pick, !over, let cup = slot.firstIndex(of: s) else { return }
         chosen = cup; right = cup == squeakCup; phase = .reveal; clock = 1.3
-        if right { score += 1; sound(.coin); words.add("SQUEAK!", xs[s], 56); if round % 3 == 0 || round > 6 { chat.say(["found u :3", "squeak squeak", "hehe gotcha", "best friend", "boop the mouse"]) } }
+        if right { score += 1; sound(.coin); words.add("SQUEAK!", xs[s], 56); if round % 3 == 0 || round > 6 { chat.say(["found you", "squeak squeak", "hehe gotcha", "best friend", "boop the mouse"]) } }
         else { lives -= 1; sound(.eek); chat.say(["empty..", "sneaky mouse", ":<", "he was right there", "cups are liars"]) }
     }
     override func press(_ k: GameKey) { switch k { case .n1: pick(0); case .n2: pick(1); case .n3: pick(2); default: break } }

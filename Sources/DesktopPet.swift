@@ -669,7 +669,7 @@ import SwiftUI
         if Self.trace { print("UP") }
         napping = false; world.hushed = false
         guard able, state == .ground, napFor > 20 || Self.trace else { return }
-        pet.start(.habit(.yawn), Habit.yawn.length); talk(["*yaaawn* All done? :3", "Mmf. Did I miss the ending?", "*stretches* Hi again :3", "I wasn't asleep. I was resting my glow."], always: true)
+        pet.start(.habit(.yawn), Habit.yawn.length); talk(["*yaaawn* All done?", "Mmf. Did I miss the ending?", "*stretches* Hi again.", "I wasn't asleep. I was resting my glow."], always: true)
     }
     /// Asleep behind something, with nothing that needs a smooth picture.
     var resting: Bool { napping && state == .ground && !pet.busy && pet.lift <= 0 }
