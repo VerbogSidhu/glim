@@ -291,6 +291,7 @@ enum Chatter {
     static func music(_ song: String, _ artist: String, _ genre: String, _ s: Save) -> [String] {
         let by = artist.isEmpty ? "" : " by \(artist)"
         var l = ["Ooh, \"\(song)\". Good choice :3", "I'm vibing to \"\(song)\" so hard right now.", "*bops to the beat*", "Turn it up a bit? For me? Just a smidge.", "This song makes my tail light go blinky.", "Is this a dancing song? Everything's a dancing song if you try.", "I'm learning the words. Mostly the \"oooh\" bits.", "\"\(song)\"\(by). Adding it to my list :3", "My ears are very happy right now.", "*taps foot* *taps other foot* *taps both feet*", "You have good taste. In music AND lanterns."]
+        if let f = SongTalk.fan(artist) { l += SongTalk.idle(f, song: song) }
         if !artist.isEmpty { l += ["\(artist) again? I'm becoming a fan.", "Is \(artist) your favourite? They might be mine now.", "I'd like to meet \(artist). I'd say mrrp."] }
         if let top = s.heart.topSong, top.name == song { l.append("OUR SONG! Our song is on! :3") }
         let g = genre.lowercased()
