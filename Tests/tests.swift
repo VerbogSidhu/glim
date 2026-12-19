@@ -91,7 +91,7 @@ import Foundation
   ok(q9.musing() != nil, "he can bring up old times")
   let back = Save.read(try! JSONEncoder().encode(q9.s)); ok(back?.life.memories["bomb"]?.count == 2, "memories are saved")
   personalityTests(ok); voiceTests(ok); chatterTests(ok)
-  collectionTests(ok); arcadeTests(ok); dreamTests(ok); photoTests(ok); tasteTests(ok)
+  collectionTests(ok); arcadeTests(ok); dreamTests(ok); photoTests(ok); tasteTests(ok); quirkTests(ok)
   var dressed = Save(); dressed.worn = [.crown, .shades, .scarf]
   ok(Brain.context(dressed).contains { $0.contains("Fashion") || $0.contains("outfit") } && Brain.context(dressed).contains { $0.contains("cool") || $0.contains("Can't see") }, "what he's wearing gives him things to say")
 
