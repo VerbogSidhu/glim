@@ -7,12 +7,12 @@ import Foundation
 enum Feeling: String, Codable, CaseIterable {
     case calm, bouncy, cuddly, cheeky, dreamy, smug, curious, pouty, grumpy
     /// Short enough for the paper name tag.
-    var tag: String { switch self { case .calm: "Content"; case .bouncy: "Bouncy!"; case .cuddly: "Cuddly :3"; case .cheeky: "Up to something"; case .dreamy: "Daydreaming"; case .smug: "Very smug"; case .curious: "Curious"; case .pouty: "Pouting"; case .grumpy: "Grumpy" } }
+    var tag: String { switch self { case .calm: "Content"; case .bouncy: "Bouncy!"; case .cuddly: "Cuddly"; case .cheeky: "Up to something"; case .dreamy: "Daydreaming"; case .smug: "Very smug"; case .curious: "Curious"; case .pouty: "Pouting"; case .grumpy: "Grumpy" } }
     var lines: [String] {
         switch self {
-        case .calm: ["Hm hm hmm :3", "*sits nicely*", "This is nice. Just this.", "I'm a very calm creature today."]
-        case .bouncy: ["I can't sit still! Boing!", "Everything is SO fun today!", "Let's do a thing! Any thing!", "*vibrates* :3", "I have so much glow right now."]
-        case .cuddly: ["Can I sit closer? Closer. Closer :3", "Pat me. It's for science.", "I like being near you.", "*leans on your window*", "mrrp."]
+        case .calm: ["Hm hm hmm.", "*sits nicely*", "This is nice. Just this.", "I'm a very calm creature today."]
+        case .bouncy: ["I can't sit still! Boing!", "Everything is SO fun today!", "Let's do a thing! Any thing!", "*vibrates*", "I have so much glow right now."]
+        case .cuddly: ["Can I sit closer? Closer. Closer.", "Pat me. It's for science.", "I like being near you.", "*leans on your window*", "mrrp."]
         case .cheeky: ["I did something. Not telling :3", "Hehehe.", "Don't check your trash. No reason.", "I'm being good. Look at my innocent face.", "Bet I could hide in your Dock."]
         case .dreamy: ["Do stars get sleepy?", "What if the cursor is a tiny bird...", "I was thinking about clouds again.", "*stares into the distance*", "If I had a boat I'd call it Toast."]
         case .smug: ["I'm the best pet on this computer. Fact :3", "Nailed it. Whatever it was.", "Admire me. Go on.", "I'm kind of a big deal.", "Heh. Too easy."]
@@ -130,17 +130,17 @@ extension PetStore {
         s.heart.tosses += 1; lean("toss", 0.6)
         if s.heart.tosses > 3, Double.random(in: 0...1) < 0.3 { s.heart.kindness = max(0, s.heart.kindness - 0.5) }
         if Double.random(in: 0...1) < 0.7 { feel(.bouncy, minutes: 10); return nil } else { feel(.grumpy, minutes: 8) }
-        return s.heart.tosses > 10 ? ["You throw me a LOT. ...Again! Again!", "I've been thrown \(s.heart.tosses) times. I'm basically a frisbee :3"].randomElement() : ["My lantern's all sloshy now.", "Rude! ...Fun, but rude."].randomElement()
+        return s.heart.tosses > 10 ? ["You throw me a LOT. ...Again! Again!", "I've been thrown \(s.heart.tosses) times. I'm keeping a list."].randomElement() : ["My lantern's all sloshy now.", "Rude! ...Fun, but rude."].randomElement()
     }
     /// Head pats. A pout can be patted away.
     func patted() -> String? {
         guard s.form != .egg, !s.dim, !s.asleep else { return nil }
         if feeling == .pouty || feeling == .grumpy {
             s.heart.sulk += 1
-            if s.heart.sulk >= 6 { feel(.cuddly, minutes: 30); return ["...Fine. You're forgiven :3", "Okay, okay. I can't stay mad at you.", "Hmph. That was a good pat. We're friends again."].randomElement() }
+            if s.heart.sulk >= 6 { feel(.cuddly, minutes: 30); return ["...Fine. You're forgiven. This time.", "Okay, okay. I can't stay mad at you.", "Hmph. That was a good pat. We're friends again."].randomElement() }
             return s.heart.sulk == 1 ? ["Hmph. Keep going.", "Don't think this fixes everything."].randomElement() : nil
         }
-        if feeling == .cuddly, Double.random(in: 0...1) < 0.12 { return ["mrrrp :3", "*purrs in lantern*", "Yes. More of that.", "Right behind the ears. Perfect."].randomElement() }
+        if feeling == .cuddly, Double.random(in: 0...1) < 0.12 { return ["mrrrp.", "*purrs in lantern*", "Yes. More of that.", "Right behind the ears. Perfect."].randomElement() }
         return nil
     }
 
@@ -180,12 +180,12 @@ extension PetStore {
         if s.heart.seenHour != stamp { s.heart.seenHour = stamp; s.heart.hours[h] += 1 }
         if s.heart.lastDay != PetStore.stamp(t) { s.heart.lastDay = PetStore.stamp(t); s.heart.days += 1 }
         guard gap > 4 * 3600, gap < 1e8, !s.dim, !away else { return nil }
-        if gap > 2 * 86400 { feel(.pouty, minutes: 15); return ["You were gone for DAYS. I counted. ...I missed you :3", "\(Int(gap / 86400)) whole days! Where did you go?! Hmph.", "Oh! You're back! I wasn't worried. At all."].randomElement() }
-        if gap > 9 * 3600, h < 11 { return ["Morning! I kept the desktop warm for you :3", "You're up! Hi hi hi!", "Good morning! I dreamt about snacks."].randomElement() }
+        if gap > 2 * 86400 { feel(.pouty, minutes: 15); return ["You were gone for DAYS. I counted. ...Did you miss me?", "\(Int(gap / 86400)) whole days! Where did you go?! Hmph.", "Oh! You're back! I wasn't worried. At all."].randomElement() }
+        if gap > 9 * 3600, h < 11 { return ["Morning! I kept the desktop warm for you.", "You're up! Hi hi hi!", "Good morning! I dreamt about snacks."].randomElement() }
         let usual = s.heart.usualHours
-        if !usual.isEmpty, !usual.contains(where: { abs($0 - h) <= 1 }), s.heart.hours[h] * 20 < s.heart.hours.reduce(0, +) { return h >= 22 || h < 5 ? "You're never on this late! What's going on?" : "Ooh, you don't usually come by now. Surprise visit :3" }
-        if usual.contains(h) { return ["Right on time! You always show up around now.", "There you are. Same time as always :3"].randomElement() }
-        return ["You're back! Missed you :3", "Welcome back! I saved you a spot.", "Hi again!"].randomElement()
+        if !usual.isEmpty, !usual.contains(where: { abs($0 - h) <= 1 }), s.heart.hours[h] * 20 < s.heart.hours.reduce(0, +) { return h >= 22 || h < 5 ? "You're never on this late! What's going on?" : "Ooh, you don't usually come by now. Surprise visit." }
+        if usual.contains(h) { return ["Right on time! You always show up around now.", "There you are. Same time as always."].randomElement() }
+        return ["You're back! Did you miss me?", "Welcome back! I saved you a spot.", "Hi again!"].randomElement()
     }
 
     /// A song started. Returns something to say if it's one he knows well.
@@ -197,10 +197,10 @@ extension PetStore {
         lean("song", 0.12)
         guard s.form != .egg, !s.dim, !s.asleep else { return nil }
         if let top = s.heart.topSong, top.name == name, top.artist == artist, n >= 5 {
-            if wasTop?.name != name, n >= 6 { return "\"\(name)\" is officially your most played song with me now. Big moment :3" }
-            if Double.random(in: 0...1) < 0.5 { return ["OUR SONG! :3", "\"\(name)\" again! It's our song, you know.", "I know every beat of this one now. Play \(n)!", "This is the one. Our one."].randomElement() }
+            if wasTop?.name != name, n >= 6 { return "\"\(name)\" is officially your most played song with me now. Big day." }
+            if Double.random(in: 0...1) < 0.5 { return ["OUR SONG!", "\"\(name)\" again! It's our song, you know.", "I know every beat of this one now. Play \(n)!", "This is the one. Our one."].randomElement() }
         }
-        if [10, 25, 50, 100].contains(n) { return "That's \(n) times you've played me \"\(name)\". I keep a list :3" }
+        if [10, 25, 50, 100].contains(n) { return "That's \(n) times you've played me \"\(name)\". I keep a list." }
         if key == s.heart.firstSong, n > 1, Double.random(in: 0...1) < 0.5 { return "This was the very first song you ever played me. Aww." }
         if n == 1, s.heart.songs.count > 20, Double.random(in: 0...1) < 0.15 { return "Never heard this one before. New song for the list!" }
         return nil
@@ -212,22 +212,22 @@ extension Heart {
     static func lines(_ s: Save, _ m: Mood, _ d: Date = Date()) -> [String] {
         let h = s.heart, me = s.nature, k = h.kindness, hour = Calendar.current.component(.hour, from: d)
         var l = [Mood.radiant, .content, .bored].contains(m) ? h.feeling.lines : []
-        if k > 80 { l += ["You're my favourite human. Officially :3", "I've decided you're nice. Permanent decision.", "You take such good care of me."] }
+        if k > 80 { l += ["You're my favourite person on this computer. Officially.", "I've decided you're nice. Permanent decision.", "You take such good care of me."] }
         else if k < 30 { l += ["You could pet me more, you know. Just saying.", "Sometimes I wonder if you forgot about me. :<", "A snack would go a long way. Emotionally."] }
-        if h.lean != s.trait.rawValue, !h.lean.isEmpty { l += ["I think I'm getting \(me.lately). Your fault :3", "I used to be so \(s.trait.title.lowercased()). Look at me now!"] }
+        if h.lean != s.trait.rawValue, !h.lean.isEmpty { l += ["I think I'm getting \(me.lately). Your fault.", "I used to be so \(s.trait.title.lowercased()). Look at me now!"] }
         if let top = h.topSong, top.plays >= 4 { l += ["Our song is still \"\(top.name)\". Just so you know.", "I've been humming \"\(top.name)\" all day."] }
-        if !h.firstSong.isEmpty, let first = h.firstSong.components(separatedBy: "\t").first, h.songs.count > 8 { l.append("Remember the first song you played me? \"\(first)\". Good times :3") }
+        if !h.firstSong.isEmpty, let first = h.firstSong.components(separatedBy: "\t").first, h.songs.count > 8 { l.append("Remember the first song you played me? \"\(first)\". My toe still taps.") }
         if h.songs.count >= 25 { l.append("You've played me \(h.songs.count) different songs. I liked most of them.") }
-        if !h.usualHours.isEmpty, h.usualHours.contains(hour) { l.append("This is your usual time. I like routines :3") }
+        if !h.usualHours.isEmpty, h.usualHours.contains(hour) { l.append("This is your usual time. I like routines.") }
         if h.days >= 7 { l.append("We've hung out on \(h.days) different days! That's a lot of days.") }
         if s.pets >= 200 { l.append("That's \(s.pets) head pats so far. I keep count. Hehe.") }
         if h.tosses >= 5 { l.append(["I'm not saying you have to throw me again. But.", "My favourite hobby? Getting thrown, probably."].randomElement()!) }
         switch me {
-        case .cuddly: l.append("Hug? Hug. Hug :3")
+        case .cuddly: l.append("Hug? Hug. Hug.")
         case .musical: l += ["Put something on? My feet are bored.", "♪ hm hm hmmm ♪ I made that up."]
         case .gluttonous: l.append("Not hungry. Just thinking about snacks. Recreationally.")
         case .brave: l.append("I'm not scared of anything. Except bombs. A bit.")
-        case .shy: l.append("...Hi. Sorry. Hi :3")
+        case .shy: l.append("...Hi. Sorry. Hi.")
         case .cheeky: l.append("I hid something on your desktop. Maybe.")
         case .dreamy: l.append("I had a dream I was a lighthouse.")
         }

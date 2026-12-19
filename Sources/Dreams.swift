@@ -36,34 +36,34 @@ struct Dream: Codable, Equatable {
     static let pals: [String: (name: String, line: String)] = [
         "kitty": ("the ginger kitty", "We napped in a sunbeam the size of a house."), "duckling": ("the duckling", "It taught me to swim. I taught it to glow. Fair trade."),
         "firefly": ("a firefly", "We blinked in Morse code all night. I don't know Morse code."), "bee": ("the busy bee", "It let me hold the honey. Then it wanted it back."),
-        "jellyfish": ("a sky jellyfish", "We wobbled. Just wobbled. It was perfect."), "whale": ("the sky whale", "It let me ride on its head! Whoosh :3"),
+        "jellyfish": ("a sky jellyfish", "We wobbled. Just wobbled. It was perfect."), "whale": ("the sky whale", "It let me ride on its head! Prepare for takeoff!"),
         "dustbunny": ("a dust bunny", "It was the size of a cloud. Very soft. Very rude."), "chicken": ("THAT chicken", "It was huge. It said bawk. I said no."),
         "bird": ("the bird", "It sat on my head again. I let it. Friends do that."), "snail": ("the snail", "We raced. It won. I let it. (I didn't let it.)"),
         "ghost": ("the ghost", "It said boo. I said boo back. Now we're pen pals."), "ufo": ("the UFO", "They beamed me up and gave me a snack. Ten out of ten."),
-        "frog": ("a frog", "It hopped on every lily pad and I hopped after it :3"), "button": ("Button the snail", "Button finally arrived somewhere on time."),
+        "frog": ("a frog", "It hopped on every lily pad and I hopped after it. Hopping buddies."), "button": ("Button the snail", "Button finally arrived somewhere on time."),
         "fennel": ("Fennel the moth", "Fennel and I sat around a lamp and said nice things."), "puddle": ("Puddle", "Puddle splashed me and I splashed back. Twice."), "dot": ("Dot", "Dot showed me a dot. It was a very good dot."),
     ]
 
     /// What he tells you when he wakes up.
     var story: String {
-        if scene.bad, soothed { return one(["I had a wobbly dream, then something warm patted it away. Was that you? :3", "There was a scary bit, but then it turned into hugs. Thank you.", "A bad dream tried to get me. You booped it. My hero :3"]) }
+        if scene.bad, soothed { return one(["I had a wobbly dream, then something warm patted it away. Was that you?", "There was a scary bit, but then it turned into hugs. Thank you.", "A bad dream tried to get me. You booped it. It didn't come back."]) }
         switch scene {
-        case .feast: return one(["I dreamt it rained \(about.lowercased()). I just stood there with my mouth open :3", "I had a dream about \(about.lowercased()). A really, really big one. I ate the whole thing.", "There was a \(about.lowercased()) mountain and I was the mountain climber. And the mountain eater."])
-        case .song: return one(["I dreamt \(about) was playing in the sky and the stars danced. I danced too. Obviously.", "\(about) was in my dream! Turned all the way up. The clouds were bopping :3", "I had \(about) stuck in my dream. Not complaining."])
-        case .flying: return one(["I dreamt I could fly! Tiny wings. Big flaps. :3", "I was flying over the clouds and I wasn't even scared. Okay, a little.", "I flew to the top of the sky and waved at you. Did you see?"])
-        case .you: return one(["I dreamt about you! You were a giant cursor and you booped me. Ten out of ten.", "You were in my dream. We just sat together. It was nice :3", "I dreamt you gave me SO many pats. Can we make that real?"])
+        case .feast: return one(["I dreamt it rained \(about.lowercased()). I just stood there with my mouth open.", "I had a dream about \(about.lowercased()). A really, really big one. I ate the whole thing.", "There was a \(about.lowercased()) mountain and I was the mountain climber. And the mountain eater."])
+        case .song: return one(["I dreamt \(about) was playing in the sky and the stars danced. I danced too. Obviously.", "\(about) was in my dream! Turned all the way up. The clouds were bopping.", "I had \(about) stuck in my dream. Not complaining."])
+        case .flying: return one(["I dreamt I could fly! Tiny wings. Big flaps.", "I was flying over the clouds and I wasn't even scared. Okay, a little.", "I flew to the top of the sky and waved at you. Did you see?"])
+        case .you: return one(["I dreamt about you! You were a giant cursor and you booped me. Ten out of ten.", "You were in my dream. We just sat together. We didn't have to do anything.", "I dreamt you gave me SO many pats. Can we make that real?"])
         case .pal: return one(["I dreamt about \(pal)! \(Dream.pals[about]?.line ?? "We had the best time.")", "\(pal.prefix(1).uppercased() + pal.dropFirst()) was in my dream. \(Dream.pals[about]?.line ?? "It was lovely.")"])
         case .trip: return one(["I dreamt I was back in \(about). It smelled exactly right.", "I went to \(about) in my sleep! Didn't even need to pack.", "\(about) again, in my dream. I brought you a souvenir. It didn't make it out."])
-        case .bath: return one(["I dreamt the whole world was a bubble bath. I was the cleanest I've ever been :3", "I swam in a sea of bubbles. Pop pop pop.", "Bubbles. Everywhere. Best dream."])
-        case .moon: return one(["I sat on the moon and dangled my feet. You could see your house from there.", "The moon let me borrow it for a bit. It's very bouncy up there.", "I dreamt I was on the moon counting stars. I got to eleven :3"])
-        case .giant: return one(["I dreamt I was ENORMOUS. Your windows were tiny. I was gentle. Mostly.", "I was the size of your whole screen. I stepped on a tab. Sorry.", "Big Glim dream. Huge. Everyone said wow. :3"])
-        case .snow: return one(["I dreamt it snowed glitter. I made a snow-Glim. He was handsome.", "Snow dream! I caught a snowflake on my tongue and it tasted like toast.", "Everything was white and soft and I rolled around in it :3"])
-        case .fishing: return one(["I went fishing off a cloud and caught a star. I threw it back. It looked worried.", "I fished in the sky all night. Caught a star, a sock, and a star.", "I caught a star in my dream! It was warm. Like me :3"])
-        case .hats: return one(["I dreamt I wore every hat at once. I was very tall and very fancy.", "Hat dream! I changed hats every second. Fashion :3", "I had a dream about my hats. They were all talking. The \(about.lowercased()) was the loudest."])
-        case .sheep: return one(["I was counting sheep, then I fell asleep in my dream. Is that allowed?", "Sheep dream. I got to \(3 + Int(seed * 7)). Then they all wanted pats.", "The sheep jumped over a fence and then over me. Fluffy :3"])
-        case .coins: return one(["I dreamt I swam in all my coins. Like a very small dragon.", "Coins! A whole pool of them! I did a cannonball :3", "I was rich in my dream. I spent it all on snacks for you."])
-        case .ancestor: return one(["I dreamt about \(about). They said I'm doing great :3", "\(about) visited me in my sleep. Their glow was warm, like a hug.", "I met \(about) in a dream. They told me to look after you."])
-        case .ball: return one(["I dreamt about a ball as big as a house. I bounced on it all night :3", "The ball was huge and I was tiny and we rolled everywhere.", "Ball dream. It was the best ball. It never stopped bouncing."])
+        case .bath: return one(["I dreamt the whole world was a bubble bath. I was the cleanest I've ever been.", "I swam in a sea of bubbles. Pop pop pop.", "Bubbles. Everywhere. Best dream."])
+        case .moon: return one(["I sat on the moon and dangled my feet. You could see your house from there.", "The moon let me borrow it for a bit. It's very bouncy up there.", "I dreamt I was on the moon counting stars. I got to eleven."])
+        case .giant: return one(["I dreamt I was ENORMOUS. Your windows were tiny. I was gentle. Mostly.", "I was the size of your whole screen. I stepped on a tab. Sorry.", "Big Glim dream. Huge. I could see my house from there."])
+        case .snow: return one(["I dreamt it snowed glitter. I made a snow-Glim. He was handsome.", "Snow dream! I caught a snowflake on my tongue and it tasted like toast.", "Everything was white and soft and I rolled around in it."])
+        case .fishing: return one(["I went fishing off a cloud and caught a star. I threw it back. It looked worried.", "I fished in the sky all night. Caught a star, a sock, and a star.", "I caught a star in my dream! It was warm. Like me."])
+        case .hats: return one(["I dreamt I wore every hat at once. I was very tall and very fancy.", "Hat dream! I changed hats every second. Fashion!", "I had a dream about my hats. They were all talking. The \(about.lowercased()) was the loudest."])
+        case .sheep: return one(["I was counting sheep, then I fell asleep in my dream. Is that allowed?", "Sheep dream. I got to \(3 + Int(seed * 7)). Then they all wanted pats.", "The sheep jumped over a fence and then over me. Rude. Fluffy, though."])
+        case .coins: return one(["I dreamt I swam in all my coins. Like a very small dragon.", "Coins! A whole pool of them! I did a cannonball.", "I was rich in my dream. I spent it all on snacks for you."])
+        case .ancestor: return one(["I dreamt about \(about). They said I'm doing great.", "\(about) visited me in my sleep. Their glow was warm, like a hug.", "I met \(about) in a dream. They told me to look after you."])
+        case .ball: return one(["I dreamt about a ball as big as a house. It wasn't a ball. It never is.", "The ball was huge and I was tiny and we rolled everywhere.", "Ball dream. It was the best ball. It never stopped bouncing."])
         case .chase: return one(["I had a wobbly dream. Something big was chasing me. Can I sit near you for a bit? :<", "A giant vacuum chased me in my dream. Vrrrr. I'm okay. I think.", "Bad dream. I was running and running. Hold my paw?"])
         case .dark: return one(["I dreamt it got really dark and I couldn't find you. Don't go anywhere, okay? :<", "My glow went tiny in my dream. Then I woke up and you were here. Phew.", "Everything was dark and quiet. I don't like that one."])
         }
@@ -74,19 +74,19 @@ struct Dream: Codable, Equatable {
         case .feast: ["mmm... more \(about.lowercased())...", "nom... nom...", "*chews in his sleep*"]
         case .song: ["*hums in his sleep*", "mm hm hmm... ♪", "*wiggles to the dream music*"]
         case .flying: ["wheee... zzz...", "*flaps*", "higher..."]
-        case .you: ["mmm... you're here... :3", "*purrs in his sleep*", "pat... pat..."]
+        case .you: ["mmm... you're here...", "*purrs in his sleep*", "pat... pat..."]
         case .pal: ["hi \(pal)...", "zzz... friend...", "*waves in his sleep*"]
         case .trip: ["\(about.lowercased())... zzz...", "*sniff sniff*", "mm... souvenir..."]
-        case .bath: ["pop... pop...", "bubbles... :3", "*splashes*"]
+        case .bath: ["pop... pop...", "bubbles...", "*splashes*"]
         case .moon: ["moon... bouncy...", "*dangles feet*", "zzz... stars..."]
         case .giant: ["I'm... so big...", "*stomp*... sorry...", "zzz... wow..."]
-        case .snow: ["snow... :3", "brrr... zzz...", "*catches a snowflake*"]
+        case .snow: ["snow...", "brrr... zzz...", "*catches a snowflake*"]
         case .fishing: ["got one... zzz...", "*reels in*", "star... shiny..."]
         case .hats: ["fancy... zzz...", "*adjusts hat in his sleep*", "one more hat..."]
-        case .sheep: ["one... two... zzz...", "baa... :3", "\(2 + Int(seed * 5))... zzz..."]
-        case .coins: ["mine... all mine... :3", "*jingle*", "coins... zzz..."]
+        case .sheep: ["one... two... zzz...", "baa...", "\(2 + Int(seed * 5))... zzz..."]
+        case .coins: ["mine... all mine...", "*jingle*", "coins... zzz..."]
         case .ancestor: ["\(about.lowercased())... hi...", "mm... warm...", "*smiles in his sleep*"]
-        case .ball: ["boing... boing...", "ball... :3", "*kicks in his sleep*"]
+        case .ball: ["boing... boing...", "ball...", "*kicks in his sleep*"]
         case .chase: ["nnn... no...", "go away... vrrr...", "*whimpers*"]
         case .dark: ["where'd you go...", "nnn... dark...", "*tiny whimper*"]
         }

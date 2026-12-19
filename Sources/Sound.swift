@@ -223,8 +223,8 @@ enum Wav {
         top.submenu = m; return top
     }
     @objc private func toggle() { guard let s = store else { return }; s.s.sound.toggle(); Sound.shared.enabled = s.s.sound }
-    @objc private func voice() { Sound.voiceOn.toggle(); if Sound.voiceOn { say("I can talk again! :3") } }
+    @objc private func voice() { Sound.voiceOn.toggle(); if Sound.voiceOn { say("I can talk again!") } }
     @objc private func hush() { Hush.on.toggle(); Hush.shared.forget() }
     @objc private func level(_ i: NSMenuItem) { Sound.level = Self.levels[i.tag].1; Sound.shared.play(.mrrp) }
-    @objc private func hi() { say(["mrrp :3", "Hi hi hi! :3", "nya~", "Can you hear me? :3", "*purrs*", "Hehe. That's my voice!", "Hello! It's me. Glim. :3"].randomElement()!) }
+    @objc private func hi() { say(["mrrp.", "Hi hi hi!", "Volume check: perfect.", "Can you hear me?", "*purrs*", "Hehe. That's my voice!", "Hello! It's me. Glim."].randomElement()!) }
 }

@@ -29,22 +29,22 @@ enum Entry: Hashable {
     /// What he wrote next to it, in his own words.
     var note: String {
         switch self {
-        case .visitor(.button): "Slowest friend, best friend. Took all week to say hi :3"
+        case .visitor(.button): "Slow friends. Took all week to say hi."
         case .visitor(.fennel): "Likes my light. I like Fennel. Fair trade."
         case .visitor(.puddle): "Damp and proud of it. Ribbit means hello, I checked."
         case .visitor(.dot): "Nine spots. I've heard about all nine. Twice."
-        case .souvenir(let f): "Brought home from \(f.place.title). It lives on my shelf now :3"
-        case .happening(let h): Entry.notes[h] ?? "Saw this once. Wrote it down so I'd never forget :3"
+        case .souvenir(let f): "Brought home from \(f.place.title). It lives on my shelf now."
+        case .happening(let h): Entry.notes[h] ?? "Saw this once. Wrote it down so I'd never forget."
         }
     }
     private static let notes: [Happening: String] = [
-        .firefly: "A tiny glowy, like me!! We blinked at each other for ages.", .duckling: "Thought I was its mum. I didn't correct it :3",
+        .firefly: "A tiny glowy, like me! We blinked at each other for ages.", .duckling: "Thought I was its mum. I didn't correct it.",
         .kitty: "She booped me first. I booped back. We're even.", .bee: "Bzz. Very busy. Didn't stay for tea.", .dustbunny: "Lives under things. Fast. Fluffy. A bit rude.",
-        .feather: "Floaty. I tickled myself with it. Worth it.", .yarn: "Not a toy. Absolutely a toy.", .button: "I pressed it. I would press it again :3",
+        .feather: "Floaty. I tickled myself with it. Worth it.", .yarn: "Not a toy. Absolutely a toy.", .button: "I pressed it. I regret nothing.",
         .clover: "Four leaves! I'm keeping all the luck. Okay, some for you.", .pebble: "Shiny. Mine. That's the whole note.", .bubblewrap: "Pop. Pop. Pop. Best day of my life.",
         .treasure: "X marked the spot. I marked it back.", .golden: "Everything went gold for a bit. I held very still so it would stay.",
         .whale: "A WHALE. In the SKY. It smiled at me, I'm sure of it.", .meteors: "Made a wish on every single one. You're in most of them.",
-        .rainbow: "Tried to find the end of it. Ran out of desktop.", .aurora: "The sky did a glow. Like me, but enormous :3", .jellyfish: "Wobbly sky jelly. Did not try to eat it. Thought about it.",
+        .rainbow: "Tried to find the end of it. Ran out of desktop.", .aurora: "The sky did a glow. Like me, but enormous.", .jellyfish: "Wobbly sky jelly. Did not try to eat it. Thought about it.",
     ]
 }
 
@@ -94,10 +94,10 @@ enum Decor: String, Codable, CaseIterable, Identifiable {
     /// What he says when it arrives.
     var hello: String {
         switch self {
-        case .fairylights: "Twinkly!! The whole room is twinkly now :3"; case .moonlantern: "A moon! For indoors! I'm in love."; case .discoball: "DISCO BALL. Put a song on. Please. Pleeease."
+        case .fairylights: "Twinkly. The whole room is twinkly now."; case .moonlantern: "A moon! For indoors! I'm in love."; case .discoball: "DISCO BALL. Put a song on. Please. Pleeease."
         case .pennant: "A flag with my face on it! Well. My :3"; case .portrait: "Is that... ME? I look amazing."; case .catclock: "Tick tock, says the kitty. Mrrp, says me."
-        case .fishbowl: "A fish!! I'm calling him Fish."; case .recordplayer: "A record player! For vibes."; case .jellylamp: "A jelly in a jar! Like the sky one, but snuggly."
-        case .box: "A BOX. Best present ever. Can I live in it?"; case .beanbag: "Squishy squishy flop :3"; case .whaleplush: "It's the sky whale!! A tiny one to hug!"
+        case .fishbowl: "A fish! I'm calling him Fish."; case .recordplayer: "A record player! For vibes."; case .jellylamp: "A jelly in a jar! Like the sky one, but snuggly."
+        case .box: "A BOX. Best present ever. Can I live in it?"; case .beanbag: "It's squishy. I flop on it."; case .whaleplush: "It's the sky whale! A tiny one to hug!"
         case .heartrug: "A heart rug! The floor loves us."; case .starrug: "Stars on the floor! Now I can stand on the sky."; case .picnicrug: "Picnic time? Picnic time."
         }
     }
@@ -105,22 +105,22 @@ enum Decor: String, Codable, CaseIterable, Identifiable {
     var pokes: [String] {
         switch self {
         case .fairylights: ["Blink blink. They're copying me.", "Don't tell them, but I'm brighter."]; case .moonlantern: ["Moon says hi. I said hi back.", "Like a tiny me, but rounder."]
-        case .discoball: ["Sparkle sparkle.", "Works better with music. Hint hint :3", "*shimmy*"]; case .pennant: ["Team Glim! Go team!", "Rah rah! That's me!"]
+        case .discoball: ["Sparkle sparkle.", "Works better with music. Hint.", "*shimmy*"]; case .pennant: ["Team Glim! Go team!", "Rah rah! That's me!"]
         case .portrait: ["That's me! Hi, me!", "Good likeness. Could be shinier."]; case .catclock: ["Its eyes follow me. I respect that.", "Is it snack o'clock yet?"]
         case .fishbowl: ["Fish says blub.", "I would never eat Fish. Fish is family."]; case .recordplayer: ["Spin spin spin.", "I'd flip the record, but tiny paws."]
-        case .jellylamp: ["Wobble.", "It's breathing. Is it breathing?"]; case .box: ["If I fits, I sits :3", "This is my box now. Sorry."]
+        case .jellylamp: ["Wobble.", "It's breathing. Is it breathing?"]; case .box: ["It fits. I fit.", "This is my box now. Sorry."]
         case .beanbag: ["*flop*", "It went pfff when I sat on it. Again!"]; case .whaleplush: ["*big hug*", "He remembers me. I think."]
-        case .heartrug, .starrug, .picnicrug: ["Soft paws, soft floor.", "I'm standing on it right now :3"]
+        case .heartrug, .starrug, .picnicrug: ["Soft paws, soft floor.", "I'm standing on it right now."]
         }
     }
     /// Now and then, out of nowhere.
     var muse: String {
         switch self {
-        case .fairylights: "Some of the fairy lights blink when I blink. Coincidence? :3"; case .moonlantern: "Two lanterns in one room. That's a lot of glow."
+        case .fairylights: "Some of the fairy lights blink when I blink. Coincidence?"; case .moonlantern: "Two lanterns in one room. That's a lot of glow."
         case .discoball: "The disco ball is just waiting for a song. So am I."; case .pennant: "Every room needs a flag. Mine has a :3 on it."
         case .portrait: "I keep catching myself in that portrait. Hi again."; case .catclock: "The kitty clock says it's... kitty o'clock."
         case .fishbowl: "Fish and I had a staring contest. Fish won. Fish always wins."; case .recordplayer: "When the record spins I spin too. Solidarity."
-        case .jellylamp: "Night light buddy. The jelly keeps watch :3"; case .box: "I sat in the box for an hour. Best hour."
+        case .jellylamp: "Night light buddy. The jelly keeps watch."; case .box: "I sat in the box for an hour. Best hour."
         case .beanbag: "The beanbag still has my shape in it. Perfect."; case .whaleplush: "Do you think the real whale knows I have a tiny one?"
         case .heartrug: "The heart rug makes my toes happy."; case .starrug: "I'm standing on the stars. Very powerful."; case .picnicrug: "The picnic rug is ready whenever snacks are."
         }
@@ -142,7 +142,7 @@ extension Achievement {
         .init(id: "sky1", title: "Look up!", detail: "See something rare in the sky", reward: 40),
         .init(id: "whale", title: "Big blue hello", detail: "See the sky whale", reward: 120),
         .init(id: "book50", title: "Halfway there", detail: "Fill half the book", reward: 100),
-        .init(id: "book", title: "Every page :3", detail: "Fill the whole book", reward: 400),
+        .init(id: "book", title: "Every page", detail: "Fill the whole book", reward: 400),
         .init(id: "decor1", title: "Home sweet lantern", detail: "Put out your first decor", reward: 15),
         .init(id: "cosy", title: "Maximum cosy", detail: "Decorate every spot in the room", reward: 80),
         .init(id: "decor", title: "Interior designer", detail: "Own every piece of decor", reward: 250),
@@ -203,7 +203,7 @@ extension PetStore {
     /// Something about his room, now and then, instead of his usual chatter.
     func decorMusing(_ roll: Double = .random(in: 0..<1)) -> String? {
         let out = s.book.out; guard !out.isEmpty, roll < 0.22 else { return nil }
-        return Brain.fresh(out.map(\.muse) + (out.count >= 4 ? ["I love what we've done with the place :3", "Our lantern is the cosiest lantern."] : []))
+        return Brain.fresh(out.map(\.muse) + (out.count >= 4 ? ["I like what we've done with the place.", "Our lantern is the cosiest lantern."] : []))
     }
 }
 

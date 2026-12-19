@@ -13,7 +13,7 @@ struct PhotoShelf: View {
             if snaps.isEmpty {
                 VStack(spacing: 10) {
                     Pixel(LanternArt.glyph(.photo), 3)
-                    Text("No photos yet! \(name) snaps one whenever something worth remembering happens: a visitor, something rare in the sky, a new hat, growing up. Or press the camera on the lantern and say cheese :3").font(typed(12.5)).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                    Text("No photos yet! \(name) snaps one whenever something worth remembering happens: a visitor, something rare in the sky, a new hat, growing up. Or press the camera on the lantern and say cheese.").font(typed(12.5)).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                 }.padding(.top, 16).frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
             } else {
@@ -65,7 +65,7 @@ struct PhotoShelf: View {
         }
         guard done > 0 else { Sound.shared.play(.hurt); world.say("That photo didn't save. Try another folder."); return }
         store.exported(); Sound.shared.play(.gift)
-        world.say(done > 1 ? ["All \(done) photos, saved! A whole exhibition of me :3", "Saved \(done) photos. Put the best one on the fridge!"].randomElement()! : ["Saved! Put me on the fridge :3", "Framed forever. I look great.", "Ooh, a print! Show your friends. All of them."].randomElement()!, 4)
+        world.say(done > 1 ? ["All \(done) photos, saved! A whole exhibition of me.", "Saved \(done) photos. Put the best one on the fridge!"].randomElement()! : ["Saved! Put me on the fridge.", "Framed forever. I look great.", "Ooh, a print! Show your friends. All of them."].randomElement()!, 4)
     }
 }
 

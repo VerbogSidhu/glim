@@ -66,28 +66,28 @@ import AppKit
     }
     private func perched() {
         p.start(.habit(.sit), 600); p.burst(.heart, 2, y: -30); Sound.shared.play(.mrrp)
-        d.say(["I'll supervise :3", "*sits on your window* Carry on!", "Don't mind me. Just helping :3", "Ooh, what are we writing?", "Comfy spot. Type away!"])
+        d.say(["I'll supervise.", "*sits on your window* Carry on!", "Don't mind me. I'm helping.", "Ooh, what are we writing?", "Comfy spot. Type away!"])
     }
     private func sit(_ dt: Double) {
         guard let l = d.ledgeRect, d.able, d.onFloor else { leave(quiet: true); return }
         spot = l; sat += dt; d.wait(1)
         if case .habit(.sit) = p.act {} else if !p.busy { p.start(.habit(.sit), 600) }
         let quiet = keys.last.map { now - $0 } ?? 99
-        if quiet > 9, !pausedSaid, sat > 15 { pausedSaid = true; if roll(0.4) { d.say(["...stuck? Have a stretch :3", "*waits very patiently*", "Thinking face. I know that face.", "Take your time. I'm comfy."]) } }
+        if quiet > 9, !pausedSaid, sat > 15 { pausedSaid = true; if roll(0.4) { d.say(["...stuck? Have a stretch.", "*waits very patiently*", "Thinking face. I know that face.", "Take your time. I'm comfy."]) } }
         if quiet > 50 || sat > 900 { leave(quiet: false) }
     }
     /// A key went down while he's sitting there.
     private func tapped() {
         p.squashV -= 1.2; pausedSaid = false
-        if keys.count >= 14, now - fastAt > 40 { fastAt = now; p.burst(.spark, 4, y: -34); d.say(["Your fingers are a BLUR :3", "Speedy typer!", "Keyboard go brrrr", "So many words! So fast!"]); return }
-        if now - saidAt > 45, roll(0.03) { saidAt = now; d.say(["clack clack clack :3", "*watches the letters appear*", "Is it about me? Write about me.", "Tippy tappy :3", "*supervising*", "Don't forget to save! :3", "I'm helping. (I'm sitting.)", "Type faster! ...no, slower. I'm reading. (I can't read.)"]) }
+        if keys.count >= 14, now - fastAt > 40 { fastAt = now; p.burst(.spark, 4, y: -34); d.say(["Your fingers are a BLUR.", "Speedy typer!", "Keyboard go brrrr", "So many words! So fast!"]); return }
+        if now - saidAt > 45, roll(0.03) { saidAt = now; d.say(["clack clack clack", "*watches the letters appear*", "Is it about me? Write about me.", "Very busy. Typing things.", "*supervising*", "Don't forget to save.", "I'm helping. (I'm sitting.)", "Type faster! ...no, slower. I'm reading. (I can't read.)"]) }
         if roll(0.04) { p.particles.append(Particle(kind: .note, x: .random(in: -10...10), y: -30, vx: .random(in: -10...10), vy: -20, life: 0.8, color: 0xFFD74F)) }
     }
     private func leave(quiet: Bool) {
         guard spot != nil || going != nil else { return }
         spot = nil; going = nil; d.unwait(); if case .habit(.sit) = p.act { p.start(.idle, 0) }
         nextPerch = now + .random(in: 300...900)
-        if !quiet, d.able { d.say(["All done? Good work today :3", "*stretches* That was productive. For you.", "Break time! Proud of you :3"]) }
+        if !quiet, d.able { d.say(["All done? Almost done for the day?", "*stretches* That was productive. For you.", "Break time! We did it! Stretch with me?"]) }
     }
 
     // MARK: Apps
@@ -110,23 +110,23 @@ import AppKit
     static func lines(_ id: String, _ kind: String, _ name: String) -> [String]? {
         func has(_ s: String...) -> Bool { s.contains { id.contains($0) } }
         if id.isEmpty || id.hasPrefix("local.glim") || has("zoom.us", "facetime", "teams", "webex") { return nil } // calls are for keeping quiet
-        if has("com.verbog.lastfm") { return ["Scrobble scrobble :3", "Checking your Last.fm? Am I in your top artists yet?"] }
-        if MusicListener.isCider(name: name, bundle: id) || has("com.apple.music", "spotify") { return ["Music app! Pick a bop :3", "DJ time! I request something bouncy.", "Ooh, what are we listening to?"] }
-        if has("xcode", "vscode", "com.apple.terminal", "iterm", "dev.warp", "sublime", "jetbrains", "dev.zed", "todesktop", "nova") || kind.hasSuffix("developer-tools") { return ["Coding time! Are you making me a new toy? :3", "I'll debug. (I'll sit on the keyboard.)", "Semicolons! Semicolons everywhere.", "Beep boop. I'm helping."] }
-        if has("safari", "chrome", "firefox", "thebrowser", "brave", "edgemac", "opera", "vivaldi") { return ["Internet! Look up cats for me :3", "So many tabs... :3", "Don't fall down a rabbit hole. Unless it has rabbits."] }
-        if has("discord", "mobilesms", "slack", "telegram", "whatsapp", "signal") || kind.hasSuffix("social-networking") { return ["Say hi from me! :3", "Who's that? Tell them Glim says mrrp.", "Gossip time? I'm listening :3"] }
-        if has("com.apple.finder") { return ["Tidying files? Don't put me in the Bin :3", "Ooh, folders. Any snacks in there?"] }
-        if has("systempreferences", "systemsettings") { return ["Changing settings? Don't change ME :3", "Ooh, the knobs and switches room."] }
-        if has("com.apple.notes", "obsidian", "notion", "bear") { return ["Notes! Write 'Glim is great' :3", "Ooh, writing stuff down. Very smart."] }
-        if has("com.apple.mail", "spark", "outlook", "airmail") { return ["Emails... good luck :3", "Any letters for me?"] }
-        if has("ical", "calendar", "fantastical") { return ["What's on today? Is there a nap scheduled? :3"] }
-        if has("photos", "lightroom") || kind.hasSuffix("photography") { return ["Photos! Are there any of me? :3"] }
-        if kind.hasSuffix("games") || has("steam", "epicgames", "minecraft", "battle.net") { return ["Game time!! Can I be player two? :3", "Go go go! I'm cheering! *waves tiny paws*"] }
-        if kind.hasSuffix("graphics-design") || has("figma", "adobe", "procreate", "pixelmator", "affinity", "aseprite") { return ["Ooh, art! Draw me! My good side is both sides :3", "Pretty colours..."] }
-        if kind.hasSuffix("video") || kind.hasSuffix("entertainment") || has("iina", "vlc", "com.apple.tv", "netflix", "youtube") { return ["Movie time? I'll get the snacks :3", "Ooh, what are we watching?"] }
-        if kind.hasSuffix("productivity") || kind.hasSuffix("business") || has("pages", "numbers", "keynote", "microsoft") { return ["Work mode. I'll be very quiet. (I won't.)", "You've got this! :3"] }
-        if kind.hasSuffix("weather") || has("weather") { return ["Checking the weather? I could've told you! :3"] }
-        if kind.hasSuffix("education") || kind.hasSuffix("reference") { return ["Learning! Teach me something after :3"] }
+        if has("com.verbog.lastfm") { return ["Scrobble scrobble.", "Checking your Last.fm? Am I in your top artists yet?"] }
+        if MusicListener.isCider(name: name, bundle: id) || has("com.apple.music", "spotify") { return ["Music app! Is this a dancing song? Pick a dancing song.", "DJ time! I request something bouncy.", "Ooh, what are we listening to?"] }
+        if has("xcode", "vscode", "com.apple.terminal", "iterm", "dev.warp", "sublime", "jetbrains", "dev.zed", "todesktop", "nova") || kind.hasSuffix("developer-tools") { return ["Coding time! Are you making me a new toy?", "I'll debug. (I'll sit on the keyboard.)", "Semicolons! Semicolons everywhere.", "Beep boop. I'm helping."] }
+        if has("safari", "chrome", "firefox", "thebrowser", "brave", "edgemac", "opera", "vivaldi") { return ["Internet! Look up cats for me.", "So many tabs. I counted. Twice.", "Don't fall down a rabbit hole. Unless it has rabbits."] }
+        if has("discord", "mobilesms", "slack", "telegram", "whatsapp", "signal") || kind.hasSuffix("social-networking") { return ["Say hi from me!", "Who's that? Tell them Glim says mrrp.", "Gossip time? I'm listening."] }
+        if has("com.apple.finder") { return ["Tidying files? Don't put me in the Bin.", "Ooh, folders. Any snacks in there?"] }
+        if has("systempreferences", "systemsettings") { return ["Changing settings? Don't change ME.", "Ooh, the knobs and switches room."] }
+        if has("com.apple.notes", "obsidian", "notion", "bear") { return ["Notes! Write 'Glim is great'.", "Ooh, writing stuff down. Very smart."] }
+        if has("com.apple.mail", "spark", "outlook", "airmail") { return ["Emails. Good luck.", "Any letters for me?"] }
+        if has("ical", "calendar", "fantastical") { return ["What's on today? Is there a nap scheduled?"] }
+        if has("photos", "lightroom") || kind.hasSuffix("photography") { return ["Photos! Are there any of me?"] }
+        if kind.hasSuffix("games") || has("steam", "epicgames", "minecraft", "battle.net") { return ["Game time! Can I be player two?", "Go go go! I'm cheering! *waves tiny paws*"] }
+        if kind.hasSuffix("graphics-design") || has("figma", "adobe", "procreate", "pixelmator", "affinity", "aseprite") { return ["Ooh, art! Draw me! My good side is both sides.", "Pretty colours..."] }
+        if kind.hasSuffix("video") || kind.hasSuffix("entertainment") || has("iina", "vlc", "com.apple.tv", "netflix", "youtube") { return ["Movie time? I'll get the snacks.", "Ooh, what are we watching?"] }
+        if kind.hasSuffix("productivity") || kind.hasSuffix("business") || has("pages", "numbers", "keynote", "microsoft") { return ["Work mode. I'll be very quiet. (I won't.)", "You've got this."] }
+        if kind.hasSuffix("weather") || has("weather") { return ["Checking the weather? I could've told you."] }
+        if kind.hasSuffix("education") || kind.hasSuffix("reference") { return ["Learning! Teach me something after."] }
         return nil
     }
 

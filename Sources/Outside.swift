@@ -71,12 +71,12 @@ enum Weatherman {
     static func lines(_ o: Outside) -> [String] {
         var l: [String]
         switch o.sky {
-        case .clear: l = o.day ? ["It's sunny out! Go touch some grass for me :3", "Nice day out there. I can tell. Lantern senses."] : ["Clear sky tonight. Good for stars.", "No clouds tonight. The moon can see us :3"]
+        case .clear: l = o.day ? ["It's sunny out! Go touch some grass for me.", "Nice day out there. I can tell. Lantern senses."] : ["Clear sky tonight. Good for stars.", "No clouds tonight. The moon can see us."]
         case .cloudy: l = ["Grey out there. Good thing I glow.", "Cloudy day. Cosy day."]
         case .fog: l = ["It's foggy out! I'd be the only light in it.", "Fog! Spooky. I love it."]
-        case .drizzle: l = ["A little drizzle outside. Pitter patter :3", "It's spitting outside. Just a bit."]
+        case .drizzle: l = ["A little drizzle outside. Pitter patter.", "It's spitting outside. Just a bit."]
         case .rain: l = ["It's raining! Perfect for staying in with me.", "Rain on the window... *sleepy blink*", "Rainy day. Blanket? Blanket."]
-        case .snow: l = ["It's SNOWING out there! For real!", "Real snow outside! Can we go look? Please? :3"]
+        case .snow: l = ["It's SNOWING out there! For real!", "Real snow outside! Can we keep the snow?"]
         case .storm: l = ["There's a storm out there. I'm not scared. You're scared.", "Thunder! *hides behind your Dock*"]
         }
         if o.cold { l += ["\(degrees(o.temp)) outside. My tail's a hand warmer if you need one.", "Brrr. It's cold out. Wear a scarf! I would."] }
@@ -126,19 +126,19 @@ enum Days {
     /// What he shouts when he first notices the day.
     static func greeting(_ h: Day) -> String {
         switch h {
-        case .newYear: "Happy new year!! I stayed up. Mostly. :3"
-        case .valentine: "Happy Valentine's! I made you a card. It's me. I'm the card :3"
-        case .leapDay: "Bonus day!! February 29th only happens every four years. Let's do something weird."
+        case .newYear: "Happy new year! I stayed up. Mostly."
+        case .valentine: "Happy Valentine's! I made you a card. It's me. I'm the card."
+        case .leapDay: "Bonus day! February 29th only happens every four years. Let's do something weird."
         case .piDay: "Happy Pi Day! 3.14159... I ate the rest."
         case .stPatrick: "Happy St Patrick's Day! I'm glowing green on the inside."
-        case .aprilFools: "Your Mac is upside down! ...April fools :3"
+        case .aprilFools: "Your Mac is upside down! ...April fools."
         case .easter: "Happy Easter! I hid an egg somewhere. It's me. I used to be an egg."
         case .mayFourth: "May the Fourth be with you. *lightsaber noises with tail*"
         case .longestDay: "Longest day of the year! Maximum sun. I'll try to keep up."
-        case .longestNight: "Longest night of the year. My time to shine :3"
-        case .halloween: "Happy Halloween!! Trick or treat? I'll take both."
+        case .longestNight: "Longest night of the year. Best glowing time."
+        case .halloween: "Happy Halloween! Trick or treat? I'll take both."
         case .christmasEve: "It's Christmas Eve! I can't sleep. Can you hear sleigh bells?"
-        case .christmas: "Merry Christmas!! I'm so full of glow I might pop :3"
+        case .christmas: "Merry Christmas! I got you... my company."
         case .newYearsEve: "Last day of the year! Let's stay up for midnight. I'll try. I'll really try."
         case .friday13: "Friday the 13th... I'm keeping my light on all day. Just in case."
         }
@@ -162,13 +162,13 @@ enum Days {
     static func lines(_ d: Date, born: Date? = nil, south: Bool = Weatherman.south) -> [String] {
         let c = Calendar.current, h = c.component(.hour, from: d), wd = c.component(.weekday, from: d)
         var l: [String] = []
-        if let born, let n = birthday(born, d) { l += ["It's my birthday! I'm \(n)! Did you get me a snack? :3", "Birthday glow! \(n) whole year\(n == 1 ? "" : "s") of me."] }
-        if let born, let n = together(born, d) { l.append("We've been together \(n) days today. That's a lot of days :3") }
+        if let born, let n = birthday(born, d) { l += ["It's my birthday! I'm \(n)! Is there cake? Ok, a small cake.", "Birthday glow! \(n) whole year\(n == 1 ? "" : "s") of me."] }
+        if let born, let n = together(born, d) { l.append("We've been together \(n) days today. I counted. Twice.") }
         if let x = holiday(d, south: south) {
             l.append(greeting(x))
             switch x {
-            case .valentine: l += ["You're my favourite human. Obviously.", "Roses are red, my light is yellow, you're pretty great, for a big fellow."]
-            case .halloween: l += ["I'm dressed as a ghost. (I'm under a tissue.)", "Spooky glow activated. Ooooo :3"]
+            case .valentine: l += ["You're my favourite person on this computer. Obviously.", "Roses are red, my light is yellow, you're pretty great, for a big fellow."]
+            case .halloween: l += ["I'm dressed as a ghost. (I'm under a tissue.)", "Spooky glow activated. Ooooo."]
             case .christmas, .christmasEve: l += ["Is there a present for me? Is it snacks? Please be snacks.", "Fa la la la la. That's all the words I know."]
             case .aprilFools: l.append("I'm not pranking you today. *suspiciously innocent glow*")
             case .newYearsEve: l.append("My resolution: more naps, more snacks, more you.")
@@ -178,11 +178,11 @@ enum Days {
         }
         switch season(d, south: south) {
         case .spring: l += ["Spring! Everything's blooming. Including me.", "It smells like flowers out there. Probably."]
-        case .summer: l += ["Summer! Ice cream weather.", "Long evenings. More glowing time :3"]
+        case .summer: l += ["Summer! Ice cream weather.", "Long evenings. More glowing time."]
         case .autumn: l += ["Crunchy leaf season! Best sound ever.", "Autumn. Blankets and soup time."]
-        case .winter: l += ["Winter! Peak cosy season.", "Short days. I'll be your sun :3"]
+        case .winter: l += ["Winter! Peak cosy season.", "Short days. I'll be your sun. A small one."]
         }
-        if h >= 19 || h < 5 { let m = moon(d); if abs(m - 0.5) < 0.035 { l += ["Full moon tonight! I feel... wolfy. Awoo :3", "Big round moon. Like a giant me."] } else if m < 0.035 || m > 0.965 { l.append("No moon tonight. I'll be the moon.") } }
+        if h >= 19 || h < 5 { let m = moon(d); if abs(m - 0.5) < 0.035 { l += ["Full moon tonight! I feel... wolfy. Awoo.", "Big round moon. Like a giant me."] } else if m < 0.035 || m > 0.965 { l.append("No moon tonight. I'll be the moon.") } }
         if wd == 4 { l.append("Wednesday. Halfway there!") } else if wd == 5 { l.append("Thursday. Basically Friday, if you squint.") }
         return l
     }

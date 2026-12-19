@@ -46,64 +46,64 @@ enum Shot: Hashable {
     /// What he writes on it. Only letters, numbers and simple marks, so it prints in pixel type.
     func captions(_ name: String) -> [String] {
         switch self {
-        case .happening(let h): Shot.notes[h] ?? ["Saw a thing! Took a photo :3", "Something happened! I was there! Proof :3"]
-        case .visitor(let v): ["\(v.title) came to visit! Best guest ever :3", "Me and \(v.title). We both said cheese.", "\(v.title) dropped by! I made them pose. Twice."]
-        case .hatched: ["My very first photo! I am SO small. Hi :3", "Brand new and a bit eggy. Hello world!", "Day one! Squeak!!"]
-        case .grew(let f): ["I'm a \(f.title.lowercased()) now!! Look how big :3", "New me! Same snuggles.", "Grew up a bit. Still fits in your heart though :3"]
-        case .outfit(let h): ["Look at my \(h.title.lowercased())! Fashion icon. That's me :3", "New \(h.title.lowercased())! Do I look cool? Say yes.", "Dressed up for the camera. Rate me 10/10."]
-        case .birthday(let n): ["My birthday! \(n) whole year\(n == 1 ? "" : "s") of me! Cake please :3", "Birthday \(name)! Make a wish. Mine is snacks.", "Another year of glowing! Thank you for every day :3"]
-        case .days(let n): ["\(n) days together! Here's to \(n) more. And more. :3", "Day \(n)! Still my favourite person.", "\(n) days of you and me. Best days <3"]
-        case .trip(let f): ["Back from my trip with a \(f.title.lowercased())! Souvenir selfie :3", "Look what I brought home! It's for the shelf. And you. Mostly the shelf."]
-        case .trick(let k): ["Nailed my \(k.title.lowercased())! First try. Okay, not first try.", "Proof I did a \(k.title.lowercased()). Show everyone :3"]
-        case .cosy: ["Nothing happened today. It was perfect :3", "Just a nice day. Wanted to keep it.", "Me, being cosy. That's the whole photo."]
-        case .you: ["You took this one! Did I blink?", "Say cheese! ...I said cheese :3", "My good side. All sides are my good side."]
+        case .happening(let h): Shot.notes[h] ?? ["Saw a thing! Took a photo.", "Something happened! I was there! Proof."]
+        case .visitor(let v): ["\(v.title) came to visit! Big day.", "Me and \(v.title). We both said cheese.", "\(v.title) dropped by! I made them pose. Twice."]
+        case .hatched: ["My very first photo! I am SO small. Hi.", "Brand new and a bit eggy. Hello world!", "Day one! Squeak!"]
+        case .grew(let f): ["I'm a \(f.title.lowercased()) now! I feel taller!", "New me! Same snuggles.", "Grew up a bit. Still fits on a window."]
+        case .outfit(let h): ["Look at my \(h.title.lowercased())! I put it together myself.", "New \(h.title.lowercased())! Do I look cool? Say yes.", "Dressed up for the camera. Rate me 10/10."]
+        case .birthday(let n): ["My birthday! \(n) whole year\(n == 1 ? "" : "s") of me! Cake please.", "Birthday \(name)! Make a wish. Mine is snacks.", "Another year of glowing! Thanks for every day."]
+        case .days(let n): ["\(n) days together! Here's to \(n) more. And more.", "Day \(n)! Still my favourite person.", "\(n) days of you and me. Best days <3"]
+        case .trip(let f): ["Back from my trip with a \(f.title.lowercased())! Souvenir selfie.", "Look what I brought home! It's for the shelf. And you. Mostly the shelf."]
+        case .trick(let k): ["Nailed my \(k.title.lowercased())! First try. Okay, not first try.", "Proof I did a \(k.title.lowercased()). Nobody saw. Now they will."]
+        case .cosy: ["Nothing happened today. It was perfect.", "Just a nice day. Wanted to keep it.", "Me, being cosy. That's the whole photo."]
+        case .you: ["You took this one! Did I blink?", "Say cheese! ...I said cheese.", "My good side. All sides are my good side."]
         }
     }
     private static let notes: [Happening: [String]] = [
-        .whale: ["A WHALE. In the SKY. This is the least blurry one :3", "Me and the sky whale. Best friends now. It doesn't know yet."],
-        .meteors: ["Shooty stars!! I wished on every single one.", "So many wishes. Most of them are about you :3"],
-        .rainbow: ["Found the end of the rainbow. It was me all along :3", "Rainbow! I tried to climb it. Ran out of desktop."],
+        .whale: ["A WHALE. In the SKY. This is the least blurry one.", "Me and the sky whale. Best friends now. It doesn't know yet."],
+        .meteors: ["Shooty stars! I wished on every single one.", "So many wishes. Most of them were snacks."],
+        .rainbow: ["Found the end of the rainbow. It was me all along.", "Rainbow! I tried to climb it. Ran out of desktop."],
         .aurora: ["The sky did a glow! Copying me, obviously.", "Northern lights! I held my breath the whole time."],
-        .jellyfish: ["Sky jelly! Very wobbly. Did NOT lick it. Thought about it.", "A jellyfish in the sky. Floaty friend :3"],
-        .golden: ["Everything went gold! I stayed super still so it'd last.", "Golden me. Shiniest I've ever been :3"],
-        .firefly: ["Tiny lantern friend! We blinked hello :3", "A firefly! Glow buddies."],
-        .duckling: ["Me and my duckling. I'm a mum now, apparently.", "Parade of two! I'm in charge :3"],
-        .kitty: ["Kitty booped me right before this. Look at my face :3", "Me and the kitty. She's the boss. I let her."],
+        .jellyfish: ["Sky jelly! Very wobbly. Did NOT lick it. Thought about it.", "A jellyfish in the sky. It wobbled at me."],
+        .golden: ["Everything went gold! I stayed super still so it'd last.", "Golden me. Shiniest I've ever been."],
+        .firefly: ["Tiny lantern friend! We blinked hello.", "A firefly! Glow buddies."],
+        .duckling: ["Me and my duckling. I'm a mum now, apparently.", "Parade of two! I'm in charge."],
+        .kitty: ["Kitty booped me right before this. Look at my face.", "Me and the kitty. She's the boss. I let her."],
         .bee: ["Bzz! Very busy bee. Didn't stay for tea.", "Said hi to a bee. The bee said bzz."],
-        .mouse: ["Caught the snack thief! On camera! He got the crumb though.", "Tiny thief, tiny crime. I forgive him :3"],
+        .mouse: ["Caught the snack thief! On camera! He got the crumb though.", "Tiny thief, tiny crime. I forgive him."],
         .feather: ["Floaty feather! Tickled myself with it right after.", "Found a feather. It's mine now. Hehe."],
         .yarn: ["NOT a toy. (A toy.)", "Me vs the yarn. I won. Mostly."],
-        .button: ["Seconds before I pressed it. No regrets :3", "Big red button. I did NOT press it. (I pressed it.)"],
-        .clover: ["Four leaves!! Lucky lucky me :3", "Lucky clover. Sharing the luck with you."],
-        .pebble: ["Shiny pebble. Mine. That's the photo.", "Look how shiny! Like me :3"],
+        .button: ["Seconds before I pressed it. I regret nothing.", "Big red button. I did NOT press it. (I pressed it.)"],
+        .clover: ["Four leaves! I counted. Twice.", "Lucky clover. Sharing the luck with you."],
+        .pebble: ["Shiny pebble. Mine. That's the photo.", "Look how shiny! Like me."],
         .bubblewrap: ["Pop pop pop. Peak happiness.", "Bubble wrap day. Best day."],
         .bubble: ["A bubble as big as me! It popped right after :(", "Me in a bubble! Almost."],
         .fortune: ["My fortune said good things are coming. It was right. Snacks.", "Fortune cookie! I ate the fortune too. Oops."],
-        .treasure: ["X marked the spot! I'm rich. In vibes :3", "Treasure hunter, reporting for snacks :3"],
+        .treasure: ["X marked the spot! I'm rich. In vibes.", "Treasure hunter, reporting for snacks."],
         .dustbunny: ["Dust bunny caught mid zoom. Rare footage.", "Speedy fluff! So rude. So cute."],
         .gang: ["The whole dust bunny gang! One more!", "Gang photo! Everyone say fluff."],
-        .loaf: ["Loaf mode. Do not disturb :3", "I am bread now."],
+        .loaf: ["Loaf mode. Do not disturb.", "I am bread now."],
         .faces: ["Practising my faces. This is my best one.", "Face number 7. Very serious."],
-        .puddle: ["SPLOOSH. I'm all puddle now.", "Puddle jumping champion :3"],
-        .snowangel: ["Snow angel! I'm the angel. Obviously.", "Cold paws, warm heart :3"],
+        .puddle: ["SPLOOSH. I'm all puddle now.", "Puddle jumping champion."],
+        .snowangel: ["Snow angel! I'm the angel. Obviously.", "Cold paws, warm wick."],
         .breeze: ["The wind tried to steal me. Nice try, wind.", "Windy! My ears went everywhere."],
-        .sunbeam: ["Sunbeam nap spot. Reserved for me :3", "Warm warm warm. Five more minutes."],
-        .icecream: ["Ice cream! Brain freeze happened 2 seconds later.", "Three scoops. No regrets :3"],
-        .cocoa: ["Cocoa with a marshmallow. Cosy cosy :3", "Hot cocoa weather. My favourite weather."],
-        .sunrise: ["Good morning photo! My bedhead is iconic.", "Up with the sun! Well. Near it :3"],
-        .lunch: ["Lunch o'clock! My tummy rumbled in this one.", "Snack portrait :3"],
+        .sunbeam: ["Sunbeam nap spot. Reserved.", "Warm warm warm. Five more minutes."],
+        .icecream: ["Ice cream! Brain freeze happened 2 seconds later.", "Three scoops. Too full. So round."],
+        .cocoa: ["Cocoa with a marshmallow. Cosy.", "Hot cocoa weather. My favourite weather."],
+        .sunrise: ["Good morning photo! My bedhead is iconic.", "Up with the sun! Well. Near it."],
+        .lunch: ["Lunch o'clock! My tummy rumbled in this one.", "Snack portrait."],
         .latenight: ["Up past bedtime. Don't tell anyone.", "Late night club. Members: us."],
-        .weekend: ["Weekend!! No plans. Perfect plans.", "Saturday face :3"],
+        .weekend: ["Weekend! No plans. Perfect plans.", "Saturday face."],
         .howl: ["Awoooo! The moon said hi back.", "Full moon! I howled. Very scary. Very cute."],
-        .doodle: ["I drew this. Please don't wipe it :3", "Art by me. Priceless."],
+        .doodle: ["I drew this. Please don't wipe it.", "Art by me. Priceless."],
         .cloudshapes: ["That cloud looks like me! Kinda!", "Cloud watching. I saw a fish, a boot and you."],
-        .paperheart: ["Made you a heart. It's a bit wonky. Like me <3", "For you! Paper heart, real heart :3"],
+        .paperheart: ["Made you a heart. It's a bit wonky. Like me <3", "For you! It's a paper heart. Folding is hard."],
         .hiddenhour: ["The green hour. Everything felt very... green.", "Midnight, but different. I wasn't scared."],
-        .tarot: ["Pulled a card. It said I'm a star :3", "The cards know things. Like that I'm cute."],
+        .tarot: ["Pulled a card. It said I'm a star. I knew that.", "The cards know things. Like that I'm cute."],
         .bluedoor: ["Found a blue door. Didn't go in. Yet.", "A door to somewhere. I knocked. Nobody home."],
         .telly: ["The telly was on at midnight. Spooky. Cosy?", "Midnight telly. I saw myself in it!"],
         .awaken: ["Something answered when I called. I'm not scared. A bit scared.", "I called and the light called back."],
-        .bondup: ["Us! Our bond grew! Look how happy I look :3", "Closer than ever. That's you and me <3"],
+        .bondup: ["Us! We're closer now. Look at my face.", "Closer than ever. That's you and me <3"],
     ]
 }
 
@@ -209,13 +209,13 @@ extension PetStore {
         let new = a.fresh.compactMap { id in a.snaps.first { $0.id == id } }
         if !new.isEmpty {
             s.photos.fresh = []
-            if new.count > 1 { return ["I took \(new.count) new photos! They're in my album. Very artistic :3", "\(new.count) new photos in the album! Go look, go look!"][Int(roll * 2) % 2] }
+            if new.count > 1 { return ["I took \(new.count) new photos! They're in my album. Very artistic.", "\(new.count) new photos in the album! Go look, go look!"][Int(roll * 2) % 2] }
             let t = new[0].shot?.title.lowercased() ?? "a thing"
-            return ["*click* New photo in my album: \(t). I look great in it :3", "I took a photo! \(t.prefix(1).uppercased() + t.dropFirst()). It's in my album now.", "Got a photo of \(t)! Album, under Finds. Go look :3"][Int(roll * 3) % 3]
+            return ["*click* New photo in my album: \(t). I look great in it.", "I took a photo! \(t.prefix(1).uppercased() + t.dropFirst()). It's in my album now.", "Got a photo of \(t)! Album, under Finds. Go look."][Int(roll * 3) % 3]
         }
         guard roll < 0.07, let old = a.snaps.dropFirst(2).randomElement(), let shot = old.shot else { return nil }
         let when = old.date.formatted(.dateTime.month(.wide).day())
-        return ["Found my photo from \(when): \(shot.title.lowercased()). I wrote \"\(old.caption)\"", "Remember \(shot.title.lowercased())? I've got a photo! \(when) :3", "I keep looking at the \(shot.title.lowercased()) photo. Good times :3"][Int(roll * 100) % 3]
+        return ["Found my photo from \(when): \(shot.title.lowercased()). I wrote \"\(old.caption)\"", "Remember \(shot.title.lowercased())? I've got a photo! \(when).", "I keep looking at the \(shot.title.lowercased()) photo. I think about it a lot."][Int(roll * 100) % 3]
     }
     /// Keeps it, or stops keeping it. Kept photos never make room for new ones.
     func keep(_ id: UUID) {

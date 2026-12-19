@@ -53,11 +53,11 @@ import AppKit
         let was = Weatherman.now?.sky; Weatherman.now = o; Self.favourites = Self.suits(o)
         guard let was, was != o.sky, awake else { return }
         switch o.sky {
-        case .rain, .drizzle: act(.sniff, 2); say(["Ooh, it started raining outside. *nose on the window*", "Rain! Pitter patter pitter patter :3"].randomElement()!, .drop)
-        case .storm: act(.startle, 1); say("Was that THUNDER?! *hides* ...okay, I'm fine :3", .spark, color: 0xFFF4A0)
-        case .snow: act(.happy, 1.6); world.deskPet.hop(); say(["It's snowing outside!! Real snow! Look look look :3", "SNOW. Outside. Right now. Go look!"].randomElement()!, .flake, n: 10)
+        case .rain, .drizzle: act(.sniff, 2); say(["Ooh, it started raining outside. *nose on the window*", "Rain! It's raining. Not just on me, for once."].randomElement()!, .drop)
+        case .storm: act(.startle, 1); say("Was that THUNDER?! *hides* ...I'm not scared. YOU'RE scared.", .spark, color: 0xFFF4A0)
+        case .snow: act(.happy, 1.6); world.deskPet.hop(); say(["It's snowing outside! Real snow! Can we keep the snow?", "SNOW. Outside. Right now. Go look!"].randomElement()!, .flake, n: 10)
         case .fog: say("Fog rolled in outside. Spooky and cosy.")
-        case .clear where [.rain, .drizzle, .storm, .snow].contains(was): act(.happy, 1.4); say(o.day ? "The rain stopped! Sun's out, glow's out :3" : "Sky's clear again. Hi, stars.", .spark)
+        case .clear where [.rain, .drizzle, .storm, .snow].contains(was): act(.happy, 1.4); say(o.day ? "The rain stopped! Sun's out, glow's out." : "Sky's clear again. Hi, stars.", .spark)
         default: break
         }
     }
@@ -75,7 +75,7 @@ import AppKit
     /// Now and then he shivers when it's cold out, or wilts when it's hot.
     private func weatherMoods() {
         guard let o = Weatherman.fresh, awake, world.bubble == nil else { return }
-        if o.cold { once("cold", every: 2400, chance: 0.04) { act(.shiver, 2.5); say(["Brrr. \(Weatherman.degrees(o.temp)) outside. *snuggles into tail light*", "Cold out there. Stay in. With me. :3"].randomElement()!, .flake, color: 0xCFE8FF, n: 4) } }
+        if o.cold { once("cold", every: 2400, chance: 0.04) { act(.shiver, 2.5); say(["Brrr. \(Weatherman.degrees(o.temp)) outside. *snuggles into tail light*", "Cold out there. Stay in. With me."].randomElement()!, .flake, color: 0xCFE8FF, n: 4) } }
         else if o.hot { once("hot", every: 2400, chance: 0.04) { say(["\(Weatherman.degrees(o.temp))... I'm a puddle. A glowing puddle.", "So hot. Fan me. Please."].randomElement()!, .drop, n: 4) } }
         else if o.sky == .storm { once("storm", every: 900, chance: 0.08) { act(.startle, 0.8); say(["*flinch* That was a big one.", "The thunder's grumpy today."].randomElement()!) } }
     }
@@ -89,8 +89,8 @@ import AppKit
         func first(_ k: String, _ body: () -> Void) { let key = "\(k)@\(Int(stamp))"; guard ud.string(forKey: "glimNoticed\(k)") != key else { return }; ud.set(key, forKey: "glimNoticed\(k)"); body() }
         let c = cal.dateComponents([.month, .day, .hour], from: d), born = world.store.s.born
         if c.month == 1, c.day == 1, c.hour == 0 { first("midnight") { act(.happy, 2); world.deskPet.hop(80); for col in [RGB(0xFF6B6B), 0xFFE27A, 0x7FE0CF, 0xA79BF0] { world.deskPet.burst(.spark, 5, color: col, y: -40) }; say("HAPPY NEW YEAR!!! *sets off a tiny firework*") }; return }
-        if let n = Days.birthday(born, d) { first("birthday") { act(.happy, 2); world.deskPet.hop(); say("It's my BIRTHDAY!! I'm \(n) today :3", .heart, color: 0xFF8FB0, n: 10) }; return }
-        if let n = Days.together(born, d) { first("together") { act(.happy, 1.6); say("Guess what? We've been together \(n) days today :3", .heart, color: 0xFF8FB0) }; return }
+        if let n = Days.birthday(born, d) { first("birthday") { act(.happy, 2); world.deskPet.hop(); say("It's my BIRTHDAY! I'm \(n) today. Is it cake? It's cake.", .heart, color: 0xFF8FB0, n: 10) }; return }
+        if let n = Days.together(born, d) { first("together") { act(.happy, 1.6); say("Guess what? We've been together \(n) days today. I keep a list.", .heart, color: 0xFF8FB0) }; return }
         if let h = Days.holiday(d) { first("holiday") { act(.happy, 1.6); say(Days.greeting(h), h == .valentine ? .heart : h == .christmas || h == .christmasEve ? .flake : .spark, color: h == .valentine ? 0xFF8FB0 : h == .stPatrick ? 0x6FD08C : h == .halloween ? 0xF58B3C : 0xFFE27A, n: 8) } }
     }
 
@@ -107,11 +107,11 @@ import AppKit
         ud.set(Date(), forKey: "glimGreeted")
         var l: [String]
         if firstToday {
-            l = h < 12 ? ["Good morning!! I saved you a spot :3", "Morning! I dreamed about you. And dumplings."] : h < 18 ? ["Hi! First time I've seen you today!", "There you are! I've been glowing for hours."] : ["Evening! Where've you been all day? :3", "You're here! Long day?"]
+            l = h < 12 ? ["Good morning! I saved you a spot.", "Morning! I dreamed about you. And dumplings."] : h < 18 ? ["Hi! First time I've seen you today!", "There you are! I've been glowing for hours."] : ["Evening! Where've you been all day?", "You're here! Long day?"]
             if let o = Weatherman.fresh { l = l.map { "\($0) It's \(Weatherman.report(o)) out." } }
-        } else if gone > 3 * 3600 { l = ["You were gone AGES! I counted every pixel. Twice.", "You're back!! *happy wiggle*"] }
-        else if gone > 1200 { l = ["Welcome back! I kept your desktop warm.", "Oh hi! I didn't move. Much :3"] }
-        else { l = ["Hi again!", "Oh! You're back :3"] }
+        } else if gone > 3 * 3600 { l = ["You were gone AGES! I counted every pixel. Twice.", "You're back! *happy wiggle*"] }
+        else if gone > 1200 { l = ["Welcome back! I kept your desktop warm.", "Oh hi! I didn't move. Much."] }
+        else { l = ["Hi again!", "Oh! You're back."] }
         act(.happy, 1.4); world.deskPet.hop(); say(l.randomElement()!, .heart, color: 0xFF8FB0, n: 5)
     }
 
@@ -120,7 +120,7 @@ import AppKit
     private func looked() {
         let d = dark; defer { lastDark = d }
         guard let was = lastDark, was != d, noticing else { return }
-        if d { say(["Lights out! Now I'm the brightest thing on screen :3", "Ooh, dark mode. I glow better like this."].randomElement()!, .spark) }
+        if d { say(["Lights out! Now I'm the brightest thing on screen.", "Ooh, dark mode. I glow better like this."].randomElement()!, .spark) }
         else { act(.startle, 0.8); say(["AAH. Bright! My eyes!", "Light mode! *squint squint*"].randomElement()!) }
     }
     private func power() {
@@ -128,8 +128,8 @@ import AppKit
         defer { lastPlugged = b.charging }
         if b.level < 95 { full = false }
         guard noticing, let was = lastPlugged else { return }
-        if b.charging, !was { once("plug", every: 300) { say(["Mmm, plugged in. Your Mac's having a snack :3", "Charging! Om nom electricity."].randomElement()!, .heart, color: 0x7FE0CF, n: 4) } }
-        else if !b.charging, was { once("plug", every: 300) { act(.startle, 0.6); say(["Unplugged! Adventure mode.", "Off the cord! Where are we going? :3"].randomElement()!) } }
+        if b.charging, !was { once("plug", every: 300) { say(["Mmm, plugged in. Your Mac's having a snack.", "Charging! Om nom electricity."].randomElement()!, .heart, color: 0x7FE0CF, n: 4) } }
+        else if !b.charging, was { once("plug", every: 300) { act(.startle, 0.6); say(["Unplugged! Adventure mode.", "Off the cord! Where are we going?"].randomElement()!) } }
         else if b.charging, b.level >= 100, !full { full = true; once("full", every: 3600) { say("Battery's full! I'm always full. Of snacks.", .spark) } }
     }
 }

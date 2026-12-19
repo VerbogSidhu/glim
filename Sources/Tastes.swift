@@ -89,10 +89,10 @@ extension Save {
     /// Chatter about food, for Brain.context.
     func tasteLines(_ d: Date = Date()) -> [String] {
         var l: [String] = []
-        if let c = craving(d) { let n = c.title.lowercased(); l += ["I could really go for some \(n) right now...", "Craving: \(n). Just putting that out there :3", "Do we have any \(n)? Asking for me.", "*dreams of \(n)*"] }
+        if let c = craving(d) { let n = c.title.lowercased(); l += ["I could really go for some \(n) right now...", "I had a thought. It was about \(n).", "Do we have any \(n)? Asking for me.", "*dreams of \(n)*"] }
         if let y = tastes.yuck, tastes.found.contains("yuck") { l.append("Please no more \(y.title.lowercased()). Please. :<") }
-        if pantry.filter({ $0.value > 0 && Food.ingredients.contains(Food(rawValue: $0.key) ?? .mysterymush) }).count >= 2 { l += ["Can we cook something together? :3", "I want to stir a pot. Any pot."] }
-        if let d = knownDishes.filter({ $0 != .mysterymush }).randomElement(), tastes.cooked > 0 { l.append("Remember when we made \(d.title.lowercased())? Good times :3") }
+        if pantry.filter({ $0.value > 0 && Food.ingredients.contains(Food(rawValue: $0.key) ?? .mysterymush) }).count >= 2 { l += ["Can we cook something together?", "I want to stir a pot. Any pot."] }
+        if let d = knownDishes.filter({ $0 != .mysterymush }).randomElement(), tastes.cooked > 0 { l.append("Remember when we made \(d.title.lowercased())? I think about it a lot.") }
         return l
     }
 }
@@ -125,13 +125,13 @@ extension PetStore {
     func ateLine(_ f: Food, loved: Bool) -> String? {
         let o = opinion(f), n = f.title.lowercased(), first = s.tastes.eaten[f.rawValue] == nil
         switch o {
-        case .yuck: return !s.tastes.found.contains("yuck") ? "...\(n)? Blegh. >:3 I ate it. For you. Never again." : ["Hmph. \(f.title). You KNOW I hate \(n).", "*chews very slowly* ...mean :<", "I'm only eating this because I love you. Blep.", "\(f.title). Again. Why."].randomElement()!
-        case .craving: return ["\(f.title)!! EXACTLY what I wanted! How did you know?! :3", "You read my mind. \(f.title). Perfect.", "I was JUST thinking about \(n)! *wiggle*"].randomElement()!
-        case .likes: return !s.tastes.found.contains(f.rawValue) ? "Ooh, \(n)! I really like \(n), you know :3" : ["\(f.title)! Good choice.", "Mmm, \(n). You get me :3", "\(f.title) is one of my things."].randomElement()!
-        case .sneaky: let y = s.tastes.yuck!.title.lowercased(); return ["Wait. Is there \(y) in this? ...it's actually good?? :3", "I can taste \(y). Somehow I don't mind. Sneaky.", "You hid \(y) in here. I'm onto you. *keeps eating*"].randomElement()!
-        case .fancy: return ["Fancy! And it has my favourite bits in :3", "Chef's kiss. *mwah*", "This is restaurant food. I'm a restaurant pet now."].randomElement()!
+        case .yuck: return !s.tastes.found.contains("yuck") ? "...\(n)? Blegh. I ate it. For you. Never again." : ["Hmph. \(f.title). You KNOW I hate \(n).", "*chews very slowly* ...mean :<", "I'm only eating this because I love you. Blep.", "\(f.title). Again. Why."].randomElement()!
+        case .craving: return ["\(f.title)! EXACTLY what I wanted! How did you know?!", "You read my mind. \(f.title). Perfect.", "I was JUST thinking about \(n)! *wiggle*"].randomElement()!
+        case .likes: return !s.tastes.found.contains(f.rawValue) ? "Ooh, \(n)! I really like \(n), you know." : ["\(f.title)! Good choice.", "Mmm, \(n). You get me.", "\(f.title) is one of my things."].randomElement()!
+        case .sneaky: let y = s.tastes.yuck!.title.lowercased(); return ["Wait. Is there \(y) in this? ...It's good. I've been lied to.", "I can taste \(y). Somehow I don't mind. Sneaky.", "You hid \(y) in here. I'm onto you. *keeps eating*"].randomElement()!
+        case .fancy: return ["Fancy! And it has my favourite bits in.", "Chef's kiss. *mwah*", "This is restaurant food. I'm a restaurant pet now."].randomElement()!
         case .favourite: return nil
-        case .plain: return first && (Food.treats + Food.fancy).contains(f) ? ["Ooh, never had \(n) before. Nom... I like it!", "First ever \(n)! Hmm. Hmm! Yes :3", "\(f.title)? New! *sniff sniff* *nom*"].randomElement()! : nil
+        case .plain: return first && (Food.treats + Food.fancy).contains(f) ? ["Ooh, never had \(n) before. Nom... I like it!", "First ever \(n)! Hmm. Hmm! Yes.", "\(f.title)? New! *sniff sniff* *nom*"].randomElement()! : nil
         }
     }
     /// The face he pulls while he chews it, if it's anything other than happy.

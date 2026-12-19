@@ -40,7 +40,7 @@ import AppKit
         guard sleeping, var d = dream, d.bad else { return false }
         d.soothed = true; dream = d; length = max(length, age + 12)
         world.deskPet.burst(.heart, 3, y: -30); world.roomPet.burst(.heart, 3, y: -30)
-        if store.s.chatter { world.say(["mmm... safe now... :3", "*smiles in his sleep*", "...you're here... mrrp."].randomElement()!, 3) }
+        if store.s.chatter { world.say(["mmm... safe now...", "*smiles in his sleep*", "...you're here... mrrp."].randomElement()!, 3) }
         store.unlock("soothe"); return true
     }
 
@@ -70,7 +70,7 @@ import AppKit
     }
 
     /// Asks him to tell you his last dream again.
-    func retell() { guard let d = store.s.dreams.last, !store.s.asleep else { if store.s.asleep { world.say("zzz... ask me when I'm awake... :3", 3) }; return }; world.say(d.story, 7) }
+    func retell() { guard let d = store.s.dreams.last, !store.s.asleep else { if store.s.asleep { world.say("zzz... ask me when I'm awake...", 3) }; return }; world.say(d.story, 7) }
 
     // MARK: Drawing
 
@@ -90,7 +90,7 @@ import AppKit
     func menu() -> NSMenuItem {
         let top = NSMenuItem(title: "Dreams", action: nil, keyEquivalent: ""), m = NSMenu(), log = store.s.dreams.log
         let f = DateFormatter(); f.dateStyle = .short; f.timeStyle = .short; f.doesRelativeDateFormatting = true
-        if let d = dream { m.addItem(NSMenuItem(title: "Dreaming about \(d.bad ? d.scene.title.lowercased() : d.scene.bad ? "you" : d.scene.title.lowercased()) right now :3", action: nil, keyEquivalent: "")) }
+        if let d = dream { m.addItem(NSMenuItem(title: "Dreaming about \(d.bad ? d.scene.title.lowercased() : d.scene.bad ? "you" : d.scene.title.lowercased()) right now", action: nil, keyEquivalent: "")) }
         let on = NSMenuItem(title: "Dream While He Sleeps", action: #selector(flip), keyEquivalent: ""); on.target = self; on.state = Feature.dreams.on ? .on : .off; m.addItem(on); m.addItem(.separator())
         if log.isEmpty { m.addItem(NSMenuItem(title: "No dreams yet. Put him to bed!", action: nil, keyEquivalent: "")) }
         for d in log.prefix(8) { m.addItem(NSMenuItem(title: "\(f.string(from: d.at)): \(d.diary)", action: nil, keyEquivalent: "")) }

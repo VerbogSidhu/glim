@@ -61,7 +61,7 @@ import SwiftUI
         roomPet.react(e); deskPet.react(e)
         let snd = Sound.shared
         switch e {
-        case .ate(let f, let loved): snd.play(.eat); say(loved ? "\(f.title)! My FAVOURITE!" : store.ateLine(f, loved: loved) ?? ["Mmm!", "Nom nom.", "More later, please.", "*happy munching*", "Nom :3"].randomElement()!)
+        case .ate(let f, let loved): snd.play(.eat); say(loved ? "\(f.title)! My FAVOURITE!" : store.ateLine(f, loved: loved) ?? ["Mmm!", "Nom nom.", "More later, please.", "*happy munching*", "Nom nom."].randomElement()!)
             if let x = store.eatFace(f) { for p in [roomPet, deskPet] { p.face = (x.0, x.1); p.faceLeft = 2.2; if let k = x.2 { p.markOn = k; p.markLeft = 2.2 } } }
         case .refused: snd.play(.hurt); say("Too full. So round.")
         case .petted: snd.play(store.s.form == .egg ? .boing : .mrrp); if let l = store.patted() { say(l, 3) }

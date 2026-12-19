@@ -32,7 +32,7 @@ enum Habit: String, CaseIterable {
         case .ukulele: "This one's about soup."; case .telescope: "I can see my house from here."; case .raincloud: "Why only me?"; case .snowman: "He needs a hat."; case .box: "It fits. I fit."
         case .laptop: "Very busy. Typing things."; case .butterfly: "Nobody move."; case .flower: "This is for you."; case .sneeze: "Ah... ah..."; case .fishing: "Any bites down there?"; case .bowl: "It's empty. Look. Empty."
         case .sit: "Nice view up here."; case .hiccups: "Hic!"
-        case .wave: "Hiii! :3"; case .loaf: "I am bread now."; case .chase: "I'll get it this time!"; case .peekaboo: "Where did Glim go?"; case .mirror: "Who's this cutie? Oh. Me."; case .daydream: "Mmm..."; default: nil
+        case .wave: "Hi hi hi!"; case .loaf: "I am bread now."; case .chase: "I'll get it this time!"; case .peekaboo: "Where did Glim go?"; case .mirror: "Who's this cutie? Oh. Me."; case .daydream: "Mmm..."; default: nil
         }
     }
 
