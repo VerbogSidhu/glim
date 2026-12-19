@@ -102,7 +102,7 @@ import AppKit
         guard let seen = appSeen, now - appSince > 3 else { return }
         appSeen = nil
         let bits = seen.split(separator: "|", omittingEmptySubsequences: false).map(String.init), id = bits[0].lowercased()
-        guard d.able, d.unoccupied, d.store.s.chatter, now - appAt > (DesktopPet.twisty ? 5 : 420), let lines = Self.lines(id, bits.count > 1 ? bits[1] : "", bits.count > 2 ? bits[2] : "") else { return }
+        guard d.able, d.unoccupied, d.store.s.chatter, Feature.appTalk.on, now - appAt > (DesktopPet.twisty ? 5 : 420), let lines = Self.lines(id, bits.count > 1 ? bits[1] : "", bits.count > 2 ? bits[2] : "") else { return }
         // A new app gets noticed more readily than one he's already commented on.
         guard roll(appSaid.contains(id) ? 0.12 : 0.45) else { return }
         appAt = now; appSaid.insert(id); p.hop(40); d.say(lines)
