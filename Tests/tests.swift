@@ -90,7 +90,7 @@ import Foundation
   ok(older != nil && q9.s.life.memories["paint"]?.note == "pink" && q9.s.life.memories["paint"]?.today == 1, "days later it's been a while, and the colour is kept: \(older ?? "nil")")
   ok(q9.musing() != nil, "he can bring up old times")
   let back = Save.read(try! JSONEncoder().encode(q9.s)); ok(back?.life.memories["bomb"]?.count == 2, "memories are saved")
-  personalityTests(ok); voiceTests(ok); chatterTests(ok)
+  personalityTests(ok); voiceTests(ok); chatterTests(ok); songTalkTests(ok)
   collectionTests(ok); arcadeTests(ok); dreamTests(ok); photoTests(ok); tasteTests(ok)
   var dressed = Save(); dressed.worn = [.crown, .shades, .scarf]
   ok(Brain.context(dressed).contains { $0.contains("Fashion") || $0.contains("outfit") } && Brain.context(dressed).contains { $0.contains("cool") || $0.contains("Can't see") }, "what he's wearing gives him things to say")
