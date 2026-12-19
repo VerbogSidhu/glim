@@ -80,7 +80,7 @@ import AppKit
     /// The hour, the weather, the moon and his mood, for picking what suits.
     private func moment(_ s: Stage) -> Now {
         let d = Calendar.current.dateComponents([.hour, .weekday], from: Date()), o = Weatherman.fresh
-        return Now(hour: d.hour ?? 12, weekend: [1, 7].contains(d.weekday ?? 2), low: s.low, sky: o?.sky, temp: o?.temp, windy: o?.windy ?? false, moon: Days.moon(Date()), feeling: store.s.heart.feeling, bond: store.s.bond)
+        return Now(hour: d.hour ?? 12, weekend: [1, 7].contains(d.weekday ?? 2), low: s.low, sky: o?.sky, temp: o?.temp, windy: o?.windy ?? false, moon: Days.moon(Date()), feeling: store.s.heart.feeling, bond: store.s.bond, weekday: d.weekday ?? 0)
     }
     /// Draws only while something's still happening, so nothing lingers after it ends.
     private func show(_ sp: Sprite, _ c: @autoclosure () -> PixelCanvas, at q: CGPoint) { if now != nil { sp.draw(c(), at: q) } }
@@ -530,6 +530,9 @@ import AppKit
             if at(1.5, dt) { pet.start(.happy, 2); pet.hop(70); feel(.sparkle, .gasp, 3, mark: .bang); say(["DOUBLE RAINBOW. All the way across!", "Two rainbows! What does it MEAN?", "Double rainbow! Two! Even better!"]) }
             if a > 18 { stop(); return nil }
             show(big, { let c = PixelCanvas(130, 130); c.blit(HappenArt.rainbow(fade), 0, 0); c.blit(HappenArt.rainbow(fade * 0.55), 0, -16); return c }(), at: CGPoint(x: s.pos.x, y: s.pos.y + 120)); return CGPoint(x: s.pos.x, y: s.pos.y + 220)
+        // MARK: Little bits
+        case .sneezes, .stretch, .echo, .hum, .statue, .zoomies, .spin, .ponder, .sniff, .hide, .bow, .rehearse, .sigh, .tiptoe, .stomp,
+             .stargaze, .raindrops, .snowflakes, .foghorn, .shiver, .heatwave, .elevenses, .bedtime, .friday, .monday: return bits(h, dt)
         // MARK: Chance moments
         case .wish, .palindrome, .mirrortime, .leet, .countup, .sametime, .noon, .teatime, .twosday, .devday, .doubleday, .onrepeat, .songmatch, .longsong, .shortsong, .streak, .pats, .marathon:
             let sign = CGPoint(x: s.pos.x, y: s.pos.y + s.head + 50), k = n
@@ -576,6 +579,148 @@ import AppKit
             if h == .wish, every(0.3, dt) { sparkle(2, 0xFFF4C8, y: -.random(in: 20...70)) }
             if a > (h == .teatime ? 12 : 5) { stop(); return nil }
             if let card, a < 4.5 { show(big, card, at: CGPoint(x: sign.x, y: sign.y + min(10, a * 20))); return sign }; big.hide(); return nil
+        }
+    }
+
+    /// The little bits: things he does with himself, and small moments that suit the weather or the hour. No new pictures, just him.
+    private func bits(_ h: Happening, _ dt: Double) -> CGPoint? {
+        let s = st, a = age
+        func note() { pet.particles.append(Particle(kind: .note, x: .random(in: -12...12), y: -44, vx: .random(in: -10...10), vy: -22, life: 1.6, color: 0xFFE27A)) }
+        switch h {
+        case .sneezes:
+            if at(0.1, dt) || at(2.7, dt) || at(5.3, dt) { pet.start(.habit(.sneeze), 2.4) }
+            if at(2.5, dt) { say(["One.", "Achoo. That's one.", "Bless me."]) }
+            if at(5.1, dt) { say(["Two.", "And again.", "Bless me again."]) }
+            if at(7.9, dt) { feel(.dizzy, .wobble, 2.2, mark: .sweat); say(["Three. That's a record. I'm counting.", "Three sneezes. Someone's talking about me.", "...I think that's all of them. Hold on.", "Three! Personal best."]) }
+            if a > 10.5 { stop() }; return nil
+        case .stretch:
+            if at(0.2, dt) { pet.start(.habit(.stretch), 2.8); say(["*stretches* Mmmnnnngh.", "*big stretch*", "Hnnnng. Stretch."]) }
+            if at(3.2, dt) { pet.hop(30); feel(.happy, .smile, 2.2, mark: .shine); say(["I'm 2 pixels taller now. I measured.", "Something clicked. A good click, I think.", "Every bit of me has been stretched. Even my glow."]) }
+            if a > 5.5 { stop() }; return nil
+        case .echo:
+            if at(0.4, dt) { say(["Hello?"]) }
+            if at(2, dt) { feel(.wide, .small, 1.8, mark: .what); say(["...hello?"]) }
+            if at(3.6, dt) { say(["...hello..."]) }
+            if at(5.4, dt) { pet.start(.giggle, 1.6); say(["There's another me in here. He copies everything.", "Your desktop has an echo. Good to know.", "I said hello three times. Two of them weren't me."]) }
+            if a > 8 { stop() }; return nil
+        case .hum:
+            if at(0.2, dt) { feel(.closed, .small, 5); say(["Hm hm hmm.", "Hmm hmm hm hmmm.", "Dum de dum."]) }
+            if every(0.7, dt), a < 5 { note() }
+            if at(5.4, dt) { say(["That was a song. About toast.", "I wrote that. Just now. It's a banger.", "That one's called 'Hm'. Track one.", "Thank you. I'll take requests. I only know that one."]) }
+            if a > 7.5 { stop() }; return nil
+        case .statue:
+            if at(0.2, dt) { feel(.dots, .flat, 6.4); say(["I'm a statue now. Don't look.", "*freezes*", "Statue. Very still. Very art."]) }
+            if at(6.6, dt) { pet.start(.dizzy, 1.6); pet.squashV += 4; say(["*wobbles* That still counts.", "Six seconds. A museum would take me.", "I blinked. Start again. ...no."]) }
+            if a > 8.5 { stop() }; return nil
+        case .zoomies:
+            switch phase {
+            case 0: if at(0.1, dt) { feel(.wide, .grin, 2, mark: .bang); say(["ZOOMIES.", "Oh no. I've got to run.", "Something's happening to my legs."]) }
+                if a > 0.8 { next(); n = 0; spot = clampX(s.pos.x + from * .random(in: 260...420)); hold(4, spot) }
+            case 1: if abs(s.pos.x - spot) < 10 || a > 4 {
+                    n += 1
+                    if n < 4 { spot = clampX(s.pos.x + (n % 2 == 1 ? -from : from) * .random(in: 260...420)); hold(4, spot); age = 0; was = -1; pet.hop(40) } else { next(); pet.start(.dizzy, 2) }
+                }
+            default: if at(0.6, dt) { say(["...I don't know why I did that.", "Done. That's out of my system.", "Four laps. I'm counting. I'm also puffed."]) }; if a > 3 { stop() }
+            }
+            return nil
+        case .spin:
+            if phase == 0 { next(); say(["Watch this.", "Watch. Are you watching?", "I've been practising."]) }
+            else if phase == 1 { if a > 0.9, every(0.12, dt) { pet.flip.toggle() }; if a > 2.6 { next(); sparkle(8, 0xFFE27A, y: -40); pet.start(.dizzy, 2); say(["A spin. Did you see it? I'll do another.", "Nailed it. The room's still going.", "I did a spin. You missed it. Again.", "That was three spins. Maybe four. I lost count."]) } }
+            else if a > 2.6 { stop() }; return nil
+        case .ponder:
+            if at(0.2, dt) { feel(.squint, .flat, 4, mark: .what); say(["Hm.", "Hmm. Hm.", "*thinks very hard*"]) }
+            if at(4.4, dt) { pet.start(.startle, 0.6); feel(.wide, .gasp, 1.4, mark: .bang); say(["Oh!", "I've got it!"]) }
+            if at(6, dt) { feel(.dots, .small, 2); say(["...no. It's gone.", "It was about soup. That's all I've got.", "I forgot it. It was a good one.", "Never mind. It was about Tuesdays."]) }
+            if a > 8.5 { stop() }; return nil
+        case .sniff:
+            switch phase {
+            case 0: next(); pet.start(.sniff, 2); say(["*sniff sniff*", "I smell something.", "Hold on. Sniffing."])
+            case 1: if a > 2.2 { next(); spot = clampX(s.pos.x + from * .random(in: 90...180)); hold(4, spot) }
+            case 2: if abs(s.pos.x - spot) < 10 || a > 4 { next(); pet.start(.sniff, 2) }
+            default: if at(2.2, dt) { feel(.squint, .small, 2.2); say(["Something was here. Smells like Tuesday.", "Toast. Someone had toast here. Weeks ago.", "The trail goes cold. Very cold. It's a pixel.", "Oh. That's just me. I smell like me."]) }; if a > 4.6 { stop() }
+            }
+            return nil
+        case .hide:
+            if at(0.1, dt) { pet.start(.crouch, 3.8); feel(.closed, .small, 3.8); say(["You can't see me.", "I'm hiding. Don't look.", "*hides* I'm a rock now."]) }
+            if at(4, dt) { pet.hop(70); Sound.shared.play(.boing); feel(.sparkle, .grin, 2); say(["Boo.", "BOO. Got you.", "Found me. Well done."]) }
+            if a > 6 { stop() }; return nil
+        case .bow:
+            if at(0.2, dt) { pet.hop(30); say(["Thank you. Thank you.", "*bows*", "No applause, please. Okay, some."]) }
+            if at(0.6, dt) { pet.start(.crouch, 1.4) }
+            if at(2.4, dt) { feel(.smug, .smile, 2.4, mark: .shine); say(["I didn't do anything. Still deserved it.", "I'll be here all week. All weeks, actually.", "Same time tomorrow. Bring snacks."]) }
+            if a > 5 { stop() }; return nil
+        case .rehearse:
+            let tries = ["Hello.", "No. HELLO.", "Greetings, friend.", "...hi."]
+            if n < tries.count, n == 0 && a > 0.2 || every(1.8, dt) { n += 1; pet.hop(20); say([tries[n - 1]]) }
+            if at(8, dt) { feel(.happy, .smile, 2); say(["Okay. I'm ready for the next time someone says hi.", "Practising hello. You never know who's coming.", "I'm going with '...hi'. It's very me."]) }
+            if a > 10 { stop() }; return nil
+        case .sigh:
+            if at(0.2, dt) { pet.squashV -= 4; feel(.closed, .flat, 2.4); say(["*big sigh*", "Hhhhhhhh.", "*sighs dramatically*"]) }
+            if at(3, dt) { feel(.happy, .smile, 2); say(["Just felt like it.", "No reason. Good sigh, that.", "All the air's out now. Fresh air coming in.", "Contented sigh. The good kind."]) }
+            if a > 5 { stop() }; return nil
+        case .tiptoe:
+            switch phase {
+            case 0: next(); feel(.squint, .small, 6); say(["*tiptoes* Shh.", "Sneaking. Very quietly. Shh.", "Nobody's watching. Good."]); spot = clampX(s.pos.x + from * .random(in: 120...240)); hold(7, spot)
+            case 1: if every(0.6, dt) { pet.squashV += 1.5 }; if abs(s.pos.x - spot) < 10 || a > 7 { next() }
+            default: if at(0.4, dt) { feel(.smug, .smile, 2, mark: .shine); say(["Nobody saw. Perfect.", "I'm over here now. Nobody knows how.", "Mission complete. There wasn't a mission."]) }; if a > 3 { stop() }
+            }
+            return nil
+        case .stomp:
+            if at(0.2, dt) || at(0.8, dt) || at(1.4, dt) { pet.hop(24); Sound.shared.play(.thud); pet.squashV -= 3 }
+            if at(0.2, dt) { feel(.squint, .frown, 3.4, mark: .anger); say(["*stomp stomp stomp*", "Hmph. Stomping.", "I'm stomping. Don't mind me."]) }
+            if at(3.6, dt) { feel(.closed, .flat, 2, mark: .huff); say(["There. Better.", "That's three stomps. I feel slightly better.", "Okay. Stomping's done. Still cross, but quieter."]) }
+            if a > 6 { stop() }; return nil
+        // Moments
+        case .stargaze:
+            if every(0.5, dt), a < 8 { pet.particles.append(Particle(kind: .spark, x: .random(in: -70...70), y: -.random(in: 90...160), vx: 0, vy: 0, life: .random(in: 1.2...2.4), color: 0xFFF4C8)) }
+            if at(0.4, dt) { feel(.sparkle, .small, 7); say(["Stars. Let me count them.", "1... 2... 3...", "Clear night. Counting time."]) }
+            if at(4.5, dt) { say(["11... 12... that one's moving. Plane.", "26... 27... I counted that one twice.", "40... 41..."]) }
+            if at(8.5, dt) { pet.start(.purr, 2); say(["41 stars. Then one blinked and I had to start again.", "Lots. The number is lots.", "I've named one after you. The bright one. Obviously."]) }
+            if a > 11 { stop() }; return CGPoint(x: s.pos.x, y: s.pos.y + 400)
+        case .raindrops:
+            if every(0.25, dt), a < 7 { pet.particles.append(Particle(kind: .drop, x: .random(in: -30...30), y: -.random(in: 90...130), vx: 0, vy: 60, life: 1.4)) }
+            if at(0.3, dt) { feel(.open, .small, 7); say(["Raindrop one. Raindrop two.", "I'm counting the raindrops.", "Plip. That's one. Plop. Two."]) }
+            if at(3.6, dt) { say(["Thirty... thirty-one... thirty-one again?", "This one's mine. That one's mine.", "Fifty-six. Fifty-seven. Fifty-eight."]) }
+            if at(7.4, dt) { pet.start(.startle, 0.6); feel(.dots, .flat, 2.4, mark: .sweat); say(["There are too many raindrops. Someone tell the sky.", "I've lost count. The sky did it on purpose.", "Final count: a lot. Plus one on my head."]) }
+            if a > 10 { stop() }; return nil
+        case .snowflakes:
+            if every(0.35, dt), a < 8 { pet.particles.append(Particle(kind: .flake, x: .random(in: -40...40), y: -.random(in: 100...140), vx: .random(in: -6...6), vy: 30, life: 2.4)) }
+            if at(0.3, dt) { feel(.sparkle, .blep, 3); say(["Snowflakes! Mouth open. Waiting.", "*sticks tongue out*", "Hold still, flakes. Come here."]) }
+            if at(3.5, dt) || at(5.5, dt) { pet.hop(40); feel(.happy, .blep, 1.8) }
+            if at(7.6, dt) { Sound.shared.play(.chirp); feel(.wide, .small, 2.2); say(["Got one! Tastes like cold.", "That's four. All different. I checked.", "One landed on my wick. Tssss. Rude.", "Caught three. Ate three. No regrets."]) }
+            if a > 10 { stop() }; return nil
+        case .foghorn:
+            if at(0.4, dt) { say(["Can't see anything out there.", "Foggy. Ships might get lost.", "Nobody panic. I'm on it."]) }
+            if at(2.4, dt) || at(5.4, dt) { Sound.shared.play(.tone(1)); feel(.closed, .gasp, 1.8); pet.squashV -= 4; say(["BOOOOOO.", "BWAAAAMP."]) }
+            if at(8, dt) { sparkle(6, 0xFFE27A, y: -40); feel(.smug, .smile, 2.4, mark: .shine); say(["That's me being a lighthouse. Boats are safe now.", "Every boat nearby knows where I am. Good.", "Lighthouse duty: done. I'll send the sea a bill."]) }
+            if a > 10.5 { stop() }; return nil
+        case .shiver:
+            if at(0.2, dt) { pet.start(.shiver, 3); feel(.squint, .wobble, 3, mark: .sweat); say(["Brrrrr.", "It's c-c-cold.", "Brr. My wick's gone all small."]) }
+            if at(3.6, dt) { pet.start(.purr, 2.2); feel(.closed, .smile, 2.2); say(["Turning my glow up. There. Warmer.", "Come closer. I'm the warmest thing here.", "Glow on full. Get your hands over here."]) }
+            if a > 6.5 { stop() }; return nil
+        case .heatwave:
+            if at(0.2, dt) { pet.start(.splat, 4); Sound.shared.play(.squelch); feel(.dizzy, .wobble, 4, mark: .sweat); say(["Too hot. I'm a puddle now.", "*melts*", "It's boiling. I'm turning my glow down."]) }
+            if at(4.6, dt) { say(["A glowing puddle. Still cute.", "I need a fan. Your Mac has one. Lend it.", "Lanterns aren't built for this. We're built for the opposite."]) }
+            if a > 7 { stop() }; return nil
+        case .elevenses:
+            if at(0.2, dt) { pet.start(.habit(.tea), 6); say(["Elevenses. It's a real meal. I checked.", "Eleven o'clock. Tea time. Small tea.", "Elevenses! Biscuit, please."]) }
+            if at(6.4, dt) { store.s.food = min(100, store.s.food + 2); feel(.happy, .smile, 2); say(["Lovely. Lunch is next. Then second lunch.", "Restored. Only an hour till lunch.", "That's the eleven o'clock done. Very civilised."]) }
+            if a > 8.5 { stop() }; return nil
+        case .bedtime:
+            if at(0.2, dt) { pet.start(.habit(.yawn), 3.8); say(["*yaaawn* It's getting late.", "Bedtime. For you. I'm fine. *yawns*", "Is it bedtime? My glow thinks so."]) }
+            if every(1.4, dt), a > 3 { pet.particles.append(Particle(kind: .zed, x: 10, y: -40, vx: 4, vy: -12, life: 1.8, color: 0xCDEFFF)) }
+            if at(4.6, dt) { feel(.sleepy, .smile, 3); say(["Teeth brushed. I don't have teeth. Still.", "Don't stay up too late. I'll keep watch.", "I'll glow low. Like a night light. That's my job anyway."]) }
+            if a > 8 { stop() }; return nil
+        case .friday:
+            if at(0.2, dt) { pet.hop(60); Sound.shared.play(.done); feel(.sparkle, .grin, 3); say(["It's Friday afternoon. I can feel it in my wick.", "FRIDAY. Nearly the weekend.", "Friday afternoon. Nobody's really working. Me included."]) }
+            if every(0.5, dt), a < 5 { pet.flip.toggle(); note() }
+            if at(5.4, dt) { say(["That was the Friday dance. It's traditional. I made it up.", "Do something nice this weekend. Take me.", "Friday wiggle: complete."]) }
+            if a > 7.5 { stop() }; return nil
+        case .monday:
+            if at(0.2, dt) { feel(.sleepy, .flat, 4, mark: .huff); pet.squashV -= 3; say(["Monday. Hm.", "It's Monday again. It keeps doing that.", "Monday morning. I'm here in body. And glow."]) }
+            if at(4.4, dt) { pet.hop(30); feel(.happy, .smile, 2.4); say(["We can do Monday. It's only one day long.", "I'll be extra bright today. To make up for it.", "Right. Monday. Let's have a go at it."]) }
+            if a > 7 { stop() }; return nil
+        default: stop(); return nil
         }
     }
 }

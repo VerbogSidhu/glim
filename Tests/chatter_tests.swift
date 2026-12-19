@@ -16,6 +16,14 @@ import Foundation
   for g in ["Rock", "Pop", "Jazz", "Electronic", "Hip-Hop/Rap", "Classical", "Country", "Metal", "Lo-fi", "K-Pop", "R&B/Soul"] { all.formUnion(C.music("Song", "Band", g, s)) }
   ok(all.count >= 500, "over 500 different lines in all: \(all.count)")
   ok(all.allSatisfy { !$0.isEmpty && !$0.contains("{") && $0.count <= 92 }, "every line fits a speech bubble: \(all.filter { $0.count > 92 }.prefix(2))")
+  typealias M = C.More
+  var more = M.idle + M.thoughts + M.you + M.pretend + M.jokes + M.quiet + M.perch + M.sleep
+  for h in 0..<24 { more += M.time(h) }; for d in 1...7 { more += M.weekday(d) }; for x in [Season.spring, .summer, .autumn, .winter] { more += M.season(x) }
+  for f in Feeling.allCases { more += M.feeling(f) }; for t in Trait.allCases { more += M.nature(t) }; for r in Room.allCases { more += M.room(r) }
+  for m in [Mood.hungry, .bored, .tired, .grubby, .lonely, .sick] { more += M.needs(m) }
+  for k in [Sky.clear, .cloudy, .fog, .drizzle, .rain, .snow, .storm] { more += M.sky(Outside(sky: k, temp: 12, day: true, wind: 5)) }
+  ok(Set(more).count >= 340 && more.allSatisfy { !$0.isEmpty && $0.count <= 92 && !$0.contains(":3") }, "a second helping of \(Set(more).count) lines, in his own voice, that fit a bubble")
+  ok(every.count >= 400, "and an ordinary afternoon has plenty more now: \(every.count)")
   ok(C.jokes.count >= 30, "knows \(C.jokes.count) jokes")
 
   var picked: [String] = [], topics: [String] = []
