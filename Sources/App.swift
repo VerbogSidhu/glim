@@ -164,6 +164,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         l.submenu = ls; m.addItem(l)
         if music.ciderLocked { item("Cider wants an app token", #selector(ciderToken)) }
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
+        if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
         top.submenu = m; return top
     }
     /// "12 songs today · mostly Jane Remover", from what he's counted himself.
@@ -174,6 +175,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         return "\(n) song\(n == 1 ? "" : "s") today\(top.today > 1 ? " · mostly \(top.note)" : "")"
     }
     @objc private func control(_ i: NSMenuItem) { let all: [MusicListener.Control] = [.playPause, .next, .previous, .love, .library]; desk.musicControl(all[i.tag]) }
+    @objc private func recap() { desk.recapAloud() }
     @objc private func listenTo(_ i: NSMenuItem) { desk.music.source = MusicListener.Source.allCases[i.tag] }
     /// A little box asking for one line of text. Nil if cancelled.
     private func askFor(_ title: String, _ info: String, _ now: String, secret: Bool = false) -> String? {
