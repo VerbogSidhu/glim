@@ -34,6 +34,8 @@ import SwiftUI
     static let twisty = trace && ProcessInfo.processInfo.environment["GLIM_TWIST"] != nil
     let music = MusicListener()
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
+    /// Dressing for the album that's on (Releases.swift): how long to keep it on through a pause, when he last said so, and today's birthday album.
+    private var eraLinger = 0.0, eraSaid: [Era: Double] = [:], eraDay: (stamp: Double, era: Era?) = (-1, nil)
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
@@ -139,7 +141,7 @@ import SwiftUI
         }
         singed(); antics(dt); oddities()
         play.update(dt, mouse); toys.update(dt, mouse); kitchen.update(dt); plant.update(dt, mouse)
-        gaze = nil; runVisit(dt); runCues(); groove(dt)
+        gaze = nil; runVisit(dt); runCues(); groove(dt); dressForEra(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
         if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, Feature.visitors.on, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
@@ -484,6 +486,23 @@ import SwiftUI
         // Long listening sessions.
         for (mins, line) in [(30.0, "We've been jamming for half an hour!"), (60, "A whole hour of music! My feet hurt. Worth it."), (120, "Two hours! We're basically a band now.")] where listened >= mins * 60 && listened - dt < mins * 60 { talk([line], always: true) }
     }
+    /// Dresses him for whichever Jane Remover or brakence album is playing, or, on an album's birthday, for that one all day.
+    /// The prop stays on through a short pause, and he mentions it now and then (not every song).
+    private func dressForEra(_ dt: Double) {
+        let now = Date(), day = Calendar.current.startOfDay(for: now).timeIntervalSince1970
+        if eraDay.stamp != day { eraDay = (day, Releases.era(on: now)) }
+        var e: Era?
+        if Feature.eras.on {
+            if music.playing, let s = music.song, let x = Era.of(artist: s.artist, album: s.album, song: s.name) { e = x; eraLinger = 20 }
+            else if eraLinger > 0, pet.era != nil { eraLinger -= dt; e = pet.era }
+            else { e = eraDay.era }
+        }
+        guard e != pet.era else { return }
+        pet.era = e; world.roomPet.era = e
+        guard let e, e != eraDay.era, able, world.store.s.chatter, clock - (eraSaid[e] ?? -1e9) > 3 * 3600 else { return }
+        eraSaid[e] = clock; pet.burst(.spark, 4, color: 0xFFF4C2, y: -34)
+        if Self.twisty || Double.random(in: 0...1) < 0.5 { cue(9) { [self] in if pet.era == e { talk(e.donning, always: true) } } }
+    }
     /// Song changes: skips, finishes, and keeping count of who you've been playing.
     private func musicNews(_ dt: Double) {
         guard music.changes != changesSeen else { return }
@@ -527,6 +546,7 @@ import SwiftUI
             let m = world.store.s.life.memories["artist:" + artist], n = m?.day == PetStore.stamp(Date()) ? m?.today ?? 1 : 1
             (lines, special) = SongTalk.announce(fan, song: s.name, album: s.album, today: n, ever: m?.count ?? 0, hour: h)
             always = Self.twisty || Double.random(in: 0...1) < SongTalk.chance(today: n)
+            if Feature.releaseDays.on, let r = Releases.birthday(artist: s.artist, album: s.album, song: s.name, on: Date()) { special = Releases.onItsBirthday(r); always = true; pet.burst(.spark, 6, y: -34) }
             if fan == .jane, album.contains("revengeseekerz"), Self.twisty || Double.random(in: 0...1) < 0.2 { cue(7) { [self] in if vibing, poseLeft <= 0 { strikePose() } } }
             if fan == .brakence, Self.twisty || Double.random(in: 0...1) < SongTalk.rainChance(today: n) { rainy = true; cue(5) { [self] in if vibing { pet.rain = 22; if let l = SongTalk.pick(SongTalk.rain) { talk([l], always: true) } } } }
         }

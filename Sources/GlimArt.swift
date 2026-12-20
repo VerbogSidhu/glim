@@ -195,9 +195,9 @@ enum GlimArt {
     private static func breathe(_ t: Double) -> Double { sin(t * 2.1) * 0.5 }
 
     static func draw(_ form: Form, _ coat: Coat, hat: Hat?, _ p: Pose, custom: PixelCanvas? = nil) -> PixelCanvas { draw(form, coat, wear: hat.map { [$0] } ?? [], p, custom: custom) }
-    static func draw(_ form: Form, _ coat: Coat, wear: [Hat], _ p: Pose, custom: PixelCanvas? = nil) -> PixelCanvas {
+    static func draw(_ form: Form, _ coat: Coat, wear: [Hat], _ p: Pose, custom: PixelCanvas? = nil, prop: Era? = nil) -> PixelCanvas {
         let c = PixelCanvas(size, size)
-        if let custom, form != .egg { drawCustom(c, custom, wear, p); return finish(c, p) }
+        if let custom, form != .egg { drawCustom(c, custom, wear, p, prop: prop); return finish(c, p) }
         if form == .egg { drawEgg(c, coat, p); return finish(c, p) }
 
         let r = coat.ramp, ink = coat.outline
@@ -344,6 +344,7 @@ enum GlimArt {
         face(c, cx: cx + 2, cy: headY + 1.5, gap: HX * 0.46, big: form != .spark, p, coat)
         if form != .spark { raisedPaws(c, p, coat, cx: cx, headY: headY, hx: HX, gap: HX * 0.46) }
         for hat in Hat.dressed(wear) { drawHat(c, hat, cx: cx, top: headY - HY, headY: headY, hx: HX, hy: HY, neckY: bodyY - by * tall * 0.7) }
+        if let prop { EraArt.draw(c, prop, cx: cx, top: headY - HY, headY: headY, hx: HX, hy: HY, neckY: bodyY - by * tall * 0.7, bodyY: bodyY, t: p.t, look: p.lookX * 1.4) }
 
         // The bulb is drawn last so its light lands on the fur.
         let bx0 = bulb.0, by0 = bulb.1
@@ -511,7 +512,7 @@ enum GlimArt {
         underGlow(c, cx, cy, 19 + sin(p.t * 2) * 1.5, p.glow, 0.4 * p.glowPower)
     }
 
-    private static func drawCustom(_ c: PixelCanvas, _ art: PixelCanvas, _ wear: [Hat], _ p: Pose) {
+    private static func drawCustom(_ c: PixelCanvas, _ art: PixelCanvas, _ wear: [Hat], _ p: Pose, prop: Era? = nil) {
         let bob = p.walking ? abs(sin(p.stride)) * 3 : breathe(p.t) + 0.5
         let dh = Int(Double(art.h) * (1 - p.squash * 0.25)), dw = Int(Double(art.w) * (1 + p.squash * 0.2))
         guard dw > 0, dh > 0 else { return }
@@ -522,6 +523,7 @@ enum GlimArt {
         } }
         let hx = Double(dw) * 0.36
         for hat in Hat.dressed(wear) { drawHat(c, hat, cx: Double(size) / 2, top: Double(top), headY: Double(top) + Double(dh) * 0.35, hx: hx, hy: Double(dh) * 0.35, neckY: Double(top) + Double(dh) * 0.62) }
+        if let prop { EraArt.draw(c, prop, cx: Double(size) / 2, top: Double(top), headY: Double(top) + Double(dh) * 0.35, hx: hx, hy: Double(dh) * 0.35, neckY: Double(top) + Double(dh) * 0.62, bodyY: Double(top) + Double(dh) * 0.7, t: p.t) }
         if p.glowPower > 0.2 { underGlow(c, Double(size) / 2, Double(footY) - Double(dh) / 2, Double(dh) * 0.75, p.glow, 0.35 * p.glowPower) }
     }
 

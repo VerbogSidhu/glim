@@ -57,6 +57,8 @@ final class Puppet {
     var singing = 0.0, rain = 0.0, moody = 0.0
     /// A lollipop in his mouth, for posing.
     var lolly = false
+    /// The album he's dressed for (see Releases.swift), and how long the party hat stays on for a record's birthday.
+    var era: Era?, partyLeft = 0.0
     /// Seconds left frozen solid.
     var ice = 0.0
     /// A face held for a moment, for slow blinks, squishes and staring contests. It wins over everything else.
@@ -127,6 +129,7 @@ final class Puppet {
         smallLeft -= dt; size += ((smallLeft > 0 ? smallTo : 1) - size) * min(1, dt * 7)
         if statue > 0 { statue = max(0, statue - dt) }
         if faceLeft > 0 { faceLeft -= dt; if faceLeft <= 0 { face = nil } }
+        if partyLeft > 0 { partyLeft -= dt }
         if markLeft > 0 { markLeft -= dt; if markLeft <= 0 { markOn = nil } }
         if singing > 0 { singing = max(0, singing - dt) }; if rain > 0 { rain = max(0, rain - dt); if Double.random(in: 0...1) < dt * 14 { particles.append(Particle(kind: .drop, x: .random(in: -11...11), y: -tall + 4, vx: 0, vy: 46, life: 0.45)) } }
         if ice > 0 { ice -= dt; if ice <= 0 { for _ in 0..<16 { particles.append(Particle(kind: .crumb, x: .random(in: -16...16), y: .random(in: -tall...(-4)), vx: .random(in: -70...70), vy: .random(in: -60...(-10)), life: 0.8, color: Bool.random() ? 0xCDEFFF : 0x8FD3FF)) }; start(.shiver, 1.6) } } else if statue <= 0 { iceT = t }
@@ -321,7 +324,8 @@ final class Puppet {
             flash = q < 0.85 ? q : (1 - q) / 0.15
         }
         let p = pose(mood, grime: max(0, (45 - s.clean) / 45), focusing: focusing)
-        var img = GlimArt.draw(form, s.coat, wear: form == .egg ? [] : s.worn, p, custom: custom)
+        let dressed = Era.outfit(form == .egg ? [] : s.worn, era: form == .egg ? nil : era, party: partyLeft > 0 && form != .egg)
+        var img = GlimArt.draw(form, s.coat, wear: dressed.wear, p, custom: custom, prop: dressed.prop)
         if soot > 0 { img = char(img, form, s, p, custom) }
         if statue > 0 { img = Puppet.paint(img, 0x9C9CAA) } else if let tint { img = Puppet.paint(img, tint) }
         if moody > 0 { img = Puppet.lit(img, moody) }
