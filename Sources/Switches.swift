@@ -5,7 +5,7 @@ import Foundation
 /// menu still works (a visitor you invite still comes, a happening you pick still happens).
 /// Kept in UserDefaults, not the save, like his other settings.
 enum Feature: String, CaseIterable {
-    case dreams, happenings, visitors, presents, musings, songTalk, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos
+    case dreams, happenings, visitors, presents, musings, songTalk, weeklyRecap, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos
 
     enum Group: String, CaseIterable { case moments = "Moments", talking = "Talking", play = "Play" }
 
@@ -18,6 +18,7 @@ enum Feature: String, CaseIterable {
         case .photos: "Snapping Photos"
         case .musings: "Thinking Out Loud"
         case .songTalk: "Talking About Songs"
+        case .weeklyRecap: "Bringing Up Last Week's Music"
         case .appTalk: "Commenting on Your Apps"
         case .notices: "Noticing Holidays and Your Mac"
         case .littleThings: "Noticing Little Things"
@@ -29,7 +30,7 @@ enum Feature: String, CaseIterable {
     var group: Group {
         switch self {
         case .dreams, .happenings, .visitors, .presents, .photos: .moments
-        case .musings, .songTalk, .appTalk, .notices, .littleThings: .talking
+        case .musings, .songTalk, .weeklyRecap, .appTalk, .notices, .littleThings: .talking
         case .pointerPlay, .afkWait, .toyPlay: .play
         }
     }
