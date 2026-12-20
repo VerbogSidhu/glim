@@ -165,7 +165,7 @@ struct Achievement: Identifiable {
         .init(id: "fish", title: "The big one", detail: "Score 40 in Star Fishing", reward: 60),
         .init(id: "tower", title: "Do not sneeze", detail: "Stack 15 in Snack Tower", reward: 60),
         .init(id: "rekindle", title: "Never gave up", detail: "Rekindle a dimmed Glim", reward: 30),
-    ] + collecting + arcade + Dream.stickers + photographing + tasting
+    ] + collecting + arcade + Dream.stickers + photographing + tasting + doodling
 }
 
 struct JournalEntry: Codable, Identifiable { var id = UUID(); var date: Date; var text: String }
@@ -187,6 +187,8 @@ struct Save: Codable {
     var dreams = DreamDiary()
     /// Polaroids he took of things worth remembering. See Photos.swift.
     var photos = Album()
+    /// Doodles he drew and left on the desktop. See Doodles.swift.
+    var doodles = Sketchbook()
     /// The snacks he likes, the one he can't stand, and what he's cooked with you. See Tastes.swift.
     var tastes = Tastes()
     var favourite = Food.moonberry

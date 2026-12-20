@@ -24,6 +24,8 @@ import SwiftUI
     private(set) lazy var toys = Toys(self)
     /// Cooking together, from his menu. See DeskKitchen.swift.
     private(set) lazy var kitchen = Kitchen(self)
+    /// Drawing doodles and leaving them on the desktop. See Doodler.swift.
+    private(set) lazy var doodles = Doodler(self)
     private let chicken = Chicken()
     private let plane = Sprite()
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
@@ -108,7 +110,7 @@ import SwiftUI
         ball.update(dt); flyPlane(dt); chicken.update(dt, prey: able && state != .held && state != .tunnel ? pos : nil)
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
-        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown) }
+        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown); doodles.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt; watchScreen(dt)
         if Self.trace, let h = ProcessInfo.processInfo.environment["GLIM_HIDE"].flatMap(Double.init), clock > h {
@@ -136,7 +138,7 @@ import SwiftUI
         case .ground: stand(dt, mood)
         }
         singed(); antics(dt); oddities()
-        play.update(dt, mouse); toys.update(dt, mouse); kitchen.update(dt)
+        play.update(dt, mouse); toys.update(dt, mouse); kitchen.update(dt); doodles.update(dt, mouse)
         gaze = nil; runVisit(dt); runCues(); groove(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
@@ -1216,7 +1218,7 @@ extension DesktopPet {
     func walk(to x: Double, _ speed: Double, _ dt: Double) -> Bool { stroll(to: x, speed, dt) }
     func pounce(to x: Double) { jump(to: CGPoint(x: x, y: pos.y)) }
     func hugPointer() { free(); state = .cling; age = 0; vel = .zero; ledge = nil; goal = nil }
-    func calm() { happen.stop(); if visit != nil { endVisit() }; settle() }
+    func calm() { happen.stop(); doodles.stop(); if visit != nil { endVisit() }; settle() }
     func shush() { if world.bubble != nil { world.bubble = nil } }
     /// A new ball, promised to be only a ball.
     func bringBall() { ball.hide(); ball.plain = true; world.ballOut = true }
