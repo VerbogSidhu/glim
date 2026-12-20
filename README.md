@@ -69,7 +69,7 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Draws doodles**: now and then, when he's got nothing on, he crouches down with a crayon and draws whatever's on his
   mind: the song that's playing, the rain (or snow, or fog) where you are, the moon at night, a clock showing the time, a
   Christmas tree in December, the calculator he just saw you open, the snail. He writes a dry little note on it, leaves it
-  lying on the desktop for twenty minutes (click it and he tells you about it, drag it if it's in the way), and puts it on his
+  on the desktop for about five seconds before it fades (click it to make it go straight away), and puts it on his
   doodle stack, under **Art** in his book, where you can star the good ones and **Save PNG**. **Doodles** in his menu asks
   him for one; **Drawing Doodles** under **Things Glim Does** stops him doing it by himself.
 - **Has moods and a personality that grows**: he gets bouncy, cuddly, cheeky, dreamy, smug, curious, pouty or grumpy for a while,
@@ -83,7 +83,8 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Keeps a desk plant**: a little pot (a leafy one or a cactus, his pick) on the floor of your main screen that grows over real
   days, a bit faster with music on, and sways along while it plays. He wanders over to water it and check on it; leave it dry
   (say he wasn't running for a few days) and it flops until it gets a drink. Once it's grown it flowers now and then, and some
-  days something odd turns up in it. Drag it along the floor to move it. **Desk Plant** in his menu shows how it's doing, and
+  days something odd turns up in it. It only comes out while he's tending it or talking about it, and fades about five seconds
+  later (a click puts it away sooner). **Desk Plant** in his menu shows how it's doing and can bring it out for a look, and
   **Tending His Desk Plant** in Things Glim Does puts it away (its clock stops while it's off).
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu

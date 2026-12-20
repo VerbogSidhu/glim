@@ -168,8 +168,8 @@ enum Doodles {
         let squashed = kept.split(separator: " ").joined(separator: " ")
         return squashed.count > 28 ? String(squashed.prefix(27)) + "." : squashed
     }
-    /// How long he leaves one out on the desktop, and how many at once.
-    static let stay = 20.0 * 60, most = 3
+    /// How long one stays on the desktop once he's finished it (the last bit fading out), and how many at once.
+    static let stay = 5.0, fade = 1.5, most = 3
     /// The least time between two he draws by himself.
     static let rest = 20.0 * 60
 }
