@@ -186,7 +186,7 @@ enum Releases {
     }
     /// For his menu: "23 Oct · marroW turns one".
     static func menuLine(_ r: Release, date: Date, days: Int, cal: Calendar = .current) -> String {
-        let f = DateFormatter(); f.calendar = cal; f.dateFormat = "d MMM"
+        let f = DateFormatter(); f.calendar = cal; f.timeZone = cal.timeZone; f.dateFormat = "d MMM"
         let n = cal.component(.year, from: date) - r.year, when = days == 1 ? "tomorrow" : "in \(days) days"
         return "\(f.string(from: date)) · \(r.Called) turns \(years(n).replacingOccurrences(of: n == 1 ? " year" : " years", with: "")) (\(when))"
     }
