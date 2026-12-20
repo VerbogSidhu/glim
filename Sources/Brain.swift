@@ -54,7 +54,7 @@ struct ChatLine: Identifiable { let id = UUID(); let mine: Bool; let text: Strin
         if has("love", "cute", "good") { return ["My tail light just got brighter. Look!", "I love you too. Also snacks.", "I know.", "Hehe. Say it again."].randomElement()! }
         if has("hungry", "food", "eat", "snack") { return store.s.knowsFavourite ? "\(store.s.favourite.title). Always \(store.s.favourite.title.lowercased())." : "I have a favourite. You have to guess it." }
         if has("sad", "tired", "stress", "bad day") { return "Come sit by my light for a bit. We don't have to do anything." }
-        if has("joke") { return fresh(Chatter.jokes) ?? "Why did the lantern nap? It was a light sleeper." }
+        if has("joke") { return fresh(Chatter.jokes + Chatter.More.jokes) ?? "Why did the lantern nap? It was a light sleeper." }
         if has("hi", "hello", "hey") { return store.feeling == .pouty ? "Oh. Hi. Hmph." : ["Hi hi hi! I was just thinking about you.", "Hi hi hi!", "Oh! Hello!"].randomElement()! }
         return idle(store.mood, store.s)
     }

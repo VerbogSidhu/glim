@@ -8,6 +8,8 @@ enum Happening: String, CaseIterable {
     case firefly, duckling, kitty, bee, jellyfish, feather, yarn, button, clover, pebble, bubblewrap, golden, whale, meteors, rainbow, aurora, treasure, dustbunny, stare, loaf, knock, mrrp, tail, count, faces
     case mouse, bubble, fortune, puddle, snowangel, breeze, sunbeam, icecream, cocoa, sunrise, lunch, latenight, weekend, howl, doodle, cloudshapes, paperheart, hiddenhour, tarot, bluedoor, telly, gang, awaken, bondup
     case glitch, comet, rubberduck, lostballoon, doublerainbow
+    case sneezes, stretch, echo, hum, statue, zoomies, spin, ponder, sniff, hide, bow, rehearse, sigh, tiptoe, stomp
+    case stargaze, raindrops, snowflakes, foghorn, shiver, heatwave, elevenses, bedtime, friday, monday
     case wish, palindrome, mirrortime, leet, countup, sametime, noon, teatime, twosday, devday, doubleday, onrepeat, songmatch, longsong, shortsong, streak, pats, marathon
     enum Kind: CaseIterable { case visitor, find, rare, adventure, antic, moment, nod, chance }
     var kind: Kind {
@@ -18,6 +20,8 @@ enum Happening: String, CaseIterable {
         case .wish, .palindrome, .mirrortime, .leet, .countup, .sametime, .noon, .teatime, .twosday, .devday, .doubleday, .onrepeat, .songmatch, .longsong, .shortsong, .streak, .pats, .marathon: .chance
         case .treasure, .dustbunny: .adventure
         case .stare, .loaf, .knock, .mrrp, .tail, .count, .faces: .antic
+        case .sneezes, .stretch, .echo, .hum, .statue, .zoomies, .spin, .ponder, .sniff, .hide, .bow, .rehearse, .sigh, .tiptoe, .stomp: .antic
+        case .stargaze, .raindrops, .snowflakes, .foghorn, .shiver, .heatwave, .elevenses, .bedtime, .friday, .monday: .moment
         case .puddle, .snowangel, .breeze, .sunbeam, .icecream, .cocoa, .sunrise, .lunch, .latenight, .weekend, .howl, .doodle, .cloudshapes, .paperheart: .moment
         case .hiddenhour, .tarot, .bluedoor, .telly, .gang, .awaken, .bondup: .nod
         }
@@ -38,6 +42,11 @@ enum Happening: String, CaseIterable {
         case .wish: "11:11"; case .palindrome: "A palindrome time"; case .mirrortime: "A mirror hour"; case .leet: "13:37"; case .countup: "12:34"; case .sametime: "Same digits"; case .noon: "High noon"; case .teatime: "Tea time"
         case .twosday: "Twosday"; case .devday: "Programmers' Day"; case .doubleday: "A double date"; case .onrepeat: "A song on repeat"; case .songmatch: "A song about the moment"; case .longsong: "A very long song"; case .shortsong: "A very short song"
         case .streak: "A streak of days"; case .pats: "A head-pat milestone"; case .marathon: "A long day together"
+        case .sneezes: "A sneezing fit"; case .stretch: "A big stretch"; case .echo: "An echo"; case .hum: "Hum a tune"; case .statue: "Be a statue"; case .zoomies: "Zoomies"
+        case .spin: "Do a spin"; case .ponder: "Have a think"; case .sniff: "Follow a smell"; case .hide: "Hide"; case .bow: "Take a bow"; case .rehearse: "Practise saying hello"
+        case .sigh: "A big sigh"; case .tiptoe: "Tiptoe about"; case .stomp: "Have a stomp"
+        case .stargaze: "Count the stars"; case .raindrops: "Count the raindrops"; case .snowflakes: "Catch snowflakes"; case .foghorn: "Be a foghorn"; case .shiver: "A cold snap"
+        case .heatwave: "Too hot"; case .elevenses: "Elevenses"; case .bedtime: "Bedtime"; case .friday: "Friday afternoon"; case .monday: "Monday morning"
         }
     }
     /// How likely next to everything else. Silly things are common, rare things are rare.
@@ -50,6 +59,9 @@ enum Happening: String, CaseIterable {
         case .meteors, .rainbow: 1; case .golden: 0.6; case .aurora, .jellyfish: 0.5; case .whale: 0.25
         // These only turn up when the moment is right, so they can afford to be keen.
         case .puddle, .snowangel, .breeze, .sunbeam, .icecream, .cocoa, .howl: 7; case .sunrise, .lunch, .latenight, .weekend: 5; case .doodle, .cloudshapes, .paperheart: 4
+        // Little things he does with himself, art-free and frequent. A stomp only happens when he's cross, so it can be keen.
+        case .hum, .spin, .ponder, .sniff, .stretch, .bow, .zoomies, .tiptoe, .hide, .rehearse: 4; case .sneezes, .echo, .statue, .sigh: 3; case .stomp: 6
+        case .raindrops, .snowflakes, .foghorn, .shiver, .heatwave: 6; case .stargaze: 3; case .elevenses, .bedtime, .friday, .monday: 5
         // Little nods, kept rare so they stay a wink.
         case .hiddenhour: 6; case .telly: 4; case .tarot, .bluedoor: 1.2; case .gang: 1; case .bondup: 1.5; case .awaken: 0.3
         // Once-in-a-blue-moon sights.
@@ -63,7 +75,8 @@ enum Happening: String, CaseIterable {
         switch self {
         case .whale, .awaken, .glitch, .doublerainbow: return 720
         case .onrepeat, .longsong, .shortsong: return 90; case .songmatch: return 25; case .streak, .pats, .marathon: return 1
-        case .sunrise, .lunch, .latenight, .weekend, .hiddenhour, .telly, .bondup: return 600 // about once a day
+        case .sunrise, .lunch, .latenight, .weekend, .hiddenhour, .telly, .bondup, .elevenses, .bedtime, .friday, .monday: return 600 // about once a day
+        case .foghorn, .stargaze: return 240
         default: switch kind { case .chance: return 600; case .antic: return 20; case .find: return 40; case .visitor: return 60; case .adventure: return 90; case .moment: return 120; case .nod: return 240; case .rare: return 240 }
         }
     }
@@ -89,6 +102,18 @@ enum Happening: String, CaseIterable {
         case .hiddenhour: return n.hour == 0
         case .telly: return wet && (n.hour == 0 || n.hour == 23)
         case .bondup: return n.bond >= 40
+        case .zoomies, .tiptoe: return n.low
+        case .stomp: return n.feeling == .grumpy || n.feeling == .pouty
+        case .stargaze: return n.night && (n.sky ?? .clear) == .clear
+        case .raindrops: return n.sky == .drizzle || n.sky == .rain
+        case .snowflakes: return n.sky == .snow
+        case .foghorn: return n.sky == .fog
+        case .shiver: return (n.temp ?? 20) <= 2
+        case .heatwave: return (n.temp ?? 0) >= 29
+        case .elevenses: return n.hour == 11
+        case .bedtime: return (22...23).contains(n.hour)
+        case .friday: return n.weekday == 6 && n.hour >= 15 && n.hour < 20
+        case .monday: return n.weekday == 2 && (8...11).contains(n.hour)
         default: return true
         }
     }
@@ -99,6 +124,8 @@ enum Happening: String, CaseIterable {
 /// What's going on right now, as far as happenings care: the hour, the weather, the moon and how he feels.
 struct Now {
     var hour = 12, weekend = false, low = true, sky: Sky? = nil, temp: Double? = nil, windy = false, moon = 0.0, feeling: Feeling? = nil, bond = 0.0
+    /// 1 is Sunday, like Calendar's. 0 when nobody said.
+    var weekday = 0
     var night: Bool { hour >= 20 || hour < 6 }
 }
 

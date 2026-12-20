@@ -104,6 +104,16 @@ enum Shot: Hashable {
         .telly: ["The telly was on at midnight. Spooky. Cosy?", "Midnight telly. I saw myself in it!"],
         .awaken: ["Something answered when I called. I'm not scared. A bit scared.", "I called and the light called back."],
         .bondup: ["Us! We're closer now. Look at my face.", "Closer than ever. That's you and me <3"],
+        .stargaze: ["Counting stars. I got to 41. This is 41.", "Clear night. Me and the sky. Mostly sky."],
+        .raindrops: ["Counting raindrops. Lost count. Kept the photo.", "Rain on the window. Me, not on the window. Dry."],
+        .snowflakes: ["Tongue out. Caught one right after this.", "Snowflakes! Every one different. I checked four."],
+        .foghorn: ["Lighthouse duty. The boats were very grateful. Probably.", "Me, being a foghorn. Very loud. You can tell."],
+        .shiver: ["So cold my wick went small. Still cute.", "Brr. Photo taken mid-shiver. That's why it's blurry."],
+        .heatwave: ["A puddle. It's me. Too hot.", "Melting. Still glowing, though."],
+        .elevenses: ["Elevenses. Small tea, big occasion.", "Tea at eleven. Very civilised of us."],
+        .bedtime: ["Bedtime glow. I'm the night light now.", "Very sleepy. Took this before I forgot."],
+        .friday: ["Friday dance, mid-wiggle.", "Friday afternoon! Proof I was there."],
+        .monday: ["Monday morning. I'm doing my best face.", "We did Monday. Here's the evidence."],
     ]
 }
 

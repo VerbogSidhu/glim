@@ -79,25 +79,25 @@ enum Chatter {
     /// Everything he could say right now, by topic.
     static func topics(_ s: Save, _ m: Mood, _ d: Date = Date(), weather: Outside? = nil) -> [Topic] {
         if m == .dim || s.form == .egg { return [] }
-        if m == .asleep { return [Topic(name: "sleep", weight: 1, lines: sleepTalk(s))] }
-        if m == .sick { return [Topic(name: "sick", weight: 1, lines: needs(.sick, s))] }
+        if m == .asleep { return [Topic(name: "sleep", weight: 1, lines: sleepTalk(s) + More.sleep)] }
+        if m == .sick { return [Topic(name: "sick", weight: 1, lines: needs(.sick, s) + More.needs(.sick))] }
         var t: [Topic] = []
         func add(_ name: String, _ w: Double, _ l: [String]) { if !l.isEmpty { t.append(Topic(name: name, weight: w, lines: l)) } }
         let needy = [Mood.hungry, .bored, .tired, .grubby, .lonely].contains(m)
-        if needy { add("needs", 5, needs(m, s)) }
+        if needy { add("needs", 5, needs(m, s) + More.needs(m)) }
         add("callback", 3, callbacks(s, d))
-        if let tune { add("music", 3, music(tune.song, tune.artist, tune.genre, s)) } else { add("quiet", 0.6, quiet) }
-        add("time", 2, time(s, d))
-        add("day", 1, weekday(d) + season(d))
-        if let weather { add("weather", 1.6, sky(weather)) }
-        add("feeling", needy ? 0.8 : 2, feeling(s.heart.feeling))
-        add("nature", 1.4, nature(s.nature))
+        if let tune { add("music", 3, music(tune.song, tune.artist, tune.genre, s)) } else { add("quiet", 0.6, quiet + More.quiet) }
+        add("time", 2, time(s, d) + More.time(Calendar.current.component(.hour, from: d)))
+        add("day", 1, weekday(d) + season(d) + More.weekday(Calendar.current.component(.weekday, from: d)) + More.season(Days.season(d)))
+        if let weather { add("weather", 1.6, sky(weather) + More.sky(weather)) }
+        add("feeling", needy ? 0.8 : 2, feeling(s.heart.feeling) + More.feeling(s.heart.feeling))
+        add("nature", 1.4, nature(s.nature) + More.nature(s.nature))
         add("form", 1, form(s.form, s))
-        add("room", 1, room(s.room))
+        add("room", 1, room(s.room) + More.room(s.room))
         add("life", 1.4, life(s, d))
-        if perched { add("perch", 1.5, perch) }
-        if !needy || m == .bored { add("you", 1.4, you(s, d)); add("pretend", 1.2, pretend);
-            add("idle", 2, idle(s)); add("thoughts", 2, thoughts); add("jokes", 1, jokes); add("facts", 1, facts(s)) }
+        if perched { add("perch", 1.5, perch + More.perch) }
+        if !needy || m == .bored { add("you", 1.4, you(s, d) + More.you); add("pretend", 1.2, pretend + More.pretend);
+            add("idle", 2, idle(s) + More.idle); add("thoughts", 2, thoughts + More.thoughts); add("jokes", 1, jokes + More.jokes); add("facts", 1, facts(s)) }
         return t
     }
 
