@@ -36,6 +36,7 @@ import SwiftUI
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
     /// Dressing for the album that's on (Releases.swift): how long to keep it on through a pause, when he last said so, and today's birthday album.
     private var eraLinger = 0.0, eraSaid: [Era: Double] = [:], eraDay: (stamp: Double, era: Era?) = (-1, nil)
+    private var listens = ListenLog.load()
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
@@ -507,16 +508,31 @@ import SwiftUI
     private func musicNews(_ dt: Double) {
         guard music.changes != changesSeen else { return }
         changesSeen = music.changes; singQueue = []; sangFor = nil; rainy = false
+        logListen()
         if let s = music.song, !s.artist.isEmpty { // how many from them, today and ever
             let key = "artist:" + s.artist.lowercased(); var m = world.store.s.life.memories[key] ?? Memory()
             let today = PetStore.stamp(Date()); m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count += 1; m.last = Date(); m.note = s.artist
             world.store.s.life.memories[key] = m
         }
         if let s = music.song, let l = world.store.heard(s.name, s.artist) { cue(4) { [self] in talk([l], always: true) } }
+        else if music.song != nil { weekly() }
         guard vibing, let (old, played) = music.previous else { return }
         if played > 1, played < 25 { if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.4, let l = SongTalk.pick(SongTalk.skipped) { talk([l], always: true) } }
         else if old.length > 0, played > old.length * 0.85, Double.random(in: 0...1) < 0.25, world.store.s.chatter, let l = SongTalk.pick(SongTalk.finished) { talk([l], always: true) }
     }
+    /// Writes the song that just ended into his weekly recap (Recap.swift), if he heard enough of it.
+    private func logListen() {
+        guard let (old, played) = music.previous, listens.add(old.name, old.artist, heard: played, length: old.length) else { return }
+        listens.save()
+    }
+    /// The first song of a new week: he tells you how last week went, once.
+    private func weekly() {
+        guard Feature.weeklyRecap.on, world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, let r = listens.due() else { return }
+        listens.told = r.start.timeIntervalSince1970; listens.save()
+        cue(6) { [self] in talk([r.lastWeekAloud()], always: true) }
+    }
+    /// From the menu: this week so far, out loud.
+    func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true) }
     private func announce(_ s: MusicListener.Song) {
         let past = world.store.s.life.memories["song"]?.note, same = past == s.name
         _ = world.store.recall("song", "song", note: s.name)

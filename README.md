@@ -87,6 +87,9 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   less often the more of one artist you've had today, so a whole evening of them doesn't get the same line twice.
 - **Notices his world**: the real weather where you live (rain on his window, shivers when it's cold, snow when it snows),
   seasons, holidays, full moons, his own birthday, and your Mac waking up, unlocking, going dark or plugging in.
+- **Weekly music recap**: he writes down every song he hears through Music or Cider (half a minute in and it counts) and keeps
+  a card for this week and last week in the Music tray: top artists, top songs, and what he makes of it all. The first song of a
+  new week, he tells you how the last one went. No Last.fm, no other app's history: only what he heard himself.
 - **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
 
 | | |
@@ -118,6 +121,7 @@ Requires macOS 15 or later, on Apple silicon.
 - **Quiet on calls**: Glim's sounds and voice go quiet while another app is using your microphone or a camera, and while a Focus
   you turned on is set (when macOS lets him see it). He only asks macOS whether they're in use; nothing is heard or seen.
   Change it, his volume and his voice under **Sounds** in his menu.
+- **Weekly recap**: kept in Glim's own preferences (`listenLog`), five weeks deep: song, artist, when and how long. It never leaves your Mac.
 - **Music controls**: play, pause, skip and love in Music.app go through AppleScript, so macOS asks once if Glim may control Music.
 - **Lyrics**: to sing along, Glim asks [LRCLIB](https://lrclib.net), a free public lyrics library, sending the song's title,
   artist, album and length. Turn it off with **Sing Along** in his menu.
@@ -147,7 +151,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Releases}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,release_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Releases}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,release_tests}.swift -o build/tests
 ./build/tests
 ```
 
