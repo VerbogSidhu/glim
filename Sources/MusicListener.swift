@@ -33,7 +33,9 @@ import AudioToolbox
     private(set) var lyrics: [Lyrics.Line]?, instrumental = false
     /// Loudness, quick and slow, for noticing drops and quiet bits. Goes up by one with every drop.
     private(set) var quick = 0.0, slow = 0.0, long = 0.0, drops = 0, quietFor = 0.0
-    private var lastDrop = -99.0
+    /// Go up by one when everything suddenly drops out, and when the tempo jumps and stays jumped.
+    private(set) var cuts = 0, switches = 0
+    private var lastDrop = -99.0, lastCut = -99.0, switchWatch = Moments.SwitchWatch()
     var on = UserDefaults.standard.object(forKey: "danceToMusic") as? Bool ?? true { didSet { UserDefaults.standard.set(on, forKey: "danceToMusic"); refresh() } }
     /// Looks up words to sing along to.
     var sings = UserDefaults.standard.object(forKey: "singAlong") as? Bool ?? true { didSet { UserDefaults.standard.set(sings, forKey: "singAlong"); if sings { lookUp() } } }
@@ -92,7 +94,7 @@ import AudioToolbox
         }
         // Cider tells us exactly where it is every time. Music only sometimes.
         if let p = (info["Player Position"] as? NSNumber)?.doubleValue { position = p }
-        if now, !playing || fresh && since > 0 { since = 0; beats.reset(); quick = 0; slow = 0; long = 0 }
+        if now, !playing || fresh && since > 0 { since = 0; beats.reset(); quick = 0; slow = 0; long = 0; switchWatch.reset() }
         playing = now
         refresh(); lookUp()
     }
@@ -165,6 +167,9 @@ import AudioToolbox
         if since < 4 { slow = quick; long = max(long, quick) } else { slow += (quick - slow) * min(1, dt / 4); long += (quick - long) * min(1, dt / 12) }
         // Suddenly far louder than the last few seconds.
         if since > 4, quick > slow * 2.2, quick > 0.05, since - lastDrop > 25 { drops += 1; lastDrop = since }
+        // Suddenly far quieter, and the tempo changing gear.
+        if since > 8, Moments.cut(quick: quick, slow: slow), since - lastCut > 20, since - lastDrop > 3 { cuts += 1; lastCut = since }
+        if switchWatch.feed(bpm: beats.bpm, sure: beats.confidence, dt: dt, since: since) { switches += 1 }
         quietFor = since > 6 && quick < long * 0.45 ? quietFor + dt : 0
     }
     /// Whether he can hear the real beat, rather than guessing.

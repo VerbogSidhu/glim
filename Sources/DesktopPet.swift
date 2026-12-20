@@ -38,6 +38,8 @@ import SwiftUI
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
     private var listens = ListenLog.load()
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
+    // Big moments inside a song (Moments.swift): what's been seen, how often he's reacted this song, and where the words come back.
+    private var cutsSeen = 0, switchesSeen = 0, momentPace = Moments.Pace(), braced: Set<Int> = [], warned = false, wordsBack: [Double] = [], wordsBackFor: MusicListener.Song?, lastPos = 0.0
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
@@ -482,16 +484,64 @@ import SwiftUI
         }
         sing()
         // Loud again after a quiet stretch.
-        if music.drops != dropsSeen { dropsSeen = music.drops; if Self.trace { print("DROP") }; pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if dropSaidFor != music.song, world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.7, let l = SongTalk.pick(SongTalk.drops) { dropSaidFor = music.song; talk([l], always: true) } }
+        if music.drops != dropsSeen {
+            dropsSeen = music.drops; if Self.trace { print("DROP") }
+            if Feature.songMoments.on { moment(.drop) }
+            else { pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if dropSaidFor != music.song, world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.7, let l = SongTalk.pick(SongTalk.drops) { dropSaidFor = music.song; talk([l], always: true) } }
+        }
+        moments()
         if music.quietFor > 3, !saidQuiet { saidQuiet = true; if Double.random(in: 0...1) < 0.4 { talk(["Shh. Quiet bit.", "Ooh, the calm part.", "Waiting for it to come back...", "*sways gently*"]) }; if pet.held == nil, Double.random(in: 0...1) < 0.5 { pet.held = .lighter; heldLeft = 10 } } else if music.quietFor == 0 { saidQuiet = false }
         // Long listening sessions.
         for (mins, line) in [(30.0, "We've been jamming for half an hour!"), (60, "A whole hour of music! My feet hurt. Worth it."), (120, "Two hours! We're basically a band now.")] where listened >= mins * 60 && listened - dt < mins * 60 { talk([line], always: true) }
+    }
+    /// Every frame while he's dancing: cuts and beat switches he hears, words coming back, and bracing for moments he remembers.
+    private func moments() {
+        if music.cuts != cutsSeen { cutsSeen = music.cuts; if Self.trace { print("CUT") }; if Feature.songMoments.on { moment(.cut) } }
+        if music.switches != switchesSeen { switchesSeen = music.switches; if Self.trace { print("SWITCH") }; if Feature.songMoments.on { moment(.switchUp) } }
+        guard Feature.songMoments.on, let s = music.song, let pos = music.position else { return }
+        defer { lastPos = pos }
+        if pos < lastPos - 2 || pos > lastPos + 3 { braced = []; warned = false } // skipped back or ahead in the song
+        if wordsBackFor != s, let lines = music.lyrics { wordsBackFor = s; wordsBack = Moments.returns(lines) }
+        if wordsBackFor == s, pos - lastPos < 1, wordsBack.contains(where: { $0 > lastPos && $0 <= pos }) { moment(.back) }
+        // Moments he heard here before: brace a second early.
+        let key = Moments.key(s.artist, s.name)
+        if let m = Moments.upcoming(key, at: pos), !braced.contains(Int(m.at)) {
+            braced.insert(Int(m.at))
+            if poseLeft <= 0 { pet.start(.crouch, max(0.6, m.at - pos)) }
+            if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.35, let l = SongTalk.pick(Moments.bracing) { talk([l], always: true) }
+        }
+        // The one the notes put at a rough time.
+        if !warned, Moments.headsUp(s.artist, s.name, at: pos) != nil {
+            warned = true
+            if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.6, let l = SongTalk.pick(Moments.warning) { talk([l], always: true) }
+        }
+    }
+    /// A big moment, heard just now: remember where it was, move, and maybe say something about it.
+    private func moment(_ k: Moments.Kind) {
+        guard let s = music.song else { return }
+        let pos = music.position
+        if let pos, k != .back { Moments.learn(Moments.key(s.artist, s.name), k, at: pos) }
+        let paced = momentPace.may(at: clock)
+        guard paced || k == .drop else { return } // a drop always gets a hop, like it always has
+        let hint = pos.flatMap { Moments.hint(s.artist, s.name, heard: k, at: $0, length: s.length) }, shown = hint?.kind ?? k
+        switch Moments.move(shown) {
+        case .headbang: pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8
+        case .flinch: pet.start(.startle, 0.7); pet.hop(50)
+        case .nod: headbang = 4; pet.hop(35)
+        case .freeze: pet.start(.startle, 0.5)
+        }
+        guard paced, world.store.s.chatter else { return }
+        let m = world.store.s.life.memories["artist:" + s.artist.lowercased()], n = m?.day == PetStore.stamp(Date()) ? m?.today ?? 1 : 1
+        guard Self.twisty || hint != nil || Double.random(in: 0...1) < Moments.talkChance(today: n),
+              let l = SongTalk.pick(Moments.lines(shown, fan: SongTalk.fan(s.artist)), first: hint?.lines ?? []) else { return }
+        talk([l], always: true)
     }
     /// Song changes: skips, finishes, and keeping count of who you've been playing.
     private func musicNews(_ dt: Double) {
         guard music.changes != changesSeen else { return }
         changesSeen = music.changes; singQueue = []; sangFor = nil; rainy = false
         logListen()
+        momentPace = Moments.Pace(); braced = []; warned = false; lastPos = 0
         if let s = music.song, !s.artist.isEmpty { // how many from them, today and ever
             let key = "artist:" + s.artist.lowercased(); var m = world.store.s.life.memories[key] ?? Memory()
             let today = PetStore.stamp(Date()); m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count += 1; m.last = Date(); m.note = s.artist
