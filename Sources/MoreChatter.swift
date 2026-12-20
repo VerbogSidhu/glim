@@ -161,7 +161,7 @@ extension Chatter {
         static func feeling(_ f: Feeling) -> [String] {
             switch f {
             case .calm: return ["Everything's nice and slow right now.", "*steady glow*", "Calm as a pond. A glowing pond."]
-            case .bouncy: return ["I could do a hundred hops. I've done twelve.", "Too much energy. I'm vibrating. Slightly.", "Can we do something? Anything? Something?"]
+            case .bouncy: return ["I could do a hundred hops. I've done twelve.", "Too much energy. I'm vibrating. Slightly.", "Can we do something? Anything? Something?", "Shaabang!"]
             case .cuddly: return ["Come closer. A bit closer. There.", "I'd like a pat. Just one. Or several.", "*leans towards you*"]
             case .cheeky: return ["I did something. I won't say what. Hehe.", "Don't check the Trash. Or do. Hehe.", "Who, me? I've been here the whole time."]
             case .dreamy: return ["What if clouds are just sheep that floated off?", "*stares into the middle distance*", "I'm thinking about the sea. It's very big."]
