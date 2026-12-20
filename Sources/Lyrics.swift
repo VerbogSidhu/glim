@@ -5,7 +5,7 @@ import Foundation
 /// artist, album and length, and nothing else. Nothing is stored on disk.
 enum Lyrics {
     struct Line: Equatable { var at: Double, text: String }
-    struct Found { var lines: [Line], instrumental: Bool }
+    struct Found { var lines: [Line], instrumental: Bool, album = "" }
 
     /// Reads "[01:23.45] words" lines. A line can carry several times; tags like [ar:...] are skipped.
     static func parse(_ lrc: String) -> [Line] {
@@ -49,7 +49,7 @@ enum Lyrics {
             guard let (data, resp) = try? await URLSession.shared.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
             return try? JSONSerialization.jsonObject(with: data)
         }
-        func found(_ d: [String: Any]) -> Found { Found(lines: parse(d["syncedLyrics"] as? String ?? ""), instrumental: d["instrumental"] as? Bool ?? false) }
+        func found(_ d: [String: Any]) -> Found { Found(lines: parse(d["syncedLyrics"] as? String ?? ""), instrumental: d["instrumental"] as? Bool ?? false, album: d["albumName"] as? String ?? "") }
         var items = [URLQueryItem(name: "track_name", value: s.name), URLQueryItem(name: "artist_name", value: s.artist)]
         if !s.album.isEmpty { items.append(URLQueryItem(name: "album_name", value: s.album)) }
         if s.length > 0 { items.append(URLQueryItem(name: "duration", value: String(Int(s.length.rounded())))) }

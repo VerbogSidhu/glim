@@ -566,7 +566,7 @@ import SwiftUI
             let today = PetStore.stamp(Date()); m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count += 1; m.last = Date(); m.note = s.artist
             world.store.s.life.memories[key] = m
         }
-        if let s = music.song, let l = world.store.heard(s.name, s.artist) { cue(4) { [self] in talk([l], always: true) } }
+        if let s = music.song, let l = world.store.heard(s.name, s.artist, album: s.album) { cue(4) { [self] in talk([l], always: true) } }
         else if music.song != nil { weekly() }
         guard vibing, let (old, played) = music.previous else { return }
         if played > 1, played < 25 { if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.4, let l = SongTalk.pick(SongTalk.skipped) { talk([l], always: true) } }

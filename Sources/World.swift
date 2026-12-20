@@ -180,6 +180,8 @@ import SwiftUI
         guard !store.s.dim, !store.away else { return }
         store.wake(); result = nil
         let g = MiniGame.make(k, store.s, store.custom); g.sound = { Sound.shared.play($0) }; game = g
+        // Name That Song looks up each song's lines (and album, if he never heard it) on LRCLIB, like singing along does.
+        (g as? NameThatSong)?.lookup = { t, done in Task { @MainActor in let f = await Lyrics.fetch(name: t.name, artist: t.artist, album: t.album, length: 0); done(f?.lines.map(\.text) ?? [], f?.album ?? "") } }
     }
     private func runGame(_ g: MiniGame, _ dt: Double) {
         g.update(dt)
