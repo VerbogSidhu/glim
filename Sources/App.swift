@@ -163,6 +163,11 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         ls.addItem(.separator()); let t = NSMenuItem(title: Cider.token.isEmpty ? "Cider App Token…" : "Cider App Token (set)…", action: #selector(ciderToken), keyEquivalent: ""); t.target = self; ls.addItem(t)
         l.submenu = ls; m.addItem(l)
         if music.ciderLocked { item("Cider wants an app token", #selector(ciderToken)) }
+        let b = NSMenuItem(title: "Album Birthdays", action: nil, keyEquivalent: ""), bs = NSMenu(), now = Date()
+        for r in Releases.on(now) { let i = NSMenuItem(title: "Today · \(r.Called) turns \(Releases.age(r, on: now)) 🎉", action: nil, keyEquivalent: ""); bs.addItem(i) }
+        if !bs.items.isEmpty { bs.addItem(.separator()) }
+        for u in Releases.upcoming(after: now) { bs.addItem(NSMenuItem(title: Releases.menuLine(u.release, date: u.date, days: u.days), action: nil, keyEquivalent: "")) }
+        b.submenu = bs; m.addItem(b)
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
         if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
         top.submenu = m; return top
