@@ -99,7 +99,7 @@ import SwiftUI
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
         if chatterIn <= 0 {
             chatterIn = .random(in: 100...260)
-            if store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
+            if store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.doodleNews() ?? store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
         }
         roomPet.update(dt, mood: store.mood); dreams.update(dt); noticer.update(dt)
         if MusicBox.shared.playing != nil, !store.away, store.s.form != .egg, !store.s.dim, Double.random(in: 0...1) < dt * 0.6 { let col: RGB = [0xFFE27A, 0x7FE0CF, 0xFF8FB0].randomElement()!; roomPet.burst(.note, 1, color: col, y: -34); deskPet.burst(.note, 1, color: col, y: -34) }
