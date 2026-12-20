@@ -1273,10 +1273,14 @@ final class PetView: NSView {
 
 struct SpeechBubble: View {
     let text: String
+    static let font = NSFont(name: "AmericanTypewriter-Semibold", size: 13) ?? .boldSystemFont(ofSize: 13)
+    /// The text's own width, measured up front so short lines stay snug and long ones wrap at 190 and grow downwards instead of
+    /// being clipped (a max-width frame inside fixedSize measured one line and then cut the wrapped text off).
+    var width: Double { min(190, ceil(Double((text as NSString).size(withAttributes: [.font: Self.font]).width)) + 2) }
     var body: some View {
         VStack(spacing: -2) {
-            Text(text).font(.custom("AmericanTypewriter-Semibold", size: 13)).foregroundStyle(Color(Ink.dark)).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 190).padding(.horizontal, 12).padding(.vertical, 8)
+            Text(text).font(.custom("AmericanTypewriter-Semibold", size: 13)).foregroundStyle(Color(Ink.dark)).multilineTextAlignment(.center).lineLimit(nil)
+                .frame(width: width).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.vertical, 8)
                 .background { Notched(3).fill(Color(Ink.dark)); Notched(3).fill(Color(0xFFFBEE)).padding(2) }
             VStack(spacing: 0) { ForEach(0..<4) { i in Rectangle().fill(Color(Ink.dark)).frame(width: Double(7 - i * 2) * 2, height: 2).overlay { if i < 3 { Rectangle().fill(Color(0xFFFBEE)).frame(width: Double(5 - i * 2) * 2) } } } }
         }.fixedSize().padding(4)

@@ -301,6 +301,11 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         }
         world.roomVisible = true
         for f in [Form.spark, .wick, .beacon] { store.s.form = f; world.say("Hello up there!"); shot("bubble-\(f.rawValue)", .home); world.bubble = nil }
+        // The desktop speech bubble on its own, sized the way DesktopPet sizes it, with a short line and two long ones that must wrap whole.
+        for (i, t) in ["Shaabang!", "marroW. First brakence album in four years. Worth the wait.", String(repeating: "Long line, every word kept. ", count: 3)].enumerated() {
+            let b = NSHostingView(rootView: SpeechBubble(text: t)); b.frame = NSRect(origin: .zero, size: b.fittingSize); b.layoutSubtreeIfNeeded()
+            if let rep = b.bitmapImageRepForCachingDisplay(in: b.bounds) { b.cacheDisplay(in: b.bounds, to: rep); try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/desk-bubble-\(i).png")) }
+        }
         shot("home", .home); shot("feed", .feed); shot("play", .play); shot("closet", .closet); shot("chat", .chat); shot("settings", .settings); shot("journal", .journal); store.startFocus(25); shot("focus", .focus); store.stopFocus()
         store.s.form = .wick; store.s.worn = [.goggles, .headphones]; store.s.messes = []; store.s.clean = 90; store.s.energy = 80
         store.s.life.plots = [Plot(), Plot(crop: .glowcap, grown: 9, water: 30), Plot(crop: .dewmelon, grown: 60, water: 0), Plot(crop: .sunroot, grown: 45, water: 3)]
