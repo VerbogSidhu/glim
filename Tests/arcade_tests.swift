@@ -1,9 +1,9 @@
 import Foundation
 
-/// The five arcade games' rules: names, pay, achievements, tickets and saves. Called from tests.swift.
+/// The arcade games' rules: names, pay, achievements, tickets and saves. Called from tests.swift.
 @MainActor func arcadeTests(_ ok: (Bool, String) -> Void) {
   let all = GameKind.allCases
-  ok(GameKind.arcade.count == 5 && GameKind.arcade.allSatisfy(all.contains), "five arcade games are on the shelf")
+  ok(GameKind.arcade.count == 6 && GameKind.arcade.allSatisfy(all.contains), "six arcade games are on the shelf")
   ok(Set(all.map(\.title)).count == all.count && all.allSatisfy { !$0.title.isEmpty && !$0.how.isEmpty }, "every game has its own name and how-to")
   ok(GameKind.arcade.allSatisfy { $0.arcadePay(0) == 0 && $0.arcadePay(40) > 0 && $0.arcadePay(80) >= $0.arcadePay(40) }, "pay is nothing for nothing and grows with score")
   ok(Set(Achievement.all.map(\.id)).count == Achievement.all.count, "achievement ids stay unique")

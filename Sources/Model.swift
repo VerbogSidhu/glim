@@ -102,6 +102,7 @@ enum Trait: String, Codable, CaseIterable {
 enum GameKind: String, Codable, CaseIterable, Identifiable {
     case crumbRain, echoLanterns, rolyHill, starFishing, snackTower
     case boopPatrol, mrrpMelody, sockDrawer, wigglePounce, wheresSqueak // Arcade.swift
+    case nameThatSong // NameThatSong.swift
     var id: String { rawValue }
     var title: String {
         switch self {

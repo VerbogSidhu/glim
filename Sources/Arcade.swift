@@ -14,6 +14,7 @@ extension GameKind {
         case .sockDrawer: [("<", .left), ("Flip", .action), (">", .right)]
         case .wigglePounce: [("Hold", .action)]
         case .wheresSqueak: [("1", .n1), ("2", .n2), ("3", .n3)]
+        case .nameThatSong: [("1", .n1), ("2", .n2), ("3", .n3), ("Clue", .action)]
         default: []
         }
     }
@@ -22,7 +23,7 @@ extension GameKind {
 
 extension MiniGame {
     static func makeArcade(_ k: GameKind, _ s: Save, _ c: PixelCanvas?) -> MiniGame {
-        switch k { case .mrrpMelody: MrrpMelody(k, s, c); case .sockDrawer: SockDrawer(k, s, c); case .wigglePounce: WigglePounce(k, s, c); case .wheresSqueak: WheresSqueak(k, s, c); default: BoopPatrol(k, s, c) }
+        switch k { case .mrrpMelody: MrrpMelody(k, s, c); case .sockDrawer: SockDrawer(k, s, c); case .wigglePounce: WigglePounce(k, s, c); case .wheresSqueak: WheresSqueak(k, s, c); case .nameThatSong: NameThatSong(k, s, c); default: BoopPatrol(k, s, c) }
     }
     func drawGlim(_ c: PixelCanvas, _ p: Pose, _ x: Double, _ foot: Double) { c.blit(GlimArt.draw(form, save.coat, wear: save.worn, p, custom: custom), Int(x) - GlimArt.size / 2, Int(foot) - GlimArt.footY) }
     var best: Int { max(score, save.best[kind.rawValue] ?? 0) }

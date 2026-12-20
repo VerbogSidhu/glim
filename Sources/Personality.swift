@@ -40,6 +40,8 @@ struct Heart: Codable {
     var kindness = 55.0
     /// Plays of each song, "title\tartist".
     var songs: [String: Int] = [:]
+    /// The album each of those songs was on when he heard it, same keys. For Name That Song.
+    var albums: [String: String] = [:]
     var firstSong = ""
     /// How often you've been around at each hour of the day.
     var hours = [Int](repeating: 0, count: 24)
@@ -51,7 +53,7 @@ struct Heart: Codable {
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         func v<T: Decodable>(_ k: CodingKeys, _ x: T) -> T { (try? c.decodeIfPresent(T.self, forKey: k)) ?? x }
-        feeling = v(.feeling, .calm); until = v(.until, .distantPast); leanings = v(.leanings, [:]); lean = v(.lean, ""); kindness = v(.kindness, 55); songs = v(.songs, [:]); firstSong = v(.firstSong, "")
+        feeling = v(.feeling, .calm); until = v(.until, .distantPast); leanings = v(.leanings, [:]); lean = v(.lean, ""); kindness = v(.kindness, 55); songs = v(.songs, [:]); albums = v(.albums, [:]); firstSong = v(.firstSong, "")
         hours = v(.hours, hours); if hours.count != 24 { hours = [Int](repeating: 0, count: 24) }
         seenHour = v(.seenHour, ""); seen = v(.seen, .distantPast); days = v(.days, 0); lastDay = v(.lastDay, ""); tosses = v(.tosses, 0); neglect = v(.neglect, 0); sulk = v(.sulk, 0); settled = v(.settled, "")
     }
@@ -189,11 +191,12 @@ extension PetStore {
     }
 
     /// A song started. Returns something to say if it's one he knows well.
-    func heard(_ name: String, _ artist: String) -> String? {
+    func heard(_ name: String, _ artist: String, album: String = "") -> String? {
         guard !name.isEmpty else { return nil }
         let key = name + "\t" + artist, n = (s.heart.songs[key] ?? 0) + 1, wasTop = s.heart.topSong
         s.heart.songs[key] = n; if s.heart.firstSong.isEmpty { s.heart.firstSong = key }
-        if s.heart.songs.count > 300 { for (k, _) in s.heart.songs.filter({ $0.value <= 1 && $0.key != s.heart.firstSong }).prefix(s.heart.songs.count - 280) { s.heart.songs[k] = nil } }
+        if !album.isEmpty { s.heart.albums[key] = album }
+        if s.heart.songs.count > 300 { for (k, _) in s.heart.songs.filter({ $0.value <= 1 && $0.key != s.heart.firstSong }).prefix(s.heart.songs.count - 280) { s.heart.songs[k] = nil; s.heart.albums[k] = nil } }
         lean("song", 0.12)
         guard s.form != .egg, !s.dim, !s.asleep else { return nil }
         if let top = s.heart.topSong, top.name == name, top.artist == artist, n >= 5 {
