@@ -80,6 +80,11 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   face), and the odd craving he'll drop hints about. Ten new snacks and twelve new dishes. **Cook with** in his menu sets a little pot
   next to him on the desktop: pick a recipe, let him choose, or drop things in one at a time. He has opinions about every ingredient,
   stirs and hums, and is very proud of whatever comes out (except Mystery mush).
+- **Keeps a desk plant**: a little pot (a leafy one or a cactus, his pick) on the floor of your main screen that grows over real
+  days, a bit faster with music on, and sways along while it plays. He wanders over to water it and check on it; leave it dry
+  (say he wasn't running for a few days) and it flops until it gets a drink. Once it's grown it flowers now and then, and some
+  days something odd turns up in it. Drag it along the floor to move it. **Desk Plant** in his menu shows how it's doing, and
+  **Tending His Desk Plant** in Things Glim Does puts it away (its clock stops while it's off).
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
   picks the app; Automatic follows whichever one is playing. He remembers what he's said about songs and reaches for something
@@ -148,7 +153,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Doodles}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,doodle_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Doodles}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,doodle_tests}.swift -o build/tests
 ./build/tests
 ```
 

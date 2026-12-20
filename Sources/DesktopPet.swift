@@ -26,6 +26,8 @@ import SwiftUI
     private(set) lazy var kitchen = Kitchen(self)
     /// Drawing doodles and leaving them on the desktop. See Doodler.swift.
     private(set) lazy var doodles = Doodler(self)
+    /// His desk plant, out on the floor. See DeskPlant.swift.
+    private(set) lazy var plant = DeskPlant(self)
     private let chicken = Chicken()
     private let plane = Sprite()
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
@@ -110,7 +112,7 @@ import SwiftUI
         ball.update(dt); flyPlane(dt); chicken.update(dt, prey: able && state != .held && state != .tunnel ? pos : nil)
         if ball.out, ball.phase > 0 || ball.kicks > 0 || ball.fuse != nil { world.store.met(ball.kind) }
         let here = s.roams && !world.store.away
-        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown); doodles.tuck(shown) }
+        if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown); plant.tuck(shown); doodles.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt; watchScreen(dt)
         if Self.trace, let h = ProcessInfo.processInfo.environment["GLIM_HIDE"].flatMap(Double.init), clock > h {
@@ -138,7 +140,7 @@ import SwiftUI
         case .ground: stand(dt, mood)
         }
         singed(); antics(dt); oddities()
-        play.update(dt, mouse); toys.update(dt, mouse); kitchen.update(dt); doodles.update(dt, mouse)
+        play.update(dt, mouse); toys.update(dt, mouse); kitchen.update(dt); plant.update(dt, mouse); doodles.update(dt, mouse)
         gaze = nil; runVisit(dt); runCues(); groove(dt)
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
@@ -1275,10 +1277,14 @@ final class PetView: NSView {
 
 struct SpeechBubble: View {
     let text: String
+    static let font = NSFont(name: "AmericanTypewriter-Semibold", size: 13) ?? .boldSystemFont(ofSize: 13)
+    /// The text's own width, measured up front so short lines stay snug and long ones wrap at 190 and grow downwards instead of
+    /// being clipped (a max-width frame inside fixedSize measured one line and then cut the wrapped text off).
+    var width: Double { min(190, ceil(Double((text as NSString).size(withAttributes: [.font: Self.font]).width)) + 2) }
     var body: some View {
         VStack(spacing: -2) {
-            Text(text).font(.custom("AmericanTypewriter-Semibold", size: 13)).foregroundStyle(Color(Ink.dark)).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 190).padding(.horizontal, 12).padding(.vertical, 8)
+            Text(text).font(.custom("AmericanTypewriter-Semibold", size: 13)).foregroundStyle(Color(Ink.dark)).multilineTextAlignment(.center).lineLimit(nil)
+                .frame(width: width).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.vertical, 8)
                 .background { Notched(3).fill(Color(Ink.dark)); Notched(3).fill(Color(0xFFFBEE)).padding(2) }
             VStack(spacing: 0) { ForEach(0..<4) { i in Rectangle().fill(Color(Ink.dark)).frame(width: Double(7 - i * 2) * 2, height: 2).overlay { if i < 3 { Rectangle().fill(Color(0xFFFBEE)).frame(width: Double(5 - i * 2) * 2) } } } }
         }.fixedSize().padding(4)
