@@ -1,11 +1,11 @@
 import Foundation
 
-/// Names, pay, achievements and ticket art for the five arcade games in Arcade.swift. Foundation only, so the rule tests can see it.
+/// Names, pay, achievements and ticket art for the arcade games in Arcade.swift and NameThatSong.swift. Foundation only, so the rule tests can see it.
 
 extension GameKind {
-    static let arcade: [GameKind] = [.boopPatrol, .mrrpMelody, .sockDrawer, .wigglePounce, .wheresSqueak]
+    static let arcade: [GameKind] = [.boopPatrol, .mrrpMelody, .sockDrawer, .wigglePounce, .wheresSqueak, .nameThatSong]
     var arcadeTitle: String {
-        switch self { case .boopPatrol: "Boop Patrol"; case .mrrpMelody: "Mrrp Melody"; case .sockDrawer: "Sock Drawer"; case .wigglePounce: "Wiggle Pounce"; case .wheresSqueak: "Where's Squeak?"; default: "" }
+        switch self { case .boopPatrol: "Boop Patrol"; case .mrrpMelody: "Mrrp Melody"; case .sockDrawer: "Sock Drawer"; case .wigglePounce: "Wiggle Pounce"; case .wheresSqueak: "Where's Squeak?"; case .nameThatSong: "Name That Song"; default: "" }
     }
     var arcadeHow: String {
         switch self {
@@ -14,16 +14,17 @@ extension GameKind {
         case .sockDrawer: "Find the matching socks. Click two, or use the arrow keys and space."
         case .wigglePounce: "Hold to wiggle, let go to pounce. Land right on the moth."
         case .wheresSqueak: "Watch the cup with Squeak under it, then pick it. Click a cup or press 1 to 3."
+        case .nameThatSong: "Glim gives clues about a song he's heard you play. Pick it: click or press 1 to 3. Space for the next clue."
         default: ""
         }
     }
     /// Coins for a finished run, roughly in line with the first five games.
     func arcadePay(_ score: Int) -> Int {
-        switch self { case .boopPatrol: score / 2; case .mrrpMelody: score / 6; case .sockDrawer: score * 2; case .wigglePounce: score * 3; case .wheresSqueak: score * 4; default: 0 }
+        switch self { case .boopPatrol: score / 2; case .mrrpMelody: score / 6; case .sockDrawer: score * 2; case .wigglePounce: score * 3; case .wheresSqueak: score * 4; case .nameThatSong: score * 2; default: 0 }
     }
     /// The score that earns this game's sticker-book achievement.
     var arcadeGoal: (id: String, score: Int)? {
-        switch self { case .boopPatrol: ("boop", 60); case .mrrpMelody: ("melody", 150); case .sockDrawer: ("socks", 25); case .wigglePounce: ("pounce", 12); case .wheresSqueak: ("squeak", 10); default: nil }
+        switch self { case .boopPatrol: ("boop", 60); case .mrrpMelody: ("melody", 150); case .sockDrawer: ("socks", 25); case .wigglePounce: ("pounce", 12); case .wheresSqueak: ("squeak", 10); case .nameThatSong: ("namesong", 18); default: nil }
     }
 }
 
@@ -34,6 +35,7 @@ extension Achievement {
         .init(id: "socks", title: "Not a single odd sock", detail: "Score 25 in Sock Drawer", reward: 60),
         .init(id: "pounce", title: "Wiggle wiggle POUNCE", detail: "Catch 12 moths in Wiggle Pounce", reward: 60),
         .init(id: "squeak", title: "Eyes on Squeak", detail: "Reach round 10 in Where's Squeak?", reward: 60),
+        .init(id: "namesong", title: "Knew it from the clues", detail: "Score 18 in Name That Song", reward: 60),
         .init(id: "arcade", title: "Arcade regular", detail: "Score in every game", reward: 150),
     ]
 }
@@ -76,6 +78,11 @@ enum ArcadeArt {
             c.rect(0, 0, 44, 34, 0x2F3A5C); c.rect(0, 22, 44, 12, 0xA8754F)
             for (i, col) in [RGB(0xF2A3B8), 0x8FD3FF, 0xFFD257].enumerated() { let x = 8.0 + Double(i) * 14, b = i == 1 ? 18.0 : 28; c.poly([(x - 6, b), (x + 6, b), (x + 4, b - 10), (x - 4, b - 10)], col) }
             c.ellipse(22, 27, 4, 3, 0xB8BCD0); c.ellipse(19, 24, 1.8, 1.8, 0xF2A3B8); c.set(20, 27, Ink.dark)
+        case .nameThatSong: // a record with a question mark on the label
+            c.rect(0, 0, 44, 34, 0x2A2440); for i in 0..<4 { c.rect(i * 12, 0, 6, 34, 0x302A4A) }
+            c.ellipse(22, 17, 14, 14, Ink.dark); c.ellipse(22, 17, 13, 13, 0x1B1726)
+            for r in [10.5, 8.0] { c.ellipse(22, 17, r, r, 0x2E2840); c.ellipse(22, 17, r - 0.8, r - 0.8, 0x1B1726) }
+            c.ellipse(22, 17, 5.5, 5.5, 0xC9A2E8); c.text("?", 20, 14, Ink.dark); c.line(12, 9, 16, 6, 0xFFFFFF, 0.35)
         default: break
         }
     }

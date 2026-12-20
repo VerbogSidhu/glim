@@ -104,7 +104,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             for k in Happening.allCases { let i = NSMenuItem(title: k.title, action: #selector(happening(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; es.addItem(i) }
             e.submenu = es; m.addItem(e)
         }
-        if desk.able { m.addItem(desk.play.menu(s.name)); m.addItem(desk.toys.menu()) }
+        if desk.able { m.addItem(desk.play.menu(s.name)); m.addItem(desk.toys.menu()); m.addItem(desk.doodles.menu(s.name)) }
         if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
         if s.roams, DeskPlant.on { m.addItem(desk.plant.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
@@ -163,6 +163,11 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         ls.addItem(.separator()); let t = NSMenuItem(title: Cider.token.isEmpty ? "Cider App Token…" : "Cider App Token (set)…", action: #selector(ciderToken), keyEquivalent: ""); t.target = self; ls.addItem(t)
         l.submenu = ls; m.addItem(l)
         if music.ciderLocked { item("Cider wants an app token", #selector(ciderToken)) }
+        let b = NSMenuItem(title: "Album Birthdays", action: nil, keyEquivalent: ""), bs = NSMenu(), now = Date()
+        for r in Releases.on(now) { let i = NSMenuItem(title: "Today · \(r.Called) turns \(Releases.age(r, on: now)) 🎉", action: nil, keyEquivalent: ""); bs.addItem(i) }
+        if !bs.items.isEmpty { bs.addItem(.separator()) }
+        for u in Releases.upcoming(after: now) { bs.addItem(NSMenuItem(title: Releases.menuLine(u.release, date: u.date, days: u.days), action: nil, keyEquivalent: "")) }
+        b.submenu = bs; m.addItem(b)
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
         if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
         top.submenu = m; return top

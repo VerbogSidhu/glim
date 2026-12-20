@@ -54,7 +54,7 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   a nice one. He mumbles in his sleep, tells you his dream when he wakes, and keeps a diary of them under **Dreams** in his menu. Switch them off there
   with **Dream While He Sleeps** if they get to be a bit much.
 - **Switches for everything he does by himself**: **Things Glim Does** in his menu has an on/off switch for dreams, random
-  happenings, visitors, presents, auto photos, thinking out loud, song and app comments, noticing holidays and your Mac, pointer
+  happenings, visitors, presents, auto photos, doodles, thinking out loud, song and app comments, noticing holidays and your Mac, pointer
   play, waiting while you're away, playing with toys, sitting on your window, dancing, singing along, the weather and full-screen
   naps. All on to start. Off only stops him doing it unprompted: picking something from his menu still works.
 - **Keeps a book** of every pal who drops by, everything he finds and every rare thing in the sky, each with a little note in
@@ -66,6 +66,12 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
   words. They live in the **Photos** page of his book, with a film-camera date in the corner and, now and then, his paw in
   the shot. Star your favourites to keep them for good, and **Save PNG** prints one (or all of them) to your Mac with his
   note underneath. The camera on the lantern adds yours to the album too.
+- **Draws doodles**: now and then, when he's got nothing on, he crouches down with a crayon and draws whatever's on his
+  mind: the song that's playing, the rain (or snow, or fog) where you are, the moon at night, a clock showing the time, a
+  Christmas tree in December, the calculator he just saw you open, the snail. He writes a dry little note on it, leaves it
+  lying on the desktop for twenty minutes (click it and he tells you about it, drag it if it's in the way), and puts it on his
+  doodle stack, under **Art** in his book, where you can star the good ones and **Save PNG**. **Doodles** in his menu asks
+  him for one; **Drawing Doodles** under **Things Glim Does** stops him doing it by himself.
 - **Has moods and a personality that grows**: he gets bouncy, cuddly, cheeky, dreamy, smug, curious, pouty or grumpy for a while,
   and his traits drift with how you raise him (lots of pats and he gets cuddlier, lots of music and he gets musical). He notices
   how you treat him, when you're usually around, your favourite songs and the first one you ever played him. Leave him hungry and
@@ -151,7 +157,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests}.swift -o build/tests
 ./build/tests
 ```
 

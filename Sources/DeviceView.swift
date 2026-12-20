@@ -206,8 +206,8 @@ struct DeviceView: View {
     private var games: some View {
         let g = GameKind(rawValue: lastGame) ?? .crumbRain
         return VStack(spacing: 8) {
-            Shelf(items: GameKind.allCases, columns: 5, cell: CGSize(width: 68, height: 52), picked: Binding(get: { g }, set: { lastGame = $0.rawValue }), note: { "*\(store.s.best[$0.rawValue] ?? 0)" }, name: { $0.title }, dim: { _ in false }) { Pixel(LanternArt.ticket($0), 1.5) }
-            Spacer(minLength: 0)
+            // Eleven games now, so the shelf scrolls once it runs to a third row.
+            ScrollView { Shelf(items: GameKind.allCases, columns: 5, cell: CGSize(width: 68, height: 52), picked: Binding(get: { g }, set: { lastGame = $0.rawValue }), note: { "*\(store.s.best[$0.rawValue] ?? 0)" }, name: { $0.title }, dim: { _ in false }) { Pixel(LanternArt.ticket($0), 1.5) } }.frame(maxHeight: .infinity)
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 5) { PixelText(g.title, Ink.dark); Text(g.how).font(typed(12)).fixedSize(horizontal: false, vertical: true) }
                 Spacer(minLength: 0); Plate("Play") { world.play(g) }

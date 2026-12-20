@@ -39,7 +39,7 @@ import AppKit
     func check(_ dt: Double = 5) {
         fetchIn -= dt
         if fetchIn <= 0 { fetchIn = 1200; refresh() }
-        power(); today(); weatherMoods()
+        power(); today(); releaseDay(); weatherMoods()
     }
     /// Look outside again now, after the town or the switch changed.
     func refresh() {
@@ -92,6 +92,19 @@ import AppKit
         if let n = Days.birthday(born, d) { first("birthday") { act(.happy, 2); world.deskPet.hop(); say("It's my BIRTHDAY! I'm \(n) today. Is it cake? It's cake.", .heart, color: 0xFF8FB0, n: 10) }; return }
         if let n = Days.together(born, d) { first("together") { act(.happy, 1.6); say("Guess what? We've been together \(n) days today. I keep a list.", .heart, color: 0xFF8FB0) }; return }
         if let h = Days.holiday(d) { first("holiday") { act(.happy, 1.6); say(Days.greeting(h), h == .valentine ? .heart : h == .christmas || h == .christmasEve ? .flake : .spark, color: h == .valentine ? 0xFF8FB0 : h == .stPatrick ? 0x6FD08C : h == .halloween ? 0xF58B3C : 0xFFE27A, n: 8) } }
+    }
+
+    /// A Jane Remover or brakence record turning another year older today (Releases.swift): said once that day, with a party hat
+    /// for half an hour and a bit of confetti. It has its own switch, so it still happens with holiday noticing off.
+    private func releaseDay() {
+        guard awake, Feature.releaseDays.on, world.bubble == nil else { return }
+        let d = Date(), rs = Releases.on(d), ud = UserDefaults.standard, key = "release@\(Int(Calendar.current.startOfDay(for: d).timeIntervalSince1970))"
+        guard !rs.isEmpty, ud.string(forKey: "glimNoticedRelease") != key, let l = Releases.remarks(rs, on: d).randomElement() else { return }
+        ud.set(key, forKey: "glimNoticedRelease")
+        act(.happy, 1.6); world.deskPet.hop()
+        for p in [world.deskPet, world.roomPet] { p.partyLeft = 1800 }
+        for col in [RGB(0xFF6B6B), 0xFFE27A, 0x7FE0CF, 0xA79BF0] { world.deskPet.burst(.spark, 4, color: col, y: -40) }
+        say(l)
     }
 
     /// When you come back to the Mac after it slept or locked.

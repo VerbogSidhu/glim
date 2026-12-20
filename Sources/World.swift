@@ -99,7 +99,7 @@ import SwiftUI
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
         if chatterIn <= 0 {
             chatterIn = .random(in: 100...260)
-            if store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
+            if store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.doodleNews() ?? store.decorMusing() ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
         }
         roomPet.update(dt, mood: store.mood); dreams.update(dt); noticer.update(dt)
         if MusicBox.shared.playing != nil, !store.away, store.s.form != .egg, !store.s.dim, Double.random(in: 0...1) < dt * 0.6 { let col: RGB = [0xFFE27A, 0x7FE0CF, 0xFF8FB0].randomElement()!; roomPet.burst(.note, 1, color: col, y: -34); deskPet.burst(.note, 1, color: col, y: -34) }
@@ -180,6 +180,8 @@ import SwiftUI
         guard !store.s.dim, !store.away else { return }
         store.wake(); result = nil
         let g = MiniGame.make(k, store.s, store.custom); g.sound = { Sound.shared.play($0) }; game = g
+        // Name That Song looks up each song's lines (and album, if he never heard it) on LRCLIB, like singing along does.
+        (g as? NameThatSong)?.lookup = { t, done in Task { @MainActor in let f = await Lyrics.fetch(name: t.name, artist: t.artist, album: t.album, length: 0); done(f?.lines.map(\.text) ?? [], f?.album ?? "") } }
     }
     private func runGame(_ g: MiniGame, _ dt: Double) {
         g.update(dt)
