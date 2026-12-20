@@ -5,7 +5,9 @@ func recapTests(_ ok: (Bool, String) -> Void) {
   ListenLog.keep = false
   var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!; let cal = ListenLog.calendar(utc)
   let monday = utc.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 12))! // a Monday
-  ok(ListenLog.weekStart(monday.addingTimeInterval(6 * 86400), cal) == utc.date(from: DateComponents(year: 2026, month: 12, day: 14))!, "weeks start on Monday, even on Sunday")
+  let sunday = utc.date(from: DateComponents(year: 2026, month: 12, day: 13))!
+  ok(ListenLog.weekStart(monday.addingTimeInterval(5 * 86400), cal) == sunday && ListenLog.weekStart(sunday.addingTimeInterval(60), cal) == sunday && ListenLog.weekStart(sunday.addingTimeInterval(-60), cal) == sunday.addingTimeInterval(-7 * 86400), "weeks start on Sunday: Saturday is the last day")
+  ok(ListenLog.weekStart(utc.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 9))!, cal) == utc.date(from: DateComponents(year: 2026, month: 12, day: 27))!, "a week across New Year still starts on Sunday")
   // what counts as a listen
   ok(ListenLog.counts(30, of: 200) && !ListenLog.counts(12, of: 200) && ListenLog.counts(25, of: 40) && !ListenLog.counts(4, of: 6), "half a minute counts, a skip doesn't, half a short song does")
   var log = ListenLog()

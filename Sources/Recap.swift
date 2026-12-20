@@ -2,7 +2,7 @@ import Foundation
 
 /// His weekly music recap, kept from the songs he hears himself through Music or Cider. No Last.fm and no other app's
 /// history: if he didn't hear it, it isn't in here. A song counts once he's heard 30 seconds of it (or half of a short one),
-/// so skips don't. Weeks run Monday to Sunday. Kept in UserDefaults as `listenLog`, five weeks deep. Foundation only, so
+/// so skips don't. Weeks run Sunday to Saturday. Kept in UserDefaults as `listenLog`, five weeks deep. Foundation only, so
 /// the rule checks can run it.
 struct ListenLog: Codable, Equatable {
     struct Play: Codable, Equatable { var name: String, artist: String, at: Double, secs: Double }
@@ -28,8 +28,8 @@ struct ListenLog: Codable, Equatable {
         return true
     }
 
-    /// Weeks start on Monday, wherever you are.
-    static func calendar(_ base: Calendar = .current) -> Calendar { var c = base; c.firstWeekday = 2; c.minimumDaysInFirstWeek = 4; return c }
+    /// Weeks start on Sunday, wherever you are.
+    static func calendar(_ base: Calendar = .current) -> Calendar { var c = base; c.firstWeekday = 1; c.minimumDaysInFirstWeek = 1; return c }
     static func weekStart(_ d: Date, _ cal: Calendar = calendar()) -> Date { cal.dateInterval(of: .weekOfYear, for: d)?.start ?? cal.startOfDay(for: d) }
 
     /// The recap for the week `d` falls in. Artists he heard in the four weeks before count as old friends.
