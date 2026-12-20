@@ -77,7 +77,8 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Dances to Music.app or Cider**: he finds the beat of whatever's playing and bobs, headbangs, air-guitars and waves a lighter
   along, reacts to drops, skips and your favourite artists, and sings a line or two of the chorus. **Listen To** in his Music menu
   picks the app; Automatic follows whichever one is playing. He remembers what he's said about songs and reaches for something
-  new each time, with dozens of lines (and some for particular albums and songs) for Jane Remover and brakence, and he comments
+  new each time, with dozens of lines for Jane Remover and brakence, plus something true to say about nearly every one of
+  their tracks (who's on it, what it samples, how it goes), on the way in and a while into it. He comments
   less often the more of one artist you've had today, so a whole evening of them doesn't get the same line twice.
 - **Notices his world**: the real weather where you live (rain on his window, shivers when it's cold, snow when it snows),
   seasons, holidays, full moons, his own birthday, and your Mac waking up, unlocking, going dark or plugging in.
