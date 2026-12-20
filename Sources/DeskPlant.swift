@@ -2,7 +2,8 @@ import AppKit
 
 /// Glim's desk plant, out on the floor of your main screen. Now and then, when he's free, he walks over: waters it if
 /// it's thirsty, otherwise just checks on it. It sways with music, flops when dry, flowers once grown, and some days has
-/// something odd going on (see Plant.swift). Drag it along the floor to move it; a click is a poke.
+/// something odd going on (see Plant.swift). It's only on screen while he's looking after it or talking about it,
+/// and fades about five seconds after; a click puts it away straight off. "Show It for a Bit" in its menu brings it out.
 /// Its switch is "Tending His Desk Plant" in Things He Does. Off puts the plant away and stops its clock.
 @MainActor final class DeskPlant: NSObject {
     static var on: Bool { Feature.plant.on }
@@ -15,8 +16,12 @@ import AppKit
     private var spot = UserDefaults.standard.object(forKey: "deskPlantX") as? Double ?? 0.82
     private var phase = Phase.idle, age = 0.0, side = 1.0, forced = false
     private var checkIn = 2.0, nextVisit = Double.random(in: 90...240), tunes = 0.0, wet = 0.0, wiggle = 0.0, perk = 0.0, drawIn = 0.0
-    private var dragging = false, grabbedAt = CGPoint.zero, moved = false, wasOn = true
+    private var wasOn = true
     private var pending: (lines: [String], at: Double)?, musicFor = 0.0, musicSaid = -9999.0, pokeSaid = -9999.0
+    /// When it goes away again. It's only out while he's busy with it, and for a few seconds after.
+    private var outUntil = -1.0, shown = false
+    private static let linger = 5.0, fade = 1.5
+    private func bringOut() { outUntil = max(outUntil, now + Self.linger); drawIn = 0 }
     private var now: Double { d.now }
 
     init(_ d: DesktopPet) {
@@ -26,16 +31,8 @@ import AppKit
         super.init()
         if fresh { plant.save(); pending = (PlantTalk.first, 0) }
         else if !plant.paused, Date().timeIntervalSince(plant.seen) > 2 * 86400 { pending = (PlantTalk.away, 0) }
-        sprite.grab = { [unowned self] in dragging = true; moved = false; grabbedAt = NSEvent.mouseLocation }
-        sprite.drag = { [unowned self] in
-            guard dragging, let f = floor else { return }
-            let m = NSEvent.mouseLocation; if abs(m.x - grabbedAt.x) > 4 { moved = true }
-            if moved { spot = max(0.03, min(0.97, (m.x - f.minX) / max(1, f.width))); drawIn = 0 }
-        }
-        sprite.drop = { [unowned self] in
-            guard dragging else { return }; dragging = false
-            if moved { UserDefaults.standard.set(spot, forKey: "deskPlantX"); if phase != .idle { stop() } } else { poked() }
-        }
+        // A click puts it away until next time.
+        sprite.drop = { [unowned self] in if phase != .idle { stop(); again() }; outUntil = -1; poked() }
     }
 
     /// The floor it stands on: the screen with the Dock.
@@ -47,7 +44,7 @@ import AppKit
         return f.contains(CGPoint(x: d.spot.x, y: d.spot.y + 5))
     }
 
-    func tuck(_ shown: Bool) { if !shown { sprite.hide(); can.hide(); phase = .idle } }
+    func tuck(_ out: Bool) { if !out { sprite.hide(); can.hide(); phase = .idle; shown = false; outUntil = -1 } }
     private func stop() { phase = .idle; can.hide() }
     private func say(_ l: [String]) { d.say(l) }
     private func feel(_ e: Eyes, _ m: Mouth, _ s: Double = 1.6) { p.face = (e, m); p.faceLeft = s }
@@ -67,21 +64,28 @@ import AppKit
         if checkIn <= 0 { checkIn = 20; let ev = plant.advance(to: Date(), music: tunes); tunes = 0; plant.save(); heard(ev) }
         perk += ((playing ? 1 : 0) - perk) * min(1, dt * 0.8); wet = max(0, wet - dt / 25); wiggle = max(0, wiggle - dt * 1.5)
         // Talking about it, when he's free to.
-        if let q = pending, free, now >= q.at { pending = nil; say(q.lines); feel(.happy, .smile) }
+        if let q = pending, free, now >= q.at { pending = nil; say(q.lines); feel(.happy, .smile); bringOut() }
         if playing, musicFor > 60, plant.stage >= .seedling, now - musicSaid > 1200, phase == .idle, free {
-            musicSaid = now; if Double.random(in: 0...1) < 0.3 { say(PlantTalk.music); p.flip = b.x < d.spot.x }
+            musicSaid = now; if Double.random(in: 0...1) < 0.3 { say(PlantTalk.music); p.flip = b.x < d.spot.x; bringOut() }
         }
         // Going over to it.
         if phase == .idle, now >= nextVisit {
             if free, abs(d.spot.x - b.x) < 2000 { begin(force: false) } else { nextVisit = now + 30 }
         }
-        if phase != .idle { visit(dt, b) }
-        // Drawing it: often while it moves, rarely when it doesn't.
+        if phase != .idle { visit(dt, b); bringOut() }
+        // Only out while he's busy with it, then a few seconds, fading.
+        let left = outUntil - now
+        guard left > 0 else { if shown { shown = false; sprite.hide() }; return }
+        if !shown { shown = true; drawIn = 0 }
+        let alpha = min(1, left / Self.fade)
+        // Drawing it: often while it moves or fades, rarely when it doesn't.
         drawIn -= dt
         if drawIn <= 0 {
-            drawIn = dragging || wiggle > 0 || wet > 0 || perk > 0.05 || phase != .idle ? 1 / 20.0 : 0.25
+            drawIn = wiggle > 0 || wet > 0 || perk > 0.05 || phase != .idle || alpha < 1 ? 1 / 20.0 : 0.25
             let face: Double = d.spot.x < b.x ? -1 : 1
-            sprite.draw(PlantArt.draw(plant, t: now, perk: perk, beat: playing ? d.music.beats.level * sin(now * 9) : 0, wiggle: wiggle, face: face, wet: wet), at: CGPoint(x: b.x, y: b.y + 48))
+            var art = PlantArt.draw(plant, t: now, perk: perk, beat: playing ? d.music.beats.level * sin(now * 9) : 0, wiggle: wiggle, face: face, wet: wet)
+            if alpha < 1 { let faded = PixelCanvas(art.w, art.h); faded.blit(art, 0, 0, alpha: alpha); art = faded }
+            sprite.draw(art, at: CGPoint(x: b.x, y: b.y + 48))
         }
         sprite.reach(mouse, CGRect(x: b.x - 26, y: b.y, width: 52, height: 76), true)
     }
@@ -100,7 +104,7 @@ import AppKit
         }
     }
     private func poked() {
-        wiggle = 1; drawIn = 0; Sound.shared.play(.pop)
+        Sound.shared.play(.pop)
         if now - pokeSaid > 90, d.able { pokeSaid = now; if Double.random(in: 0...1) < 0.5 { say(PlantTalk.poke) } }
     }
 
@@ -113,7 +117,7 @@ import AppKit
     }
     private func visit(_ dt: Double, _ b: CGPoint) {
         age += dt
-        guard d.able, !d.held, !d.inAir, d.play.game == nil, !d.kitchen.on, !dragging else { stop(); again(); return }
+        guard d.able, !d.held, !d.inAir, d.play.game == nil, !d.kitchen.on else { stop(); again(); return }
         d.wait(0.6)
         switch phase {
         case .idle: break
@@ -151,13 +155,15 @@ import AppKit
         add(PlantTalk.status(plant), nil)
         if plant.blooms > 0 || plant.waterings > 0 { add("Watered \(plant.waterings) time\(plant.waterings == 1 ? "" : "s"), flowered \(plant.blooms) time\(plant.blooms == 1 ? "" : "s")", nil) }
         m.addItem(.separator())
-        add("Ask \(name) to Water It", #selector(ask)); add("Water It Yourself", #selector(yourself)); add("Move It to the Other Side", #selector(otherSide))
+        add("Show It for a Bit", #selector(peek)); add("Ask \(name) to Water It", #selector(ask)); add("Water It Yourself", #selector(yourself)); add("Move It to the Other Side", #selector(otherSide))
         top.submenu = m; return top
     }
+    @objc private func peek() { bringOut() }
     @objc private func ask() { guard d.able else { return }; begin(force: true) }
     @objc private func yourself() {
         let r = plant.waterIt(); plant.save(); wet = 1; drawIn = 0
+        bringOut()
         if d.able { say(r == .notNeeded ? ["It was already wet. But thank you.", "You watered a wet plant. I'll allow it."] : ["You watered it. I'll write that down.", "Thank you. It says thank you. I'm translating."]) }
     }
-    @objc private func otherSide() { spot = spot > 0.5 ? 0.18 : 0.82; UserDefaults.standard.set(spot, forKey: "deskPlantX"); drawIn = 0; stop() }
+    @objc private func otherSide() { spot = spot > 0.5 ? 0.18 : 0.82; UserDefaults.standard.set(spot, forKey: "deskPlantX"); stop(); bringOut() }
 }

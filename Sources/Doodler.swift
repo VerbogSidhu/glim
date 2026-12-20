@@ -2,7 +2,7 @@ import AppKit
 
 /// Glim drawing on the desktop. Now and then, when he's got nothing on, he crouches down beside himself with a crayon,
 /// draws whatever's on his mind (see Doodles.swift for what and why), says what it is, and leaves it lying there for a
-/// while. Click one and he tells you about it; drag it somewhere else if it's in the way. Every doodle also goes on his
+/// few seconds, then it fades away. Click one and it goes straight away. Every doodle also goes on his
 /// stack, under Art in his book, where you can save it as a PNG.
 @MainActor final class Doodler: NSObject {
     private unowned let d: DesktopPet
@@ -10,7 +10,7 @@ import AppKit
     /// One lying on the desktop.
     @MainActor private final class Sheet {
         let doodle: Doodle, sprite = ToySprite(Double(DoodleArt.w) * 2, Double(DoodleArt.h) * 2, low: true)
-        var pos: CGPoint, age = 0.0, drawn = 0.0, grab: CGPoint?, moved = false, shownAs = ""
+        var pos: CGPoint, age = 0.0, drawn = 0.0, shownAs = ""
         init(_ d: Doodle, _ p: CGPoint) { doodle = d; pos = p }
     }
     private var sheets: [Sheet] = []
@@ -54,11 +54,9 @@ import AppKit
         say(["*gets out a crayon*", "Hold on. I'm drawing something.", "Don't look yet.", "Art time. Nobody move.", "I've had an idea. It's a drawing."])
     }
 
-    /// Click it and he tells you about it; drag it and it goes where you put it, and stays out a bit longer.
+    /// Click it and it's gone (it's still on the stack).
     private func wire(_ s: Sheet) {
-        s.sprite.grab = { [weak s] in guard let s else { return }; let m = NSEvent.mouseLocation; s.grab = CGPoint(x: m.x - s.pos.x, y: m.y - s.pos.y); s.moved = false }
-        s.sprite.drag = { [weak s] in s?.moved = true }
-        s.sprite.drop = { [weak self, weak s] in guard let self, let s else { return }; s.grab = nil; if !s.moved { tapped(s) }; s.age = min(s.age, Doodles.stay - 120) }
+        s.sprite.drop = { [weak self, weak s] in guard let self, let s else { return }; if s === working { stop() }; s.age = Doodles.stay + 1; tapped(s) }
     }
 
     func stop() { if let w = working { w.drawn = 1; working = nil; if case .crouch = p.act { p.start(.idle, 0) } } }
@@ -78,15 +76,14 @@ import AppKit
             if Feature.doodles.on, d.unoccupied, !d.kitchen.on, d.play.game == nil { begin() }
         }
         for s in sheets {
-            s.age += dt
-            if s.grab != nil { s.pos = CGPoint(x: mouse.x - s.grab!.x, y: mouse.y - s.grab!.y) }
-            // Fades over its last half minute, then it's gone from the desktop (not from the stack).
-            let fade = max(0, min(1, (Doodles.stay - s.age) / 30)), key = "\(Int(s.drawn * 40))-\(Int(fade * 20))-\(Int(s.pos.x))-\(Int(s.pos.y))"
+            if s !== working { s.age += dt } // the few seconds start once he's finished it
+            // Fades over its last moment, then it's gone from the desktop (not from the stack).
+            let fade = max(0, min(1, (Doodles.stay - s.age) / Doodles.fade)), key = "\(Int(s.drawn * 40))-\(Int(fade * 20))-\(Int(s.pos.x))-\(Int(s.pos.y))"
             if key != s.shownAs { s.shownAs = key; s.sprite.draw(DoodleArt.paper(s.doodle, drawn: s.drawn, alpha: fade), at: s.pos) }
             let box = CGRect(x: s.pos.x - 44, y: s.pos.y - 44, width: 88, height: 88)
-            s.sprite.reach(mouse, box, s !== working)
+            s.sprite.reach(mouse, box, true)
         }
-        sheets.removeAll { s in let gone = s.age > Doodles.stay && s.grab == nil; if gone { s.sprite.hide() }; return gone }
+        sheets.removeAll { s in let gone = s.age > Doodles.stay; if gone { s.sprite.hide() }; return gone }
     }
 
     private func drawing(_ w: Sheet, _ dt: Double) {
@@ -108,8 +105,8 @@ import AppKit
     private func tapped(_ s: Sheet) {
         guard d.able else { return }
         let what = s.doodle.sketch.title.lowercased()
-        Sound.shared.play(.tap); feel(.happy, .smile, 1.4)
-        say([s.doodle.caption, "That's \(what). I did it earlier. It's on my stack as well.", "Careful. It's still wet. It's crayon. It isn't wet.", "You can drag it. Or leave it. It's quite nice there.", "\(what.prefix(1).uppercased() + what.dropFirst()). I'm quite pleased with that one."])
+        Sound.shared.play(.tap); guard Double.random(in: 0...1) < 0.3 else { return }
+        say(["Fine. It's on my stack anyway.", "Tidied. \(what.prefix(1).uppercased() + what.dropFirst()) lives on my stack now.", "Put away. I'll keep it under Art."])
     }
 
     // MARK: Menu

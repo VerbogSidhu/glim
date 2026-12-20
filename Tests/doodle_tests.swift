@@ -83,5 +83,6 @@ import Foundation
   let name = p.fileName(p.s.doodles.pages[0]); ok(name.hasSuffix(".png") && !name.contains("/") && !name.contains(":") && name.contains("doodle"), "a tidy file name: \(name)")
   ok(p.doodleNews(0.9) == nil && p.doodleNews(0.01) != nil, "now and then he brings up an old doodle")
   let back = Save.read(try! JSONEncoder().encode(p.s)); ok(back?.doodles.pages.count == Sketchbook.room && back?.doodles.total == p.s.doodles.total, "the stack is saved")
+  ok(Doodles.stay <= 6 && Doodles.fade < Doodles.stay, "desktop doodles go away after a few seconds")
   ok(Achievement.doodling.allSatisfy { a in Achievement.all.contains { $0.id == a.id } }, "doodle stickers are in the sticker book")
 }
