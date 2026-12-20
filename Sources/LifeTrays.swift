@@ -148,8 +148,19 @@ struct WishesTray: View {
 }
 
 struct MusicTray: View {
+    var name = "Glim"
     @ObservedObject var box = MusicBox.shared
+    @State private var tab = 0
     var body: some View {
+        VStack(spacing: 8) {
+            Tabs(names: ["Music Box", "This Week", "Last Week"], tab: $tab)
+            switch tab {
+            case 0: musicBox
+            default: RecapCard(name: name, last: tab == 2)
+            }
+        }
+    }
+    private var musicBox: some View {
         VStack(spacing: 7) {
             ForEach(Reel.allCases) { r in let on = box.playing == r
                 Button { box.toggle(r) } label: {
@@ -158,6 +169,36 @@ struct MusicTray: View {
                 }.buttonStyle(.plain).accessibilityLabel("\(on ? "Stop" : "Play") \(r.title)")
             }
             HStack(spacing: 8) { Text("Volume").font(typed(13)); Spacer(); ForEach(1...3, id: \.self) { v in Plate(["Low", "Mid", "High"][v - 1], plain: box.volume != v) { box.volume = v } } }
+        }
+    }
+}
+
+/// His weekly recap (Recap.swift) as a little card: the numbers, the top five of each, and what he makes of it all.
+/// Only what he heard himself through Music or Cider.
+private struct RecapCard: View {
+    let name: String, last: Bool
+    var body: some View {
+        let log = ListenLog.load(), now = Date(), r = log.week(of: last ? ListenLog.weekStart(now).addingTimeInterval(-3 * 86400) : now)
+        ScrollView { VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) { PixelText(last ? "Last week" : "This week", Ink.dark); Spacer(); Text("from \(r.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))").font(typed(11)).foregroundStyle(Color(Ink.soft)) }
+            if r.plays > 0 {
+                HStack(spacing: 6) { stat("\(r.plays)", r.plays == 1 ? "song" : "songs"); stat(r.minutes < 90 ? "\(r.minutes)" : String(format: "%.1f", Double(r.minutes) / 60), r.minutes < 90 ? "minutes" : "hours"); stat("\(r.kinds)", r.kinds == 1 ? "artist" : "artists") }
+                list("Artists", r.artists.prefix(5).map { ($0.name, $0.plays) }); list("Songs", r.tracks.prefix(5).map { ($0.by.isEmpty ? $0.name : "\($0.name) · \($0.by)", $0.plays) })
+            }
+            VStack(alignment: .leading, spacing: 4) { ForEach(Array(r.remarks(name).enumerated()), id: \.offset) { _, l in Text(l).font(typed(11.5)).fixedSize(horizontal: false, vertical: true) } }
+                .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(Notched(2).fill(Color(0xFFFCF1))).overlay(Notched(2).stroke(Color(Ink.paperEdge), lineWidth: 2))
+            Text("\(name) only counts what he hears himself, in Music or Cider. Half a minute in and it counts.").font(typed(10.5)).foregroundStyle(Color(Ink.soft)).fixedSize(horizontal: false, vertical: true)
+        }.padding(.trailing, 10) }
+    }
+    private func stat(_ n: String, _ what: String) -> some View {
+        VStack(spacing: 1) { PixelText(n, Ink.red); Text(what).font(typed(10.5)).foregroundStyle(Color(Ink.soft)) }.frame(maxWidth: .infinity).padding(.vertical, 4).background(Notched(2).fill(Color(Ink.paperLo)))
+    }
+    @ViewBuilder private func list(_ title: String, _ rows: [(String, Int)]) -> some View {
+        if !rows.isEmpty {
+            Text(title).font(typed(12, bold: true)).foregroundStyle(Color(Ink.red))
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                HStack(spacing: 6) { Text("\(i + 1).").font(typed(11.5, bold: true)).frame(width: 18, alignment: .trailing); Text(row.0).font(typed(11.5)).lineLimit(1).truncationMode(.tail); Spacer(minLength: 4); Text("x\(row.1)").font(typed(11.5)).foregroundStyle(Color(Ink.soft)) }
+            }
         }
     }
 }

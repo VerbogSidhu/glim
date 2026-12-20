@@ -197,7 +197,7 @@ struct DeviceView: View {
         case .travel: TravelTray(world: world, store: store)
         case .tricks: TricksTray(store: store)
         case .wishes: WishesTray(store: store)
-        case .music: MusicTray()
+        case .music: MusicTray(name: store.s.name)
         case .finds: BookTray(world: world, store: store)
         }
     }
