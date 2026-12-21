@@ -21,7 +21,7 @@ extension Diary {
         case .woke: line = one(["Woke up. Good morning, me.", "Woke up. The light was still on. Good."])
         case .slept: line = one(["Went to sleep. Goodnight, lantern.", "Off to sleep. Don't let the bed get cold."])
         case .hatched: line = "Hatched! I'm out. Hello."
-        case .evolved(let form): line = "Grew into a \(form.title.lowercased). Still me, a bit taller."
+        case .evolved(let form): line = "Grew into a \(form.title.lowercased()). Still me, a bit taller."
         case .trick(_, let nailed): line = nailed ? "Did a trick. Nailed it. I'm pretending I meant to." : "Tried a trick. Didn't quite. Tried again."
         case .departed(let p): line = "Went off to \(p.title). Packed light. Forgot a sock."
         case .returned: line = "Came back from my trip with something. Show you later."
