@@ -8,6 +8,8 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private let born = CACurrentMediaTime()
 
     private let updater = Updater()
+    /// The lantern fortune in his menu (DeskFortunes.swift). Made once the pet is, since it needs his puppet.
+    private lazy var fortune = LanternFortune(world: world, puppet: desk.puppet)
     func applicationDidFinishLaunching(_ n: Notification) {
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
@@ -108,7 +110,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
         if s.roams, DeskPlant.on { m.addItem(desk.plant.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu()); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
+        m.addItem(musicMenu()); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); if Feature.fortunes.on { m.addItem(fortune.menu(s.name)) }; m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
