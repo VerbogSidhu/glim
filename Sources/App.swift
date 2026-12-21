@@ -170,6 +170,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         b.submenu = bs; m.addItem(b)
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
         if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
+        m.addItem(poemMenu())
         top.submenu = m; return top
     }
     /// "12 songs today · mostly Jane Remover", from what he's counted himself.
@@ -181,6 +182,22 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     @objc private func control(_ i: NSMenuItem) { let all: [MusicListener.Control] = [.playPause, .next, .previous, .love, .library]; desk.musicControl(all[i.tag]) }
     @objc private func recap() { desk.recapAloud() }
+    /// Poems he's written about songs: ask for a new one about what's playing, or read one of the last few again.
+    private func poemMenu() -> NSMenuItem {
+        let top = NSMenuItem(title: "Poems", action: nil, keyEquivalent: ""), m = NSMenu()
+        let write = NSMenuItem(title: "Write One About This Song", action: #selector(writePoem), keyEquivalent: ""); write.target = self; m.addItem(write)
+        let book = desk.poems.poems
+        if !book.isEmpty {
+            m.addItem(.separator()); m.addItem(.sectionHeader(title: "Poem Book"))
+            for (i, p) in book.enumerated().reversed().prefix(12) {
+                let t = p.song.isEmpty ? Poems.title(p.text) : "\(p.song): \(Poems.title(p.text))"
+                let it = NSMenuItem(title: t, action: #selector(readPoem(_:)), keyEquivalent: ""); it.target = self; it.tag = i; m.addItem(it)
+            }
+        }
+        top.submenu = m; return top
+    }
+    @objc private func writePoem() { desk.writePoem() }
+    @objc private func readPoem(_ i: NSMenuItem) { desk.poemAloud(i.tag) }
     @objc private func listenTo(_ i: NSMenuItem) { desk.music.source = MusicListener.Source.allCases[i.tag] }
     /// A little box asking for one line of text. Nil if cancelled.
     private func askFor(_ title: String, _ info: String, _ now: String, secret: Bool = false) -> String? {

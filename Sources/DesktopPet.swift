@@ -39,6 +39,8 @@ import SwiftUI
     /// Dressing for the album that's on (Releases.swift): how long to keep it on through a pause, when he last said so, and today's birthday album.
     private var eraLinger = 0.0, eraSaid: [Era: Double] = [:], eraDay: (stamp: Double, era: Era?) = (-1, nil)
     private var listens = ListenLog.load()
+    /// Haiku about songs he hears, kept so you can read them back from the menu. See Poems.swift.
+    private(set) var poems = PoemBook.load()
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     // Big moments inside a song (Moments.swift): what's been seen, how often he's reacted this song, and where the words come back.
     private var cutsSeen = 0, switchesSeen = 0, momentPace = Moments.Pace(), braced: Set<Int> = [], warned = false, wordsBack: [Double] = [], wordsBackFor: MusicListener.Song?, lastPos = 0.0
@@ -479,7 +481,7 @@ import SwiftUI
         // A beat is wherever the phase wraps round. Counting them ourselves keeps the count steady when the guess is nudged.
         if phase < lastPhase - 0.5, clock - lastBeatAt > 0.25 { beatNo += 1; lastBeatAt = clock; onBeat(beatNo) }
         lastPhase = phase; pet.groove = phase; pet.grooveCount = beatNo
-        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) } }
+        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) }; poemFor(s) }
         if !toldTempo, music.hearsBeat, music.since > 14, let b = music.beats.bpm {
             toldTempo = true
             if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true) }
@@ -585,6 +587,18 @@ import SwiftUI
     }
     /// From the menu: this week so far, out loud.
     func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true) }
+    /// Now and then, as a new song starts, a little poem about it, a few seconds in so it doesn't crowd the announcement.
+    private func poemFor(_ s: MusicListener.Song) {
+        guard Feature.poems.on, world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, let p = poems.maybe(name: s.name, artist: s.artist) else { return }
+        poems.save()
+        cue(9) { [self] in if vibing { poemSay(p.text) } }
+    }
+    /// From the menu: one of the poems he's written, out loud again.
+    func poemAloud(_ i: Int) { guard poems.poems.indices.contains(i) else { return }; poemSay(poems.poems[i].text) }
+    /// From the menu: a new poem about the song playing now (or a general one if nothing is).
+    func writePoem() { let p = poems.write(name: music.song?.name ?? "", artist: music.song?.artist ?? ""); poems.save(); poemSay(p.text) }
+    /// A poem stays up a few seconds longer than a line, so there is time to read all three lines.
+    private func poemSay(_ t: String) { if world.store.s.chatter { world.say(t, 6) } }
     private func announce(_ s: MusicListener.Song) {
         let past = world.store.s.life.memories["song"]?.note, same = past == s.name
         _ = world.store.recall("song", "song", note: s.name)
