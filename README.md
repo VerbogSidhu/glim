@@ -129,6 +129,7 @@ Requires macOS 15 or later, on Apple silicon.
   you turned on is set (when macOS lets him see it). He only asks macOS whether they're in use; nothing is heard or seen.
   Change it, his volume and his voice under **Sounds** in his menu.
 - **Weekly recap**: kept in Glim's own preferences (`listenLog`), five weeks deep: song, artist, when and how long. It never leaves your Mac.
+- **Song poems**: now and then, as a new song starts, he writes a three-line poem about it. The last 40 are kept in his own preferences (`poemBook`); read them back, or ask for one about what's playing, from the Music menu under Poems. Switch: Things He Does, Talking.
 - **Music controls**: play, pause, skip and love in Music.app go through AppleScript, so macOS asks once if Glim may control Music.
 - **Lyrics**: to sing along, Glim asks [LRCLIB](https://lrclib.net), a free public lyrics library, sending the song's title,
   artist, album and length. Turn it off with **Sing Along** in his menu.
@@ -158,7 +159,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,LateNight,Diary}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,latenight_tests,diary_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,LateNight,Diary,Poems}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,latenight_tests,diary_tests,poem_tests}.swift -o build/tests
 ./build/tests
 ```
 
