@@ -44,6 +44,16 @@ enum LateNight {
         "The dark makes the cursor look brave. Little pointy hero.", "It's quiet enough to hear my own glow. It goes hmmmm. Very soft.",
         "It's a good night for thinking about nothing in particular. Let's do that.", "There's a secret about late night, and I'm not allowed to tell it. Hm. Hmmmm.",
         "Sometimes I think the desktop is dreaming, and I'm one of its small thoughts.", "Late hours make everything feel a bit like a film. I'm the quiet bit.",
+        "The night bus has gone past twice now. I'm choosing to think it's on purpose.", "Somewhere a tap is dripping. Steady. Like it's counting for someone.",
+        "I've decided the ceiling is the sky for people who live indoors. Very nice ceiling.", "The fridge hummed just then. Hello, fridge. Keep going.",
+        "Every night I forget how big the quiet gets. Enormous. You could park a bus in it.", "What's the time in other countries right now? Somebody's having lunch. Rude.",
+        "I'd like to be a night-light when I grow up. A proper one. With a little hat.", "The dark is just the day's pocket. Everything's still in there, waiting.",
+        "Do lamps get jealous of the moon? I'd be a bit jealous. Shiny and far away.", "Three little beeps from somewhere. Not mine. I checked. I always check.",
+        "I've been thinking about the word 'nocturnal' for ages. It's a lovely word. Says it like a yawn.", "The cursor's gone very still. I think it's listening to the quiet too.",
+        "Late thought: if you put a biscuit in the dark, does it get braver?", "Somebody down the road is singing to themselves. Good for them. Good for the road.",
+        "I'm not scared of the dark. I'm just very aware of it. Lots of aware.", "The screen-glow is the nicest light in the room. I'm allowed to think that. It's my light.",
+        "Every now and then a car goes by and lights up the ceiling. Hello, car. Goodnight, car.", "I like it when everything stops, except the little hum. The hum is my favourite.",
+        "If I could fold the night up small, I'd keep it in my pocket. Not that I have one.", "The gap between one tick and the next is longer after midnight. I've measured. Roughly.",
     ]
 
     static let listening = [
