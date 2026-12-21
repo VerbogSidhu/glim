@@ -6,7 +6,7 @@ import Foundation
 /// The lantern fortune is the one switch that's asked for from his menu, so off takes that menu item away instead.
 /// Kept in UserDefaults, not the save, like his other settings.
 enum Feature: String, CaseIterable {
-    case dreams, happenings, visitors, presents, plant, musings, songTalk, weeklyRecap, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos, doodles, songMoments, eras, releaseDays, diary, poems, fortunes
+    case dreams, happenings, visitors, presents, plant, musings, songTalk, weeklyRecap, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos, doodles, songMoments, eras, releaseDays, diary, poems, fortunes, weeklyLetter
 
     enum Group: String, CaseIterable { case moments = "Moments", talking = "Talking", play = "Play" }
 
@@ -24,6 +24,7 @@ enum Feature: String, CaseIterable {
         case .songTalk: "Talking About Songs"
         case .songMoments: "Reacting to Big Song Moments"
         case .weeklyRecap: "Bringing Up Last Week's Music"
+        case .weeklyLetter: "Writing Him a Letter Each Week"
         case .releaseDays: "Marking Album Birthdays"
         case .diary: "Keeping His Diary"
         case .poems: "Writing Little Poems About Songs"
@@ -39,7 +40,7 @@ enum Feature: String, CaseIterable {
     var group: Group {
         switch self {
         case .dreams, .happenings, .visitors, .presents, .photos, .plant, .doodles, .eras: .moments
-        case .musings, .songTalk, .weeklyRecap, .appTalk, .notices, .littleThings, .songMoments, .releaseDays, .diary, .poems, .fortunes: .talking
+        case .musings, .songTalk, .weeklyRecap, .appTalk, .notices, .littleThings, .songMoments, .releaseDays, .diary, .poems, .fortunes, .weeklyLetter: .talking
         case .pointerPlay, .afkWait, .toyPlay: .play
         }
     }

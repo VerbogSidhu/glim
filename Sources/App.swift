@@ -110,7 +110,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
         if s.roams, DeskPlant.on { m.addItem(desk.plant.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu()); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); if Feature.fortunes.on { m.addItem(fortune.menu(s.name)) }; m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
+        m.addItem(musicMenu()); add(m, "Letters from \(s.name)…", #selector(openLetters)); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); if Feature.fortunes.on { m.addItem(fortune.menu(s.name)) }; m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
@@ -201,6 +201,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     @objc private func writePoem() { desk.writePoem() }
     @objc private func readPoem(_ i: NSMenuItem) { desk.poemAloud(i.tag) }
+    @objc private func openLetters() { LettersWindow.shared.show(name: world.store.s.name) }
     @objc private func listenTo(_ i: NSMenuItem) { desk.music.source = MusicListener.Source.allCases[i.tag] }
     /// A little box asking for one line of text. Nil if cancelled.
     private func askFor(_ title: String, _ info: String, _ now: String, secret: Bool = false) -> String? {

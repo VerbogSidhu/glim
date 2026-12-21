@@ -579,11 +579,17 @@ import SwiftUI
         guard let (old, played) = music.previous, listens.add(old.name, old.artist, heard: played, length: old.length) else { return }
         listens.save()
     }
-    /// The first song of a new week: he tells you how last week went, once.
+    /// The first song of a new week: he tells you how last week went, once. And he writes you a letter about it (Letters.swift).
     private func weekly() {
-        guard Feature.weeklyRecap.on, world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, let r = listens.due() else { return }
-        listens.told = r.start.timeIntervalSince1970; listens.save()
-        cue(6) { [self] in talk([r.lastWeekAloud()], always: true) }
+        guard world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim else { return }
+        if Feature.weeklyRecap.on, let r = listens.due() {
+            listens.told = r.start.timeIntervalSince1970; listens.save()
+            cue(6) { [self] in talk([r.lastWeekAloud()], always: true) }
+        }
+        if Feature.weeklyLetter.on, let r = Letters.due(listens, Letters.load()) {
+            var all = Letters.load(); all.add(Letters.write(r, name: world.store.s.name)); all.save()
+            cue(14) { [self] in talk(["I wrote you a letter about last week. It's in my Letters, under the menu."], always: true) }
+        }
     }
     /// From the menu: this week so far, out loud.
     func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true) }
