@@ -14,7 +14,7 @@ func poemTests(_ ok: (Bool, String) -> Void) {
   ok(Poems.choose(name: "Marrow", artist: "brakence").hasPrefix("Marrow, the deep bit"), "brakence's Marrow gets its poem")
   ok(Poems.choose(name: "Nothing Like This", artist: "Someone Else").isEmpty == false && Poems.generic.contains(Poems.choose(name: "Nothing Like This", artist: "Someone Else")), "other artists get the general pool")
   let janeish = Set(Poems.jane + Poems.tracks.filter { ["revengeseekerz", "crystallized"].contains($0.key) }.flatMap(\.poems))
-  ok((0..<60).allSatisfy { _ in janeish.contains(Poems.choose(name: "Untitled Glitch", artist: "Jane Remover")) || Poems.generic.contains(Poems.choose(name: "Untitled Glitch", artist: "Jane Remover")) }, "Jane Remover gets Jane's pool or the general one")
+  ok((0..<60).allSatisfy { _ in let p = Poems.choose(name: "Untitled Glitch", artist: "Jane Remover"); return janeish.contains(p) || Poems.generic.contains(p) }, "Jane Remover gets Jane's pool or the general one")
   // no repeats while there are others to choose from
   let only = Poems.generic[7]
   ok(Poems.choose(name: "Anything", artist: "Someone", avoid: Set(Poems.generic.filter { $0 != only })) == only, "skips poems he's already written, while others are left")
