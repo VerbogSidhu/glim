@@ -171,11 +171,44 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if !bs.items.isEmpty { bs.addItem(.separator()) }
         for u in Releases.upcoming(after: now) { bs.addItem(NSMenuItem(title: Releases.menuLine(u.release, date: u.date, days: u.days), action: nil, keyEquivalent: "")) }
         b.submenu = bs; m.addItem(b)
+        songOfTheDayMenu(m)
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
         if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
         m.addItem(poemMenu())
         top.submenu = m; return top
     }
+    /// Today's song of the day, with why, a Play button and the past picks. Nothing on the desktop.
+    private func songOfTheDayMenu(_ m: NSMenu) {
+        let sod = desk.songDay, now = Date()
+        func plain(_ t: String, _ a: Selector? = nil) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); if a != nil { i.target = self }; return i }
+        m.addItem(.separator())
+        let top = sod.today(now).map { "Song of the Day: \($0.name)" } ?? "Song of the Day"
+        let s = NSMenu(), item = NSMenuItem(title: top, action: nil, keyEquivalent: "")
+        if let p = sod.today(now) {
+            s.addItem(plain("\(p.name) · \(p.artist)"))
+            s.addItem(plain("“\(p.reason)”"))
+            s.addItem(.separator())
+            s.addItem(plain("Play in Music", #selector(playSongOfTheDay)))
+        } else {
+            s.addItem(plain(ListenLog.load().plays.isEmpty ? "Not enough songs yet. He needs a few he's heard properly." : "No pick yet today. He picks in the morning, from songs he's heard."))
+        }
+        s.addItem(.separator())
+        s.addItem(plain(sod.today(now) == nil ? "Pick One Now" : "Pick Another", #selector(pickSongOfTheDayNow)))
+        let past = NSMenu(), pm = NSMenuItem(title: "Past Picks", action: nil, keyEquivalent: "")
+        for p in sod.history.suffix(10).reversed() { past.addItem(plain("\(p.day) · \(p.name) · \(p.artist)")) }
+        if past.items.isEmpty { past.addItem(plain("None yet")) }
+        pm.submenu = past; s.addItem(pm)
+        item.submenu = s; m.addItem(item)
+    }
+    @objc private func pickSongOfTheDayNow() { desk.pickSongOfTheDayNow() }
+    /// Starts today's pick in the Music app. Cider isn't wired up for this yet.
+    @objc private func playSongOfTheDay() {
+        guard let p = desk.songDay.today() else { return }
+        let q = { (t: String) in t.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
+        let src = "tell application \"Music\"\nplay (first track of library playlist 1 whose name is \"\(q(p.name))\" and artist is \"\(q(p.artist))\")\nend tell"
+        DispatchQueue.global().async { var e: NSDictionary?; NSAppleScript(source: src)?.executeAndReturnError(&e); if let e { NSLog("Glim: Music said no: \(e)") } }
+    }
+
     /// "12 songs today · mostly Jane Remover", from what he's counted himself.
     private func todaysListening() -> String? {
         let today = PetStore.stamp(Date()), mine = world.store.s.life.memories.filter { $0.key.hasPrefix("artist:") && $0.value.day == today }

@@ -41,6 +41,9 @@ import SwiftUI
     private var listens = ListenLog.load()
     /// Haiku about songs he hears, kept so you can read them back from the menu. See Poems.swift.
     private(set) var poems = PoemBook.load()
+    /// His song of the day (SongOfTheDay.swift): picked once each morning from songs he's heard. Shown only in the Music menu.
+    var songDay = SongOfTheDay.load()
+    private var songDayCheck = -1e9
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     // Big moments inside a song (Moments.swift): what's been seen, how often he's reacted this song, and where the words come back.
     private var cutsSeen = 0, switchesSeen = 0, momentPace = Moments.Pace(), braced: Set<Int> = [], warned = false, wordsBack: [Double] = [], wordsBackFor: MusicListener.Song?, lastPos = 0.0
@@ -559,6 +562,7 @@ import SwiftUI
     }
     /// Song changes: skips, finishes, and keeping count of who you've been playing.
     private func musicNews(_ dt: Double) {
+        if clock - songDayCheck > 60 { songDayCheck = clock; pickSongOfTheDay() }
         guard music.changes != changesSeen else { return }
         changesSeen = music.changes; singQueue = []; sangFor = nil; rainy = false
         logListen()
@@ -591,6 +595,13 @@ import SwiftUI
             cue(14) { [self] in talk(["I wrote you a letter about last week. It's in my Letters, under the menu."], always: true) }
         }
     }
+    /// Once a morning, a song from the ones he's heard (unless the switch is off).
+    private func pickSongOfTheDay() {
+        guard Feature.songOfDay.on, world.store.s.form != .egg, songDay.pickIfNeeded(listens) else { return }
+        songDay.save()
+    }
+    /// From the menu: a new song of the day for today, whatever the switch says.
+    func pickSongOfTheDayNow() { listens = ListenLog.load(); if songDay.pickNow(listens) != nil { songDay.save() } }
     /// From the menu: this week so far, out loud.
     func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true) }
     /// Now and then, as a new song starts, a little poem about it, a few seconds in so it doesn't crowd the announcement.
