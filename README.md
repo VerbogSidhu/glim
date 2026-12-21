@@ -158,7 +158,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,Diary}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,diary_tests}.swift -o build/tests
 ./build/tests
 ```
 

@@ -32,7 +32,7 @@ import SwiftUI
 
     init(_ store: PetStore) {
         self.store = store; lastForm = store.s.form
-        store.listeners.append { [weak self] in self?.heard($0) }; store.listeners.append { Chatter.noted($0) }; Album.flash = { [weak self] _ in self?.flash() }
+        store.listeners.append { [weak self] in self?.heard($0) }; store.listeners.append { Chatter.noted($0) }; store.listeners.append { Diary.heard($0) }; Album.flash = { [weak self] _ in self?.flash() }
         Sound.shared.enabled = store.s.sound
     }
 

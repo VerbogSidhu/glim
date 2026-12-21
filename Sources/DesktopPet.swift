@@ -722,7 +722,7 @@ import SwiftUI
         }
     }
     /// From the menu: a happening now, the one asked for or a surprise.
-    func surprise(_ h: Happening?) { guard able else { return }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
+    func surprise(_ h: Happening?) { guard able else { return }; if let h { Diary.add("Something happened: \(h.title.lowercased()).") }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
     // MARK: Off the desktop, or behind something
 
     /// Puts away everything that's out with him, for when he goes. Nothing else would: it's all run from his own frames.
@@ -757,6 +757,7 @@ import SwiftUI
     }
     private func getUp() {
         if Self.trace { print("UP") }
+        if napFor > 20 { Diary.add(Diary.one(["Had a nap while something filled the screen. Didn't miss much.", "Curled up for the full-screen film. I'm told it was good."])) }
         napping = false; world.hushed = false
         guard able, state == .ground, napFor > 20 || Self.trace else { return }
         pet.start(.habit(.yawn), Habit.yawn.length); talk(["*yaaawn* All done?", "Mmf. Did I miss the ending?", "*stretches* Hi again.", "I wasn't asleep. I was resting my glow."], always: true)
