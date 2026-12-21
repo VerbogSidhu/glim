@@ -39,6 +39,11 @@ import SwiftUI
     /// Dressing for the album that's on (Releases.swift): how long to keep it on through a pause, when he last said so, and today's birthday album.
     private var eraLinger = 0.0, eraSaid: [Era: Double] = [:], eraDay: (stamp: Double, era: Era?) = (-1, nil)
     private var listens = ListenLog.load()
+    /// Haiku about songs he hears, kept so you can read them back from the menu. See Poems.swift.
+    private(set) var poems = PoemBook.load()
+    /// His song of the day (SongOfTheDay.swift): picked once each morning from songs he's heard. Shown only in the Music menu.
+    var songDay = SongOfTheDay.load()
+    private var songDayCheck = -1e9
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     // Big moments inside a song (Moments.swift): what's been seen, how often he's reacted this song, and where the words come back.
     private var cutsSeen = 0, switchesSeen = 0, momentPace = Moments.Pace(), braced: Set<Int> = [], warned = false, wordsBack: [Double] = [], wordsBackFor: MusicListener.Song?, lastPos = 0.0
@@ -479,7 +484,7 @@ import SwiftUI
         // A beat is wherever the phase wraps round. Counting them ourselves keeps the count steady when the guess is nudged.
         if phase < lastPhase - 0.5, clock - lastBeatAt > 0.25 { beatNo += 1; lastBeatAt = clock; onBeat(beatNo) }
         lastPhase = phase; pet.groove = phase; pet.grooveCount = beatNo
-        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) } }
+        if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) }; poemFor(s) }
         if !toldTempo, music.hearsBeat, music.since > 14, let b = music.beats.bpm {
             toldTempo = true
             if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true) }
@@ -557,6 +562,7 @@ import SwiftUI
     }
     /// Song changes: skips, finishes, and keeping count of who you've been playing.
     private func musicNews(_ dt: Double) {
+        if clock - songDayCheck > 60 { songDayCheck = clock; pickSongOfTheDay() }
         guard music.changes != changesSeen else { return }
         changesSeen = music.changes; singQueue = []; sangFor = nil; rainy = false
         logListen()
@@ -577,14 +583,39 @@ import SwiftUI
         guard let (old, played) = music.previous, listens.add(old.name, old.artist, heard: played, length: old.length) else { return }
         listens.save()
     }
-    /// The first song of a new week: he tells you how last week went, once.
+    /// The first song of a new week: he tells you how last week went, once. And he writes you a letter about it (Letters.swift).
     private func weekly() {
-        guard Feature.weeklyRecap.on, world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, let r = listens.due() else { return }
-        listens.told = r.start.timeIntervalSince1970; listens.save()
-        cue(6) { [self] in talk([r.lastWeekAloud()], always: true) }
+        guard world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim else { return }
+        if Feature.weeklyRecap.on, let r = listens.due() {
+            listens.told = r.start.timeIntervalSince1970; listens.save()
+            cue(6) { [self] in talk([r.lastWeekAloud()], always: true) }
+        }
+        if Feature.weeklyLetter.on, let r = Letters.due(listens, Letters.load()) {
+            var all = Letters.load(); all.add(Letters.write(r, name: world.store.s.name)); all.save()
+            cue(14) { [self] in talk(["I wrote you a letter about last week. It's in my Letters, under the menu."], always: true) }
+        }
     }
+    /// Once a morning, a song from the ones he's heard (unless the switch is off).
+    private func pickSongOfTheDay() {
+        guard Feature.songOfDay.on, world.store.s.form != .egg, songDay.pickIfNeeded(listens) else { return }
+        songDay.save()
+    }
+    /// From the menu: a new song of the day for today, whatever the switch says.
+    func pickSongOfTheDayNow() { listens = ListenLog.load(); if songDay.pickNow(listens) != nil { songDay.save() } }
     /// From the menu: this week so far, out loud.
     func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true) }
+    /// Now and then, as a new song starts, a little poem about it, a few seconds in so it doesn't crowd the announcement.
+    private func poemFor(_ s: MusicListener.Song) {
+        guard Feature.poems.on, world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, let p = poems.maybe(name: s.name, artist: s.artist) else { return }
+        poems.save()
+        cue(9) { [self] in if vibing { poemSay(p.text) } }
+    }
+    /// From the menu: one of the poems he's written, out loud again.
+    func poemAloud(_ i: Int) { guard poems.poems.indices.contains(i) else { return }; poemSay(poems.poems[i].text) }
+    /// From the menu: a new poem about the song playing now (or a general one if nothing is).
+    func writePoem() { let p = poems.write(name: music.song?.name ?? "", artist: music.song?.artist ?? ""); poems.save(); poemSay(p.text) }
+    /// A poem stays up a few seconds longer than a line, so there is time to read all three lines.
+    private func poemSay(_ t: String) { if world.store.s.chatter { world.say(t, 6) } }
     private func announce(_ s: MusicListener.Song) {
         let past = world.store.s.life.memories["song"]?.note, same = past == s.name
         _ = world.store.recall("song", "song", note: s.name)
@@ -722,7 +753,7 @@ import SwiftUI
         }
     }
     /// From the menu: a happening now, the one asked for or a surprise.
-    func surprise(_ h: Happening?) { guard able else { return }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
+    func surprise(_ h: Happening?) { guard able else { return }; if let h { Diary.add("Something happened: \(h.title.lowercased()).") }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
     // MARK: Off the desktop, or behind something
 
     /// Puts away everything that's out with him, for when he goes. Nothing else would: it's all run from his own frames.
@@ -757,6 +788,7 @@ import SwiftUI
     }
     private func getUp() {
         if Self.trace { print("UP") }
+        if napFor > 20 { Diary.add(Diary.one(["Had a nap while something filled the screen. Didn't miss much.", "Curled up for the full-screen film. I'm told it was good."])) }
         napping = false; world.hushed = false
         guard able, state == .ground, napFor > 20 || Self.trace else { return }
         pet.start(.habit(.yawn), Habit.yawn.length); talk(["*yaaawn* All done?", "Mmf. Did I miss the ending?", "*stretches* Hi again.", "I wasn't asleep. I was resting my glow."], always: true)

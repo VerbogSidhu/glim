@@ -8,6 +8,8 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private let born = CACurrentMediaTime()
 
     private let updater = Updater()
+    /// The lantern fortune in his menu (DeskFortunes.swift). Made once the pet is, since it needs his puppet.
+    private lazy var fortune = LanternFortune(world: world, puppet: desk.puppet)
     func applicationDidFinishLaunching(_ n: Notification) {
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
@@ -108,7 +110,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
         if s.roams, DeskPlant.on { m.addItem(desk.plant.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu()); m.addItem(world.dreams.menu()); m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
+        m.addItem(musicMenu()); add(m, "Letters from \(s.name)…", #selector(openLetters)); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); if Feature.fortunes.on { m.addItem(fortune.menu(s.name)) }; m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
         if s.roams {
             let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
@@ -145,6 +147,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         top.submenu = m; return top
     }
     @objc private func flip(_ i: NSMenuItem) { guard switches.indices.contains(i.tag) else { return }; let s = switches[i.tag]; s.set(!s.get()) }
+    @objc private func openDiary() { DiaryWindow.shared.show(name: world.store.s.name) }
     @objc private func allOn() { for s in switches where !s.get() { s.set(true) } }
     /// Now playing, controls for whichever app is playing, and which app to listen to.
     private func musicMenu() -> NSMenuItem {
@@ -168,10 +171,44 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if !bs.items.isEmpty { bs.addItem(.separator()) }
         for u in Releases.upcoming(after: now) { bs.addItem(NSMenuItem(title: Releases.menuLine(u.release, date: u.date, days: u.days), action: nil, keyEquivalent: "")) }
         b.submenu = bs; m.addItem(b)
+        songOfTheDayMenu(m)
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
         if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
+        m.addItem(poemMenu())
         top.submenu = m; return top
     }
+    /// Today's song of the day, with why, a Play button and the past picks. Nothing on the desktop.
+    private func songOfTheDayMenu(_ m: NSMenu) {
+        let sod = desk.songDay, now = Date()
+        func plain(_ t: String, _ a: Selector? = nil) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); if a != nil { i.target = self }; return i }
+        m.addItem(.separator())
+        let top = sod.today(now).map { "Song of the Day: \($0.name)" } ?? "Song of the Day"
+        let s = NSMenu(), item = NSMenuItem(title: top, action: nil, keyEquivalent: "")
+        if let p = sod.today(now) {
+            s.addItem(plain("\(p.name) · \(p.artist)"))
+            s.addItem(plain("“\(p.reason)”"))
+            s.addItem(.separator())
+            s.addItem(plain("Play in Music", #selector(playSongOfTheDay)))
+        } else {
+            s.addItem(plain(ListenLog.load().plays.isEmpty ? "Not enough songs yet. He needs a few he's heard properly." : "No pick yet today. He picks in the morning, from songs he's heard."))
+        }
+        s.addItem(.separator())
+        s.addItem(plain(sod.today(now) == nil ? "Pick One Now" : "Pick Another", #selector(pickSongOfTheDayNow)))
+        let past = NSMenu(), pm = NSMenuItem(title: "Past Picks", action: nil, keyEquivalent: "")
+        for p in sod.history.suffix(10).reversed() { past.addItem(plain("\(p.day) · \(p.name) · \(p.artist)")) }
+        if past.items.isEmpty { past.addItem(plain("None yet")) }
+        pm.submenu = past; s.addItem(pm)
+        item.submenu = s; m.addItem(item)
+    }
+    @objc private func pickSongOfTheDayNow() { desk.pickSongOfTheDayNow() }
+    /// Starts today's pick in the Music app. Cider isn't wired up for this yet.
+    @objc private func playSongOfTheDay() {
+        guard let p = desk.songDay.today() else { return }
+        let q = { (t: String) in t.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
+        let src = "tell application \"Music\"\nplay (first track of library playlist 1 whose name is \"\(q(p.name))\" and artist is \"\(q(p.artist))\")\nend tell"
+        DispatchQueue.global().async { var e: NSDictionary?; NSAppleScript(source: src)?.executeAndReturnError(&e); if let e { NSLog("Glim: Music said no: \(e)") } }
+    }
+
     /// "12 songs today · mostly Jane Remover", from what he's counted himself.
     private func todaysListening() -> String? {
         let today = PetStore.stamp(Date()), mine = world.store.s.life.memories.filter { $0.key.hasPrefix("artist:") && $0.value.day == today }
@@ -181,6 +218,23 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     @objc private func control(_ i: NSMenuItem) { let all: [MusicListener.Control] = [.playPause, .next, .previous, .love, .library]; desk.musicControl(all[i.tag]) }
     @objc private func recap() { desk.recapAloud() }
+    /// Poems he's written about songs: ask for a new one about what's playing, or read one of the last few again.
+    private func poemMenu() -> NSMenuItem {
+        let top = NSMenuItem(title: "Poems", action: nil, keyEquivalent: ""), m = NSMenu()
+        let write = NSMenuItem(title: "Write One About This Song", action: #selector(writePoem), keyEquivalent: ""); write.target = self; m.addItem(write)
+        let book = desk.poems.poems
+        if !book.isEmpty {
+            m.addItem(.separator()); m.addItem(.sectionHeader(title: "Poem Book"))
+            for (i, p) in book.enumerated().reversed().prefix(12) {
+                let t = p.song.isEmpty ? Poems.title(p.text) : "\(p.song): \(Poems.title(p.text))"
+                let it = NSMenuItem(title: t, action: #selector(readPoem(_:)), keyEquivalent: ""); it.target = self; it.tag = i; m.addItem(it)
+            }
+        }
+        top.submenu = m; return top
+    }
+    @objc private func writePoem() { desk.writePoem() }
+    @objc private func readPoem(_ i: NSMenuItem) { desk.poemAloud(i.tag) }
+    @objc private func openLetters() { LettersWindow.shared.show(name: world.store.s.name) }
     @objc private func listenTo(_ i: NSMenuItem) { desk.music.source = MusicListener.Source.allCases[i.tag] }
     /// A little box asking for one line of text. Nil if cancelled.
     private func askFor(_ title: String, _ info: String, _ now: String, secret: Bool = false) -> String? {

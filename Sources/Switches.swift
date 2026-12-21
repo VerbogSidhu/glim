@@ -3,9 +3,10 @@ import Foundation
 /// On/off switches for the things Glim gets up to by himself. Everything starts on, so nothing changes until you
 /// flip one off in the "Things He Does" menu. Turning one off only stops him doing it unprompted: asking from his
 /// menu still works (a visitor you invite still comes, a happening you pick still happens).
+/// The lantern fortune is the one switch that's asked for from his menu, so off takes that menu item away instead.
 /// Kept in UserDefaults, not the save, like his other settings.
 enum Feature: String, CaseIterable {
-    case dreams, happenings, visitors, presents, plant, musings, songTalk, weeklyRecap, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos, doodles, songMoments, eras, releaseDays
+    case dreams, happenings, visitors, presents, plant, musings, songTalk, weeklyRecap, appTalk, notices, littleThings, pointerPlay, afkWait, toyPlay, photos, doodles, songMoments, eras, releaseDays, diary, poems, fortunes, weeklyLetter, songOfDay
 
     enum Group: String, CaseIterable { case moments = "Moments", talking = "Talking", play = "Play" }
 
@@ -23,7 +24,12 @@ enum Feature: String, CaseIterable {
         case .songTalk: "Talking About Songs"
         case .songMoments: "Reacting to Big Song Moments"
         case .weeklyRecap: "Bringing Up Last Week's Music"
+        case .weeklyLetter: "Writing Him a Letter Each Week"
         case .releaseDays: "Marking Album Birthdays"
+        case .diary: "Keeping His Diary"
+        case .poems: "Writing Little Poems About Songs"
+        case .fortunes: "Reading His Lantern Fortune"
+        case .songOfDay: "Picking a Song of the Day"
         case .appTalk: "Commenting on Your Apps"
         case .notices: "Noticing Holidays and Your Mac"
         case .littleThings: "Noticing Little Things"
@@ -35,7 +41,7 @@ enum Feature: String, CaseIterable {
     var group: Group {
         switch self {
         case .dreams, .happenings, .visitors, .presents, .photos, .plant, .doodles, .eras: .moments
-        case .musings, .songTalk, .weeklyRecap, .appTalk, .notices, .littleThings, .songMoments, .releaseDays: .talking
+        case .musings, .songTalk, .weeklyRecap, .appTalk, .notices, .littleThings, .songMoments, .releaseDays, .diary, .poems, .fortunes, .weeklyLetter, .songOfDay: .talking
         case .pointerPlay, .afkWait, .toyPlay: .play
         }
     }

@@ -331,6 +331,7 @@ enum PetEvent {
     func emit(_ e: PetEvent) { felt(e); collected(e); snapped(e); listeners.forEach { $0(e) } }
 
     func note(_ text: String) {
+        Diary.add(text)
         s.journal.insert(JournalEntry(date: now(), text: text), at: 0)
         if s.journal.count > 120 { s.journal.removeLast(s.journal.count - 120) }
     }

@@ -51,6 +51,7 @@ import AppKit
 
     private func saw(_ o: Outside) {
         let was = Weatherman.now?.sky; Weatherman.now = o; Self.favourites = Self.suits(o)
+        if let was, was != o.sky { Diary.add("The sky changed. It's \(o.sky.rawValue) out there now, \(Weatherman.degrees(o.temp)).") }
         guard let was, was != o.sky, awake else { return }
         switch o.sky {
         case .rain, .drizzle: act(.sniff, 2); say(["Ooh, it started raining outside. *nose on the window*", "Rain! It's raining. Not just on me, for once."].randomElement()!, .drop)
