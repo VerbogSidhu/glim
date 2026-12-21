@@ -100,7 +100,7 @@ enum LateNight {
         let fresh = pool.filter { !said.contains($0) }
         guard let picked = (fresh.isEmpty ? pool : fresh).randomElement() else { return nil }
         let out = picked.replacingOccurrences(of: "{song}", with: song ?? "")
-        said.append(out); if said.count > 40 { said.removeFirst() }
+        said.append(out); if said.count > 80 { said.removeFirst() }
         if keep { UserDefaults.standard.set(said, forKey: "lateNightSaid") }
         return out
     }
