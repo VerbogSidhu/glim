@@ -27,7 +27,7 @@ func songOfDayTests(_ ok: (Bool, String) -> Void) {
   // a song picked lately waits, and a single play never gets picked
   var week = SongOfTheDay(), picks: [String] = []
   for d in 0..<6 { if week.pickIfNeeded(log, now: morning(d), utc), let t = week.today(morning(d), utc) { picks.append(t.name) } }
-  ok(picks.count == 6 && picks[0] != picks[1] && !picks.contains("One Off"), "a few days in a row picks no single play and doesn't repeat straight away: \(picks)")
+  ok(picks.count == 6 && picks[0] != picks[1] && !picks.contains("One Off"), "six mornings in a row: never a single play, and the first two days differ (with only two songs eligible, repeats after that are expected): \(picks)")
   // pick again from the menu replaces today's, and keeps one entry for the day
   let again = week.pickNow(log, now: morning(5), utc)
   ok(again != nil && week.history.filter { $0.day == "2026-12-24" }.count == 1, "pick another replaces today's entry")
