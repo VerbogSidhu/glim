@@ -26,6 +26,8 @@ import SwiftUI
     lazy var dreams = Dreamer(self)
     lazy var noticer = Noticer(self)
 
+    /// What kind of line is in the bubble now.
+    private var holding = Speech.line
     private var lastForm: Form, bubbleLeft = 0.0, second = 0.0, saveIn = 10.0, senseIn = 5.0, chatterIn = 40.0, hot = 0
     private var quiet: [String: Date] = [:], autoSlept = false
     private var roomX = 84.0, roomGoal = 84.0, wanderIn = 3.0
@@ -49,7 +51,13 @@ import SwiftUI
         return h
     }
 
-    func say(_ text: String, _ seconds: Double = 4) { if hushed, !roomVisible { return }; if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s) }
+    /// Puts a line in the bubble, unless what's already there matters more (see Speech.swift). Returns whether it was said.
+    @discardableResult func say(_ text: String, _ seconds: Double = 4, _ kind: Speech = .line) -> Bool {
+        if hushed, !roomVisible { return false }
+        guard kind.mayReplace(bubble == nil ? nil : holding) else { return false }
+        if DesktopPet.trace { print("SAY \(text)") }; bubble = text; holding = kind; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s)
+        return true
+    }
     /// Coins for turning up, once a day. At launch, and again each new day he's left running.
     func greetDay() { if let g = store.dailyGift() { Sound.shared.play(.gift); say("Good to see you! \(g) coins for day \(store.s.streak).", 5) } }
     private func occasionally(_ key: String, every: Double, _ body: () -> Void) {
@@ -92,14 +100,15 @@ import SwiftUI
         if second >= 1 {
             second = 0; store.tick()
             if store.checkFocus() { // you asked to be told, so even a nap doesn't keep this quiet
-                let h = hushed; hushed = false; Sound.shared.napping = false; Sound.shared.play(.done); say("We did it! Stretch with me?", 8); hushed = h
+                let h = hushed; hushed = false; Sound.shared.napping = false; Sound.shared.play(.done); say("We did it! Stretch with me?", 8, .keep); hushed = h
             }
         }
         if saveIn <= 0 { saveIn = 10; store.save() }
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
         if chatterIn <= 0 {
             chatterIn = .random(in: 100...260)
-            if store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.doodleNews() ?? store.decorMusing() ?? LateNight.line(song: Chatter.tune?.song) ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
+            // Not while he's napping behind a film: the news it picks (an old photo, a doodle) would be used up unheard.
+            if !hushed || roomVisible, store.s.chatter, Feature.musings.on, !store.away, store.focusEnd == nil, store.s.form != .egg, bubble == nil, game == nil { say(store.photoNews() ?? store.doodleNews() ?? store.decorMusing() ?? LateNight.line(song: Chatter.tune?.song) ?? Brain.idle(store.mood, store.s, musing: store.musing())) }
         }
         roomPet.update(dt, mood: store.mood); dreams.update(dt); noticer.update(dt)
         if MusicBox.shared.playing != nil, !store.away, store.s.form != .egg, !store.s.dim, Double.random(in: 0...1) < dt * 0.6 { let col: RGB = [0xFFE27A, 0x7FE0CF, 0xFF8FB0].randomElement()!; roomPet.burst(.note, 1, color: col, y: -34); deskPet.burst(.note, 1, color: col, y: -34) }

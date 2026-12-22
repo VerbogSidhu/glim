@@ -39,7 +39,7 @@ import AppKit
 
     /// Gets a crayon out and starts on one. `asked` is from his menu: then he doesn't need Drawing Doodles on or a rest first.
     func begin(asked: Bool = false) {
-        guard working == nil, d.able, d.onFloor, d.play.game == nil, !d.kitchen.on, let f = d.floorFrame else {
+        guard working == nil, d.able, d.onFloor, asked || d.play.game == nil && !d.kitchen.on, let f = d.floorFrame else {
             if asked, !d.onFloor { say(["Put me down first. I can't draw in the air.", "Floor first. Then art."]) }; return
         }
         guard let doodle = d.store.doodle(moment(), asked: asked) else { return }
