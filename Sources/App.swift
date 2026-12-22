@@ -10,12 +10,15 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private let updater = Updater()
     /// The lantern fortune in his menu (DeskFortunes.swift). Made once the pet is, since it needs his puppet.
     private lazy var fortune = LanternFortune(world: world, puppet: desk.puppet)
+    /// Focus With Me and Remind Me (Errands.swift).
+    private lazy var errands = Errands(world, desk)
     func applicationDidFinishLaunching(_ n: Notification) {
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
         let store = PetStore(); world = World(store); world.onOpen = { [weak self] in self?.open() }
         desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }; Decor.hearing = { [weak self] in self?.desk.music.playing ?? false }
         updater.start()
+        _ = errands // reminders left from last time
         store.tick()
         NSApp.mainMenu = mainMenu()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength); let m = NSMenu(); m.delegate = self; item.menu = m
@@ -120,6 +123,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     private func askMenu(_ name: String) -> NSMenuItem {
         let sub = NSMenu()
+        errands.fill(sub); sub.addItem(.separator())
         if canTrick { add(sub, "Do a trick", #selector(trick)); sub.addItem(.separator()) }
         for c in DesktopPet.Caper.allCases { let i = NSMenuItem(title: c.title, action: #selector(caper(_:)), keyEquivalent: ""); i.target = self; i.representedObject = c.rawValue; sub.addItem(i) }
         sub.addItem(.separator())
@@ -138,6 +142,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     /// What he's made and kept: letters, diary, dreams, fortunes, doodles and his plant.
     private func thingsMenu(_ name: String) -> NSMenuItem {
         let m = NSMenu()
+        if !desk.able { errands.fill(m); m.addItem(.separator()) } // otherwise they're under "Ask him to"
         add(m, "Letters from \(name)…", #selector(openLetters)); add(m, "\(name)'s Diary…", #selector(openDiary)); m.addItem(world.dreams.menu())
         if Feature.fortunes.on { m.addItem(fortune.menu(name)) }
         if desk.able { m.addItem(desk.doodles.menu(name)) }

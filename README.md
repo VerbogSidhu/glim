@@ -97,6 +97,9 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Weekly music recap**: he writes down every song he hears through Music or Cider (half a minute in and it counts) and keeps
   a card for this week and last week in the Music tray: top artists, top songs, and what he makes of it all. The first song of a
   new week, he tells you how the last one went. No Last.fm, no other app's history: only what he heard himself.
+- **Focus With Me and Remind Me**: pick 15, 25 or 50 minutes under **Focus With Me** and he reads quietly beside you, then tells
+  you to take a break (and counts today's sessions). **Remind Me…** takes a line and a time; when it's due he comes over and says it,
+  late if Glim was shut. Pending ones, and the last few he's told you, are under **Reminders** in his menu.
 - **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
 
 | | |
@@ -159,7 +162,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,LateNight,Diary,Poems,Fortunes,Letters,SongOfTheDay,Speech}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,latenight_tests,diary_tests,poem_tests,fortune_tests,letter_tests,songoftheday_tests,speech_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,LateNight,Diary,Poems,Fortunes,Letters,SongOfTheDay,Speech,Focus}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,latenight_tests,diary_tests,poem_tests,fortune_tests,letter_tests,songoftheday_tests,speech_tests,focus_tests}.swift -o build/tests
 ./build/tests
 ```
 

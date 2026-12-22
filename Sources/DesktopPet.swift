@@ -17,6 +17,8 @@ import SwiftUI
     private var goal: Double?, thinkIn = 2.0, scanIn = 0.0, trail: [(CGPoint, Double)] = [], clock = 0.0, spoke: String?, shown = false
     private var pet: Puppet { world.deskPet }
     var menu: () -> NSMenu = { NSMenu() }
+    /// Keeps him on his book through a focus session (Errands.swift).
+    var focusTend: () -> Void = {}
     let ball = DeskBall()
     /// Boops, squishes, the laser dot, games and presents. See Play.swift.
     private(set) lazy var play = Play(self)
@@ -159,6 +161,7 @@ import SwiftUI
         if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
         if Self.trace, !testAsked, clock > 3, let g = ProcessInfo.processInfo.environment["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
         if Self.trace, !testAsked, clock > 3, ProcessInfo.processInfo.environment["GLIM_COOK"] != nil { testAsked = true; print("COOK"); kitchen.begin([]) }
+        focusTend()
         pet.update(dt, mood: mood)
 
         let eye = gaze ?? mouse, lx = max(-1, min(1, (eye.x - pos.x) / 220)), ly = max(-1, min(1, (pos.y + 45 - eye.y) / 160))
@@ -166,7 +169,7 @@ import SwiftUI
         var fishing = false; if case .habit(.fishing) = pet.act { fishing = true }
         let (ax, ay): (Double, Double) = switch pet.stance { case .up: (60, fishing ? 78 : 108); case .rightWall: (108, 60); case .leftWall: (12, 60); case .roof: (60, 12) }
         // 60 a second whenever he's doing anything. Only breathing, or sat on a window, he gets 30. Asleep, 15.
-        let asleep = mood == .asleep; var sat = false; if case .habit(.sit) = pet.act { sat = true }
+        let asleep = mood == .asleep; var sat = world.store.focusEnd != nil; if case .habit(.sit) = pet.act { sat = true }
         ticks += 1
         drawIn -= dt
         if drawIn <= 0 || state != .ground || pet.walking || pet.lift > 0 || drawnAs != pet.stance || drawnFishing != fishing {
@@ -572,8 +575,8 @@ import SwiftUI
             let today = PetStore.stamp(Date()); m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count += 1; m.last = Date(); m.note = s.artist
             world.store.s.life.memories[key] = m
         }
-        if let s = music.song, let l = world.store.heard(s.name, s.artist, album: s.album) { cue(4) { [self] in talk([l], always: true, as: .idle) } }
-        else if music.song != nil { weekly() }
+        if let s = music.song, let l = world.store.heard(s.name, s.artist, album: s.album) { if world.store.focusEnd == nil { cue(4) { [self] in talk([l], always: true, as: .idle) } } }
+        else if music.song != nil, world.store.focusEnd == nil { weekly() }
         guard vibing, let (old, played) = music.previous else { return }
         if played > 1, played < 25 { if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.4, let l = SongTalk.pick(SongTalk.skipped) { talk([l], always: true) } }
         else if old.length > 0, played > old.length * 0.85, Double.random(in: 0...1) < 0.25, world.store.s.chatter, let l = SongTalk.pick(SongTalk.finished) { talk([l], always: true) }
