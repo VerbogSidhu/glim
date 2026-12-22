@@ -10,12 +10,15 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private let updater = Updater()
     /// The lantern fortune in his menu (DeskFortunes.swift). Made once the pet is, since it needs his puppet.
     private lazy var fortune = LanternFortune(world: world, puppet: desk.puppet)
+    /// Focus With Me and Remind Me (Errands.swift).
+    private lazy var errands = Errands(world, desk)
     func applicationDidFinishLaunching(_ n: Notification) {
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
         let store = PetStore(); world = World(store); world.onOpen = { [weak self] in self?.open() }
         desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }; Decor.hearing = { [weak self] in self?.desk.music.playing ?? false }
         updater.start()
+        _ = errands // reminders left from last time
         store.tick()
         NSApp.mainMenu = mainMenu()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength); let m = NSMenu(); m.delegate = self; item.menu = m
@@ -91,6 +94,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
             f.submenu = sub; m.addItem(f); add(m, "Wash", #selector(wash)); add(m, s.asleep ? "Wake up" : "Put to bed", #selector(bed))
         }
         m.addItem(.separator()); add(m, "Roam the desktop", #selector(roam), on: s.roams); if s.roams, !world.store.away { add(m, "Come here", #selector(come)) }
+        errands.fill(m)
         if desk.able {
             let h = NSMenuItem(title: "Ask \(s.name) to", action: nil, keyEquivalent: ""), sub = NSMenu()
             for c in DesktopPet.Caper.allCases { let i = NSMenuItem(title: c.title, action: #selector(caper(_:)), keyEquivalent: ""); i.target = self; i.representedObject = c.rawValue; sub.addItem(i) }

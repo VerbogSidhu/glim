@@ -20,6 +20,9 @@ import SwiftUI
     var roomVisible = false
     /// He's napping while something fills the screen, so no chatter and no noises. See DesktopPet's `napping`.
     var hushed = false
+    /// Something you asked to hear is up (Errands.swift): nothing else talks over it.
+    var pinnedUntil = Date.distantPast
+    var focusDone: (Int) -> Void = { _ in }
     var pointer: (Double, Double)?
     var onOpen: () -> Void = {}
     lazy var around = Surroundings(self)
@@ -49,7 +52,7 @@ import SwiftUI
         return h
     }
 
-    func say(_ text: String, _ seconds: Double = 4) { if hushed, !roomVisible { return }; if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s) }
+    func say(_ text: String, _ seconds: Double = 4) { if hushed && !roomVisible || Date() < pinnedUntil { return }; if DesktopPet.trace { print("SAY \(text)") }; bubble = text; bubbleLeft = seconds + Double(text.count) * 0.03; Voice.shared.say(text, store.s) }
     /// Coins for turning up, once a day. At launch, and again each new day he's left running.
     func greetDay() { if let g = store.dailyGift() { Sound.shared.play(.gift); say("Good to see you! \(g) coins for day \(store.s.streak).", 5) } }
     private func occasionally(_ key: String, every: Double, _ body: () -> Void) {
@@ -80,7 +83,7 @@ import SwiftUI
         case .departed(let p): snd.play(.wake); say("Off to \(p.title)! Don't move my rug.")
         case .returned(let f): snd.play(f == nil ? .wake : .evolve); say(f.map { "I'm home! I found a \($0.title.lowercased())!" } ?? "Home early. I was nearly there!", 7)
         case .wishReady(let w): snd.play(.done); say("My wish came true! \(w.text).", 5)
-        case .knock(let v): snd.play(.knock); say("Someone's here! It's \(v.title)!", 6)
+        case .knock(let v): if store.focusEnd == nil { snd.play(.knock); say("Someone's here! It's \(v.title)!", 6) }
         }
         lastForm = store.s.form
     }
@@ -91,9 +94,7 @@ import SwiftUI
         if bubble != nil { bubbleLeft -= dt; if bubbleLeft <= 0 { bubble = nil } }
         if second >= 1 {
             second = 0; store.tick()
-            if store.checkFocus() { // you asked to be told, so even a nap doesn't keep this quiet
-                let h = hushed; hushed = false; Sound.shared.napping = false; Sound.shared.play(.done); say("We did it! Stretch with me?", 8); hushed = h
-            }
+            if store.checkFocus() { focusDone(store.focusLength) }
         }
         if saveIn <= 0 { saveIn = 10; store.save() }
         if senseIn <= 0 { senseIn = 5; sense(); around.check() }
