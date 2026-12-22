@@ -249,8 +249,9 @@ final class AppTap: @unchecked Sendable {
     /// Everything heard since the last call.
     func drain() -> [(Double, Double)] { lock.lock(); defer { lock.unlock() }; let r = readings; readings = []; return r }
 
-    /// On the audio thread: squares and sums, nothing more.
+    /// On the audio thread: squares and sums, nothing more. Works on its own copies, since it sees every single sample.
     private func take(_ input: UnsafePointer<AudioBufferList>) {
+        var low = self.low, sumLow = self.sumLow, sumAll = self.sumAll, count = self.count; let hop = self.hop
         for b in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)) {
             guard let data = b.mData else { continue }
             let n = Int(b.mDataByteSize) / MemoryLayout<Float32>.size, s = data.assumingMemoryBound(to: Float32.self)
@@ -260,6 +261,7 @@ final class AppTap: @unchecked Sendable {
                 if count >= hop { let r = (sumLow / Double(count), sumAll / Double(count)); sumLow = 0; sumAll = 0; count = 0; lock.lock(); readings.append(r); if readings.count > 400 { readings.removeFirst(100) }; lock.unlock() }
             }
         }
+        self.low = low; self.sumLow = sumLow; self.sumAll = sumAll; self.count = count
     }
     private static func outputUID() -> String? {
         var dev = AudioObjectID(kAudioObjectUnknown), size = UInt32(MemoryLayout<AudioObjectID>.size)

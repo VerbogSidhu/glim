@@ -4,7 +4,7 @@ import SwiftUI
 final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; override var canBecomeMain: Bool { true } }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
-    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, odd = false, faulted = false, pace = 1 / 60.0
+    private var world: World!, desk: DesktopPet!, window: LanternWindow!, item: NSStatusItem!, timer: Timer?, watchdog: DispatchSourceTimer?, last = CACurrentMediaTime(), iconIn = 0.0, owed = 0.0, calm = 0.0, iconWas: PixelCanvas?, iconName = "", faulted = false, pace = 1 / 60.0
     private let born = CACurrentMediaTime()
 
     private let updater = Updater()
@@ -46,27 +46,32 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     private func startFrames() {
         timer?.invalidate()
-        // 60 a second while there's something to see. With him off the desktop and the lantern shut, 4 is plenty,
-        // and 10 while he naps behind something full screen.
+        // 60 a second while something's moving, and 30 or 15 while he's only breathing (see DesktopPet's `pace`).
+        // With him off the desktop and the lantern shut, 4 is plenty, and 10 while he naps behind something full screen.
         let t = Timer(timeInterval: pace, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.frame() } }
-        t.tolerance = pace > 0.02 ? pace / 5 : 0.003; RunLoop.main.add(t, forMode: .common); timer = t
+        t.tolerance = pace > 0.05 ? pace / 5 : pace > 0.02 ? 0.005 : 0.003; RunLoop.main.add(t, forMode: .common); timer = t
     }
     private func frame() {
         let now = CACurrentMediaTime(), dt = min(pace > 0.02 ? 0.3 : 0.1, now - last); last = now
         world.roomVisible = window.isVisible && window.occlusionState.contains(.visible)
         let shut = !world.roomVisible && world.game == nil && world.bubble == nil
-        let want = shut && !desk.showing ? 0.25 : shut && desk.resting ? 0.1 : 1 / 60.0
-        if want != pace { pace = want; startFrames() }
+        var want = shut && !desk.showing && !desk.loose ? 0.25 : shut && desk.resting ? 0.1 : 1 / 60.0
+        if want < 0.02, world.game == nil { want = desk.showing ? desk.pace : desk.loose ? 1 / 60.0 : 1 / 30.0; if world.roomVisible { want = min(want, 1 / 30.0) } }
+        // Speeds up straight away, and slows down once things have been calm for a moment.
+        calm = want > pace ? calm + dt : 0
+        if want < pace || want > pace && calm > 0.4 { pace = want; calm = 0; startFrames() }
         desk.update(dt)
         if DesktopPet.trace, ProcessInfo.processInfo.environment["GLIM_FAULT"] != nil, !faulted, now - born > 6 { faulted = true; print("FAULT"); fflush(stdout); NSException(name: .genericException, reason: "test", userInfo: nil).raise() }
-        // Games get all 60 frames. The quiet room is fine on half.
-        owed += dt; odd.toggle(); if world.game != nil || odd { world.update(owed); owed = 0 }
+        // Games get all 60 frames. The quiet room is fine on 30.
+        owed += dt; if world.game != nil || owed >= 0.025 { world.update(owed); owed = 0 }
         iconIn -= dt; if iconIn <= 0 { iconIn = 2; refreshIcon() }
     }
     private func refreshIcon() {
         let s = world.store.s, mood = world.store.mood, full = PixelCanvas(44, 40)
         let p = Puppet(); p.t = 1
         let img = GlimArt.draw(s.form, s.coat, hat: nil, p.pose(mood, grime: 0), custom: world.store.custom); full.blit(img, -16, -30)
+        // The menu bar only needs telling when something's different.
+        let name = "\(s.name): \(mood.label)"; if full.same(as: iconWas), name == iconName { return }; iconWas = full; iconName = name
         if let cg = full.image() { let i = NSImage(cgImage: cg, size: NSSize(width: 22, height: 20)); item.button?.image = i; item.button?.setAccessibilityLabel("\(s.name): \(mood.label)"); item.button?.toolTip = "\(s.name): \(mood.label)" }
     }
 

@@ -19,6 +19,8 @@ import AppKit
     private var nextAt = Double.random(in: 480...900), testDrew = false
     private static let drawFor = 6.5
     var on: Bool { working != nil }
+    /// Something of his is on the desktop, being drawn or about to fade.
+    var busy: Bool { !sheets.isEmpty }
     init(_ d: DesktopPet) { self.d = d }
 
     private func say(_ lines: [String]) { let fresh = lines.filter { !said.contains($0) }, l = (fresh.isEmpty ? lines : fresh).randomElement()!; said.subtract(lines); said.insert(l); d.say([l]) }

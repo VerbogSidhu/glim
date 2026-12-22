@@ -12,6 +12,8 @@ import AppKit
     private unowned let d: DesktopPet
     private var p: Puppet { d.puppet }
     private(set) var game: Game?
+    /// Something of ours is going on that wants every frame.
+    var busy: Bool { game != nil || hunt > 0 || treat != nil || pressAt != nil }
     private var gAge = 0.0, gPhase = 0, gN = 0, gNext = 0.0, gGrace = 0.0, gLooking = false
     private var lastM = NSEvent.mouseLocation, still = 0.0, boops: [Double] = [], pressAt: Double?, scrollSum = 0.0, scrollLine = -99.0, snoozeAt = -99.0
     private var heldAt: Double?, shakeDir = 0.0, lastCarry = CGPoint.zero, flips: [Double] = [], shaken = 0, comfy = 0.0, saidComfy = false, coinAt = -9999.0

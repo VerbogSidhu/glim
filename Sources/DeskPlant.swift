@@ -23,6 +23,7 @@ import AppKit
     private static let linger = 5.0, fade = 1.5
     private func bringOut() { outUntil = max(outUntil, now + Self.linger); drawIn = 0 }
     private var now: Double { d.now }
+    var out: Bool { shown || phase != .idle }
 
     init(_ d: DesktopPet) {
         self.d = d

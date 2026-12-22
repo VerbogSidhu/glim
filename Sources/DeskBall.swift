@@ -27,7 +27,7 @@ import AppKit
     let effect = Effect()
     private let lights = Effect()
     private let panel: NSPanel, view: BallView, r = 17.0
-    private var spin = 0.0, held = false, trail: [(CGPoint, Double)] = [], clock = 0.0
+    private var last: PixelCanvas?, spin = 0.0, held = false, trail: [(CGPoint, Double)] = [], clock = 0.0
     private static let burn = 11.0
     private static func centred(_ b: PixelCanvas) -> PixelCanvas { let c = PixelCanvas(40, 40); c.blit(b, 9, 9); return c }
     private var waited = 0.0, tick = 0.0, age = 0.0, heading = 0.0, flat = 0.0, flatV = 0.0, hopped = 0.0
@@ -66,8 +66,8 @@ import AppKit
         if let c = carried { pos = c; vel = .zero } else if !held { if !lead(dt, f) { fall(dt, f) } }
         guard out else { return }
         if bomb, smoulder(dt) { return }
-        view.layer?.contents = picture().image()
-        panel.setFrameOrigin(CGPoint(x: (pos.x - 40).rounded(), y: (pos.y - 40).rounded()))
+        let c = picture(); if !c.same(as: last) { last = c; view.layer?.contents = c.image() }
+        let o = CGPoint(x: (pos.x - 40).rounded(), y: (pos.y - 40).rounded()); if panel.frame.origin != o { panel.setFrameOrigin(o) }
         let m = NSEvent.mouseLocation; if !held { panel.ignoresMouseEvents = hypot(m.x - pos.x, m.y - pos.y) > r + 4 }
     }
     private func picture() -> PixelCanvas {
