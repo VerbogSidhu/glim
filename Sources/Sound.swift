@@ -91,6 +91,9 @@ import CoreMediaIO
     }
 }
 
+/// Test runs never make a sound, whatever the save or the switches say. Every speaker checks this last of all.
+enum Mute { nonisolated(unsafe) static var on = ["GLIM_TRACE", "GLIM_MUTE"].contains { ProcessInfo.processInfo.environment[$0] != nil } || CommandLine.arguments.dropFirst().contains { ["--shots", "--desk", "--chat", "--icon"].contains($0) } }
+
 /// Plays short sounds away from the main thread.
 /// AVAudioPlayer reports failure when the Mac's audio is off. AVAudioPlayerNode throws
 /// an exception instead, which once killed the frame timer while the Mac was asleep.
@@ -101,6 +104,7 @@ final class Speaker: @unchecked Sendable {
     init(room: Int = 5) { self.room = room }
 
     func play(_ wav: Data, volume: Float, after: Double = 0) {
+        guard !Mute.on else { return }
         queue.asyncAfter(deadline: .now() + after) { [self] in
             live.removeAll { !$0.isPlaying }
             if live.count >= room { live.removeFirst().stop() }

@@ -19,6 +19,8 @@ import AppKit
     private var nextAt = Double.random(in: 480...900), testDrew = false
     private static let drawFor = 6.5
     var on: Bool { working != nil }
+    /// Something of his is on the desktop, being drawn or about to fade.
+    var busy: Bool { !sheets.isEmpty }
     init(_ d: DesktopPet) { self.d = d }
 
     private func say(_ lines: [String]) { let fresh = lines.filter { !said.contains($0) }, l = (fresh.isEmpty ? lines : fresh).randomElement()!; said.subtract(lines); said.insert(l); d.say([l]) }
@@ -69,7 +71,7 @@ import AppKit
 
     func update(_ dt: Double, _ mouse: CGPoint) {
         guard d.showing else { return }
-        if DesktopPet.trace, !testDrew, d.now > 3, ProcessInfo.processInfo.environment["GLIM_DOODLE"] != nil { testDrew = true; print("DOODLE"); begin(asked: true) }
+        if DesktopPet.trace, !testDrew, d.now > 3, DesktopPet.env["GLIM_DOODLE"] != nil { testDrew = true; print("DOODLE"); begin(asked: true) }
         if let w = working { drawing(w, dt) }
         else if d.now > nextAt {
             nextAt = d.now + (d.energy == .wild ? .random(in: 360...720) : d.energy == .playful ? .random(in: 900...1800) : .random(in: 1500...3000))

@@ -49,11 +49,12 @@ enum Feature: String, CaseIterable {
 
     /// Tests set this to false so flipping switches never touches real preferences.
     nonisolated(unsafe) static var keep = true
-    private nonisolated(unsafe) static var scratch: [String: Bool] = [:]
+    /// The switches that have been set, read from preferences once. They're asked about many times a second, and only ever changed here.
+    private nonisolated(unsafe) static var known: [Feature: Bool] = keep ? allCases.reduce(into: [:]) { $0[$1] = UserDefaults.standard.object(forKey: $1.key) as? Bool } : [:]
 
     var on: Bool {
-        get { Self.keep ? UserDefaults.standard.object(forKey: key) as? Bool ?? true : Self.scratch[key] ?? true }
-        nonmutating set { if Self.keep { UserDefaults.standard.set(newValue, forKey: key) } else { Self.scratch[key] = newValue } }
+        get { Self.known[self] ?? true }
+        nonmutating set { Self.known[self] = newValue; if Self.keep { UserDefaults.standard.set(newValue, forKey: key) } }
     }
     static var allOn: Bool { allCases.allSatisfy(\.on) }
     static func turnAllOn() { for f in allCases { f.on = true } }

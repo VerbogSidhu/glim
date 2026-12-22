@@ -29,6 +29,8 @@ import AppKit
     init(_ d: DesktopPet) { self.d = d }
 
     var any: Bool { !toys.isEmpty }
+    /// Anything that isn't just lying there.
+    var moving: Bool { tangled > 0 || rewinding > 0 || fightLeft > 0 || chase != nil || toys.contains { moves($0) || $0.vel.dx != 0 } }
     var tramp: Toy? { toys.first { $0.sort == .tramp } }
     static var snowing: Bool { Weatherman.fresh?.sky == .snow || DesktopPet.twisty }
     static var wintry: Bool { snowing || Days.season(Date()) == .winter }
@@ -99,7 +101,7 @@ import AppKit
         perch.update(dt)
         trampoline(dt); snowFight(dt)
         guard !toys.isEmpty else { return }
-        scanIn -= dt; if scanIn <= 0 { scanIn = toys.contains { !$0.down || $0.held } ? 0.25 : 1.2; scan() }
+        scanIn -= dt; if scanIn <= 0 { scanIn = toys.contains(where: moves) ? 0.25 : 1.2; scan() }
         for t in toys {
             t.age += dt
             if let a = t.popAt { if now - a > 0.18 { remove(t) } else { paint(t) }; continue }
@@ -114,10 +116,10 @@ import AppKit
         if tangled > 0 { tangled -= dt; tangle.draw(ToyArt.tangle(now), at: CGPoint(x: d.spot.x, y: d.spot.y + head * 0.4)); if tangled <= 0 { tangle.hide(); d.say(["Free!", "*wriggles out* Ta-da!", "I meant to do that."]) } }
         playWith(dt)
     }
+    private func moves(_ t: Toy) -> Bool { !t.down && t.sort != .tramp && t.sort != .snowman || t.held || t.sort == .bubble || t.sort == .tramp && abs(t.sag) > 0.01 || t.popAt != nil || t.sort == .snowman && t.life - t.age < 25 }
     private func paint(_ t: Toy) {
         // Things lying still are drawn once, not sixty times a second.
-        let moving = !t.down || t.held || t.sort == .bubble || t.sort == .tramp && abs(t.sag) > 0.01 || t.popAt != nil || t.sort == .snowman && t.life - t.age < 25
-        guard moving || t.drawnAt != t.pos else { return }
+        guard moves(t) || t.drawnAt != t.pos else { return }
         t.drawnAt = t.pos
         let c: PixelCanvas = switch t.sort {
         case .bouncy: ToyArt.bouncy(t.spin, squish: t.down ? 0 : min(0.3, abs(t.vel.dy) / 6000))
@@ -333,6 +335,7 @@ import AppKit
 /// A see-through panel for one toy. Clicks pass through unless the pointer is right on it, so it can be picked up and thrown.
 @MainActor final class ToySprite {
     private let panel: NSPanel, view: ToyView
+    private var last: PixelCanvas?
     var grab: () -> Void = {}, drag: () -> Void = {}, drop: () -> Void = {}
     init(_ w: Double, _ h: Double, low: Bool = false) {
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: h), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -343,7 +346,8 @@ import AppKit
         if DesktopPet.trace { panel.alphaValue = 0 }
     }
     func draw(_ c: PixelCanvas, at p: CGPoint) {
-        view.layer?.contents = c.image(); panel.setFrameOrigin(CGPoint(x: (p.x - panel.frame.width / 2).rounded(), y: (p.y - panel.frame.height / 2).rounded()))
+        if !c.same(as: last) { last = c; view.layer?.contents = c.image() }
+        let f = panel.frame, o = CGPoint(x: (p.x - f.width / 2).rounded(), y: (p.y - f.height / 2).rounded()); if f.origin != o { panel.setFrameOrigin(o) }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
     func hide() { panel.orderOut(nil) }

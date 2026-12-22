@@ -21,7 +21,7 @@ enum Reel: String, CaseIterable, Identifiable {
         player?.stop(); player = nil; playing = r
         Task {
             let wav = await Task.detached(priority: .userInitiated) { Wav.pack(Composer.render(r)) }.value
-            guard playing == r, player == nil else { return }
+            guard playing == r, player == nil, !Mute.on else { return }
             guard let p = try? AVAudioPlayer(data: wav) else { playing = nil; return }
             p.numberOfLoops = -1; p.volume = loudness
             if p.play() { player = p } else { playing = nil }

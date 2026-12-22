@@ -87,6 +87,7 @@ enum BombArt {
         panel.setFrameOrigin(CGPoint(x: (p.x - BombArt.cx * 2).rounded(), y: (p.y - (Double(BombArt.side) - cy) * 2).rounded()))
         update(0); panel.orderFrontRegardless()
     }
+    var on: Bool { age != nil }
     func stop() { age = nil; panel.orderOut(nil); view.layer?.contents = nil }
     func update(_ dt: Double) {
         guard let a = age else { return }

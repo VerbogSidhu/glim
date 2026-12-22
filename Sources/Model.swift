@@ -257,7 +257,14 @@ enum PetEvent {
 // MARK: Simulation
 
 @MainActor final class PetStore: ObservableObject {
-    @Published var s: Save { didSet { dirty = true } }
+    /// Changing this redraws the lantern, except while time is ticking by, which only does when there's something new to see.
+    var s: Save { willSet { if !ticking { objectWillChange.send() } } didSet { dirty = true } }
+    private var ticking = false, news = false, quietTicks = 0
+    /// What the lantern shows that time can change, as finely as it shows it.
+    private var look: [Int] {
+        let o = [s.food, s.joy, s.energy, s.clean, s.health, s.warmth, s.rekindle, s.bond].map { Int($0) }
+        return o + [s.coins, s.messes.count, s.unlocked.count, s.asleep ? 1 : 0, s.sick ? 1 : 0, s.dim ? 1 : 0, s.life.visitor == nil ? 0 : 1, away ? 1 : 0]
+    }
     @Published var custom: PixelCanvas?
     @Published var focusEnd: Date?
     @Published var focusLength = 0
@@ -328,9 +335,10 @@ enum PetEvent {
         return nil
     }
 
-    func emit(_ e: PetEvent) { felt(e); collected(e); snapped(e); listeners.forEach { $0(e) } }
+    func emit(_ e: PetEvent) { news = true; felt(e); collected(e); snapped(e); listeners.forEach { $0(e) } }
 
     func note(_ text: String) {
+        news = true
         Diary.add(text)
         s.journal.insert(JournalEntry(date: now(), text: text), at: 0)
         if s.journal.count > 120 { s.journal.removeLast(s.journal.count - 120) }
@@ -368,6 +376,11 @@ enum PetEvent {
 
     /// Advances the world to now. Long gaps are gentler than time spent together.
     func tick() {
+        let before = look; ticking = true; news = false
+        defer {
+            ticking = false; quietTicks += 1
+            if news || look != before || quietTicks >= 5 { quietTicks = 0; objectWillChange.send() } // every few seconds regardless, for the slow things
+        }
         let t = now()
         let gap = t.timeIntervalSince(s.lastTick)
         guard gap > 0 else { s.lastTick = t; return }

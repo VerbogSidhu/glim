@@ -12,7 +12,7 @@ import AppKit
     /// What's playing, if anything: its name, length and where it's up to.
     var song: () -> (name: String, length: Double, position: Double?)? = { nil }
     /// Chance moments waiting for him to be free: what, a detail, a number, and when it stops making sense.
-    private var queue: [(h: Happening, detail: String, n: Int, until: Double)] = [], detail = "", lastMinute = -1, lastDay = "", songName = "", songAt = 0.0, plays = 0, patsSeen = -1, marathonSaid = 0
+    private var queue: [(h: Happening, detail: String, n: Int, until: Double)] = [], detail = "", noticedAt = -1.0, lastMinute = -1, lastDay = "", songName = "", songAt = 0.0, plays = 0, patsSeen = -1, marathonSaid = 0
     private let pet: Puppet, store: PetStore, thing = Sprite(), extra = Sprite(), more = Sprite(), big = Sprite(260)
     private var deck = HappeningDeck(), clock = 0.0, nextAt = 150.0, tested = false, st = Stage()
     /// Asked for from the menu while he was busy (up a wall, say): starts once he's settled, if that's soon.
@@ -25,7 +25,7 @@ import AppKit
     /// Called every frame. Returns where he should be looking, if anywhere in particular.
     func tick(_ dt: Double, _ s: Stage) -> CGPoint? {
         clock += dt; st = s
-        if DesktopPet.trace, !tested, clock > 4, let h = ProcessInfo.processInfo.environment["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
+        if DesktopPet.trace, !tested, clock > 4, let h = DesktopPet.env["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
         if Feature.happenings.on { notice(s) }
         queue.removeAll { $0.until < clock }
         if now == nil, s.free, !queue.isEmpty { let q = queue.removeFirst(); deck.record(q.h, at: clock); begin(q.h); detail = q.detail; n = q.n }
@@ -48,6 +48,7 @@ import AppKit
     }
     /// Watches the clock, the calendar, the music and the counters for the hyper-specific stuff.
     private func notice(_ s: Stage) {
+        guard clock - noticedAt >= 0.5 else { return }; noticedAt = clock
         func add(_ h: Happening, _ d: String = "", _ k: Int = 0, for life: Double = 150) { guard deck.last[h].map({ clock - $0 >= h.cooldown * 60 }) ?? true, !queue.contains(where: { $0.h == h }) else { return }; queue.append((h, d, k, clock + life)) }
         let date = Date(), cal = Calendar.current, c = cal.dateComponents([.hour, .minute, .month, .day], from: date), hour = c.hour ?? 0, minute = c.minute ?? 0
         if hour * 60 + minute != lastMinute {

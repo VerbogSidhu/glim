@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Publishes the handheld's screen on its own, so only that image redraws each frame.
+/// The handheld's screen. New pictures go straight to the view that shows them, without SwiftUI laying the lantern out again for each one.
 @MainActor final class ScreenFeed: ObservableObject {
-    @Published var image: CGImage?
-    /// Top of the pet's head on the handheld's screen, in scene pixels.
-    var head = (x: 84.0, y: 60.0)
+    weak var view: PixelView? { didSet { if let canvas { view?.show(canvas) } } }
+    var canvas: PixelCanvas? { didSet { if let canvas { view?.show(canvas) } } }
+    /// Top of the pet's head on the handheld's screen, in scene pixels. Only a speech bubble follows it.
+    @Published private(set) var head = (x: 84.0, y: 60.0)
+    func moved(to h: (x: Double, y: Double)) { if h != head { head = h } }
 }
 
 /// Ties the simulation, the room, the games and the desktop pet together.
@@ -159,8 +161,8 @@ import SwiftUI
     func render() {
         let c = PixelCanvas(SceneArt.w, SceneArt.h)
         if let game { game.draw(c) } else { drawRoom(c) }
-        feed.head = (roomX, 114 - headHeight)
-        feed.image = c.image()
+        feed.moved(to: (roomX, 114 - headHeight))
+        feed.canvas = c
     }
 
     func screenClick(_ x: Double, _ y: Double) {

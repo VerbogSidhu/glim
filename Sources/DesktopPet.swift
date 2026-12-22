@@ -33,11 +33,11 @@ import SwiftUI
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
     private var paradeLeft = 0.0, paradeDir = 1.0, drumIn = 0.0, magnetLeft = 0.0, gumLeft = 0.0, wasSmall = false, testAsked = false
     /// Set in test runs to make every surprise happen.
-    static let twisty = trace && ProcessInfo.processInfo.environment["GLIM_TWIST"] != nil
+    static let twisty = trace && DesktopPet.env["GLIM_TWIST"] != nil
     let music = MusicListener()
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
     /// Dressing for the album that's on (Releases.swift): how long to keep it on through a pause, when he last said so, and today's birthday album.
-    private var eraLinger = 0.0, eraSaid: [Era: Double] = [:], eraDay: (stamp: Double, era: Era?) = (-1, nil)
+    private var eraLinger = 0.0, eraWait = 0.0, eraSaid: [Era: Double] = [:], eraDay: (stamp: Double, era: Era?) = (-1, nil)
     private var listens = ListenLog.load()
     /// Haiku about songs he hears, kept so you can read them back from the menu. See Poems.swift.
     private(set) var poems = PoemBook.load()
@@ -46,7 +46,7 @@ import SwiftUI
     private var songDayCheck = -1e9
     private var vibing = false, vibeSince = 0.0, lastPhase = 0.0, beatNo = 0, lastBeatAt = -9.0, songSaid: MusicListener.Song?, dropSaidFor: MusicListener.Song?, toldTempo = false, headbang = 0
     // Big moments inside a song (Moments.swift): what's been seen, how often he's reacted this song, and where the words come back.
-    private var cutsSeen = 0, switchesSeen = 0, momentPace = Moments.Pace(), braced: Set<Int> = [], warned = false, wordsBack: [Double] = [], wordsBackFor: MusicListener.Song?, lastPos = 0.0
+    private var cutsSeen = 0, switchesSeen = 0, momentPace = Moments.Pace(), braced: Set<Int> = [], warned = false, warnAt = 0.0, momentKey = "", keyFor: MusicListener.Song?, wordsBack: [Double] = [], wordsBackFor: MusicListener.Song?, lastPos = 0.0
     private var greeted = false, opener: String?, plainKicks = 0, skate = 0.0
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
@@ -59,13 +59,13 @@ import SwiftUI
     private var pending: Caper?, pendingAge = 0.0, pendingHabit: Habit?, age = 0.0, side = 1.0, target = 0.0, pause = 0.0, phase = 0, rounds = 0
     private var through = false, glide = false, pouncing = false, slide = false, sprint = 0, drift = 0.0
     private var nextCaper = 240.0, nextPounce = 60.0, nextCoin = 60.0, recent: [String] = []
-    private var lastMouse = NSEvent.mouseLocation, rub = 0.0, rubTime = 0.0, lastPat = -9.0, whirl = 0.0, bearing: Double?, nextFright = 10.0
+    private var mouseAt = -9.0, lastMouse = NSEvent.mouseLocation, rub = 0.0, rubTime = 0.0, lastPat = -9.0, whirl = 0.0, bearing: Double?, nextFright = 10.0
     /// How much he gets up to without being asked. Chill is the default: he's company, not a show.
     enum Energy: Int, CaseIterable { case chill, playful, wild; var title: String { switch self { case .chill: "Chill"; case .playful: "Playful"; case .wild: "Wild" } } }
-    var energy = Energy(rawValue: DesktopPet.trace ? Int(ProcessInfo.processInfo.environment["GLIM_ENERGY"] ?? "") ?? 0 : UserDefaults.standard.integer(forKey: "deskEnergy")) ?? .chill {
+    var energy = Energy(rawValue: DesktopPet.trace ? Int(DesktopPet.env["GLIM_ENERGY"] ?? "") ?? 0 : UserDefaults.standard.integer(forKey: "deskEnergy")) ?? .chill {
         didSet { UserDefaults.standard.set(energy.rawValue, forKey: "deskEnergy"); nextCaper = clock + (energy == .wild ? 5 : 240); thinkIn = min(thinkIn, 4) }
     }
-    private var askedUntil = 0.0, drawIn = 0.0, drawnAs = Puppet.Stance.up, drawnFishing = false, drawn = 0, ticks = 0
+    private var askedUntil = 0.0, drawIn = 0.0, drawnAs = Puppet.Stance.up, drawnFishing = false, drawn = 0, sent = 0, ticks = 0
     private let gravity = 1800.0
 
     init(_ w: World) {
@@ -81,7 +81,7 @@ import SwiftUI
         view = PetView(frame: NSRect(origin: .zero, size: size)); panel.contentView = view
         let f = NSScreen.main?.visibleFrame ?? .zero
         pos = CGPoint(x: f.midX + f.width * 0.2, y: f.minY + 260)
-        if Self.trace, let a = ProcessInfo.processInfo.environment["GLIM_AT"]?.split(separator: ",").compactMap({ Double($0) }), a.count == 2 { pos = CGPoint(x: a[0], y: a[1]) }
+        if Self.trace, let a = DesktopPet.env["GLIM_AT"]?.split(separator: ",").compactMap({ Double($0) }), a.count == 2 { pos = CGPoint(x: a[0], y: a[1]) }
         view.owner = self
         ball.tell = { [weak self] in self?.heard($0) }
         chicken.onPeck = { [weak self] in self?.pecked() }
@@ -115,7 +115,7 @@ import SwiftUI
 
     func update(_ dt: Double) {
         let s = world.store.s
-        if Self.trace, clock < 1, ProcessInfo.processInfo.environment["GLIM_TRACE"].flatMap(BallKind.init(rawValue:)) != nil { world.ballOut = true }
+        if Self.trace, clock < 1, DesktopPet.env["GLIM_TRACE"].flatMap(BallKind.init(rawValue:)) != nil { world.ballOut = true }
         if world.ballOut != ball.out { if world.ballOut { ball.bombChance = world.store.s.bombChance; bombKicks = 0; plainKicks = 0; greeted = false; opener = nil; worried = false; crowded = false; bonked = false; charge = false; ball.show(near: shown ? pos : CGPoint(x: NSScreen.main?.visibleFrame.midX ?? 400, y: NSScreen.main?.visibleFrame.minY ?? 0)) } else { ball.hide() } }
         ball.threat = able && world.store.mood != .sick && state != .held ? pos : nil
         if ball.out, magnetLeft > 0 || gumLeft > 0 { let k = pet.flip ? -1.0 : 1; ball.anchor = magnetLeft > 0 ? CGPoint(x: pos.x + k * 22 * pet.size, y: pos.y + world.headHeight * Self.scale * 0.5 * pet.size) : CGPoint(x: pos.x + k * 16 * pet.size, y: pos.y + 10) }
@@ -125,7 +125,7 @@ import SwiftUI
         if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown); plant.tuck(shown); doodles.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt; watchScreen(dt)
-        if Self.trace, let h = ProcessInfo.processInfo.environment["GLIM_HIDE"].flatMap(Double.init), clock > h {
+        if Self.trace, let h = DesktopPet.env["GLIM_HIDE"].flatMap(Double.init), clock > h {
             func out(_ t: String) { print("\(t) panels out: \(NSApp.windows.filter { $0.isVisible && $0.level == .floating }.count)"); fflush(stdout) }
             out("HIDE"); world.store.s.roams = false; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { out("HIDDEN") }
         }
@@ -135,8 +135,9 @@ import SwiftUI
         let mood = napping && state == .ground && world.store.mood != .dim ? .asleep : world.store.mood
         age += dt; pet.tall = world.headHeight
         pet.dangling = state == .held || state == .cling; pet.cling = state == .cling
-        if Self.trace, ProcessInfo.processInfo.environment["GLIM_TRACE"] == "tour" { nextCaper = .infinity; guide() }
+        if Self.trace, DesktopPet.env["GLIM_TRACE"] == "tour" { nextCaper = .infinity; guide() }
         let mouse = NSEvent.mouseLocation
+        if mouse != lastMouse { mouseAt = clock }
         feel(mouse, dt, mood)
         switch state {
         case .held: pet.walking = false
@@ -155,10 +156,10 @@ import SwiftUI
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
         if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, Feature.visitors.on, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
-        if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
-        if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
-        if Self.trace, !testAsked, clock > 3, let g = ProcessInfo.processInfo.environment["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
-        if Self.trace, !testAsked, clock > 3, ProcessInfo.processInfo.environment["GLIM_COOK"] != nil { testAsked = true; print("COOK"); kitchen.begin([]) }
+        if Self.trace, !testVisited, clock > 3, let v = DesktopPet.env["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
+        if Self.trace, !testAsked, clock > 3, let c = DesktopPet.env["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
+        if Self.trace, !testAsked, clock > 3, let g = DesktopPet.env["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
+        if Self.trace, !testAsked, clock > 3, DesktopPet.env["GLIM_COOK"] != nil { testAsked = true; print("COOK"); kitchen.begin([]) }
         pet.update(dt, mood: mood)
 
         let eye = gaze ?? mouse, lx = max(-1, min(1, (eye.x - pos.x) / 220)), ly = max(-1, min(1, (pos.y + 45 - eye.y) / 160))
@@ -169,24 +170,26 @@ import SwiftUI
         let asleep = mood == .asleep; var sat = false; if case .habit(.sit) = pet.act { sat = true }
         ticks += 1
         drawIn -= dt
-        if drawIn <= 0 || state != .ground || pet.walking || pet.lift > 0 || drawnAs != pet.stance || drawnFishing != fishing {
+        if drawIn <= dt / 2 || state != .ground || pet.walking || pet.lift > 0 || drawnAs != pet.stance || drawnFishing != fishing {
             drawnFishing = fishing
-            drawIn = pet.busy && !sat || !asleep && hypot(mouse.x - pos.x, mouse.y - pos.y) < 200 || abs(pet.squash) > 0.02 || pet.particles.contains { $0.kind != .zed } ? 0 : asleep ? 1 / 15.0 : 1 / 31.0; drawn += 1; drawnAs = pet.stance
+            drawIn = pet.busy && !sat || !asleep && clock - mouseAt < 0.5 && hypot(mouse.x - pos.x, mouse.y - pos.y) < 200 || abs(pet.squash) > 0.02 || pet.particles.contains { $0.kind != .zed } ? 0 : asleep ? 1 / 15.0 : 1 / 31.0; drawn += 1; drawnAs = pet.stance
             let c = PixelCanvas(Self.cw, Self.ch)
             if !vanished { pet.draw(c, s, mood, custom: world.store.custom, fx: ax, fy: ay, focusing: world.store.focusEnd != nil); if pet.stance == .up { world.dreams.draw(c, fx: ax, top: ay - world.headHeight * pet.size, t: pet.t) } }
-            view.canvas = c; view.layer?.contents = c.image()
+            if !c.same(as: view.canvas) { view.canvas = c; view.layer?.contents = c.image(); sent += 1 }
         }
         let o = CGPoint(x: (pos.x - ax * Self.scale).rounded(), y: (pos.y - (Double(Self.ch) - ay) * Self.scale).rounded())
         if panel.frame.origin != o { panel.setFrameOrigin(o) }
         // Clicks pass straight through everywhere except the pet itself.
         if state != .held { let through = Self.trace || state == .cling || !view.solid(CGPoint(x: mouse.x - o.x, y: mouse.y - o.y)); if panel.ignoresMouseEvents != through { panel.ignoresMouseEvents = through } }
         bubble()
-        if Self.trace, Int(clock * 2) != Int((clock - dt) * 2) { print("fps ticks=\(ticks * 2) drawn=\(drawn * 2)"); ticks = 0; drawn = 0; print("t=\(Int(clock)) \(state) x=\(Int(pos.x)) y=\(Int(pos.y)) onWindow=\(ledge != nil) walking=\(pet.walking) act=\(pet.act) stance=\(pet.stance) ledges=\(ledges.count) ball=\(ball.out ? "\(Int(ball.pos.x)),\(Int(ball.pos.y))" : "-") visit=\(visit.map { "\($0)/\(vPhase)" } ?? "-") bumps=\(world.store.s.life.counts["ball"] ?? 0)"); fflush(stdout) }
+        if Self.trace, Int(clock * 2) != Int((clock - dt) * 2) { print("fps ticks=\(ticks * 2) drawn=\(drawn * 2) sent=\(sent * 2)"); ticks = 0; drawn = 0; sent = 0; print("t=\(Int(clock)) \(state) x=\(Int(pos.x)) y=\(Int(pos.y)) onWindow=\(ledge != nil) walking=\(pet.walking) act=\(pet.act) stance=\(pet.stance) ledges=\(ledges.count) ball=\(ball.out ? "\(Int(ball.pos.x)),\(Int(ball.pos.y))" : "-") visit=\(visit.map { "\($0)/\(vPhase)" } ?? "-") bumps=\(world.store.s.life.counts["ball"] ?? 0)"); fflush(stdout) }
     }
     private var tour: [Caper] = [.zoomies, .climb], tourAt = 3.0
     private func guide() { if !tour.isEmpty, clock > tourAt, state == .ground, pending == nil, !pet.busy, sprint == 0 { tourAt = clock + 6; let c = tour.removeFirst(); print("ASK \(c)"); ask(c) } else if clock > tourAt, tour.isEmpty, state == .ground { tourAt = .infinity; print("ASK fishing"); ask(.fishing) } }
-    private static let jumpy = ProcessInfo.processInfo.environment["GLIM_TRACE"] == "jumpy"
-    static let trace = ProcessInfo.processInfo.environment["GLIM_TRACE"] != nil
+    private static let jumpy = DesktopPet.env["GLIM_TRACE"] == "jumpy"
+    /// What test runs were asked to do. Read once: looking it up again takes longer than drawing him.
+    static let env = ProcessInfo.processInfo.environment
+    static let trace = DesktopPet.env["GLIM_TRACE"] != nil
 
     private func bubble() {
         if world.bubble != spoke {
@@ -204,7 +207,8 @@ import SwiftUI
         case .rightWall: CGPoint(x: pos.x - z.width - 30, y: pos.y + 44)
         case .leftWall: CGPoint(x: pos.x + 30, y: pos.y + 44)
         }
-        bubblePanel.setFrameOrigin(CGPoint(x: max(f.minX + 6, min(f.maxX - z.width - 6, at.x)), y: max(f.minY, min(f.maxY - z.height, at.y))))
+        let o = CGPoint(x: max(f.minX + 6, min(f.maxX - z.width - 6, at.x)).rounded(), y: max(f.minY, min(f.maxY - z.height, at.y)).rounded())
+        if bubblePanel.frame.origin != o { bubblePanel.setFrameOrigin(o) }
     }
 
     private func fall(_ dt: Double) {
@@ -440,7 +444,12 @@ import SwiftUI
         if !now.isEmpty, Double.random(in: 0...1) < 0.35 { return now.randomElement() }
         return nil
     }
-    private var isNight: Bool { let h = Calendar.current.component(.hour, from: Date()); return h >= 20 || h < 6 }
+    /// Looked up every few seconds at most, since the hour doesn't change much between frames.
+    private var isNight: Bool {
+        if clock - nightAt > 5 { nightAt = clock; let h = Calendar.current.component(.hour, from: Date()); night = h >= 20 || h < 6 }
+        return night
+    }
+    private var nightAt = -99.0, night = false
     /// Lines that only make sense right now: the hour, the day, his mood, what he's wearing.
     private func flavour(_ key: String) -> [String] {
         let s = world.store.s, cal = Calendar.current, d = Date(), h = cal.component(.hour, from: d), wd = cal.component(.weekday, from: d), month = cal.component(.month, from: d), w = Set(s.worn)
@@ -511,14 +520,15 @@ import SwiftUI
         if wordsBackFor != s, let lines = music.lyrics { wordsBackFor = s; wordsBack = Moments.returns(lines) }
         if wordsBackFor == s, pos - lastPos < 1, wordsBack.contains(where: { $0 > lastPos && $0 <= pos }) { moment(.back) }
         // Moments he heard here before: brace a second early.
-        let key = Moments.key(s.artist, s.name)
-        if let m = Moments.upcoming(key, at: pos), !braced.contains(Int(m.at)) {
+        if keyFor != s { keyFor = s; momentKey = Moments.key(s.artist, s.name) }
+        if let m = Moments.upcoming(momentKey, at: pos), !braced.contains(Int(m.at)) {
             braced.insert(Int(m.at))
             if poseLeft <= 0 { pet.start(.crouch, max(0.6, m.at - pos)) }
             if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.35, let l = SongTalk.pick(Moments.bracing) { talk([l], always: true) }
         }
         // The one the notes put at a rough time.
-        if !warned, Moments.headsUp(s.artist, s.name, at: pos) != nil {
+        if !warned, clock - warnAt > 0.5 { warnAt = clock } else { return } // it's a ten second window, so twice a second will do
+        if Moments.headsUp(s.artist, s.name, at: pos) != nil {
             warned = true
             if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.6, let l = SongTalk.pick(Moments.warning) { talk([l], always: true) }
         }
@@ -546,6 +556,8 @@ import SwiftUI
     /// Dresses him for whichever Jane Remover or brakence album is playing, or, on an album's birthday, for that one all day.
     /// The prop stays on through a short pause, and he mentions it now and then (not every song).
     private func dressForEra(_ dt: Double) {
+        eraWait += dt; guard eraWait >= 0.25 else { return } // four looks a second is plenty
+        let dt = eraWait; eraWait = 0
         let now = Date(), day = Calendar.current.startOfDay(for: now).timeIntervalSince1970
         if eraDay.stamp != day { eraDay = (day, Releases.era(on: now)) }
         var e: Era?
@@ -775,7 +787,7 @@ import SwiftUI
     }
     private func filled() -> Bool {
         if Self.trace { // test runs only pretend, for these seconds: "5-20"
-            let t = (ProcessInfo.processInfo.environment["GLIM_FULLSCREEN"] ?? "").split(separator: "-").compactMap { Double($0) }
+            let t = (DesktopPet.env["GLIM_FULLSCREEN"] ?? "").split(separator: "-").compactMap { Double($0) }
             return t.count == 2 && clock > t[0] && clock < t[1]
         }
         guard let f = screen(at: pos)?.frame, let top = NSScreen.screens.first?.frame.maxY else { return false }
@@ -792,6 +804,19 @@ import SwiftUI
         napping = false; world.hushed = false
         guard able, state == .ground, napFor > 20 || Self.trace else { return }
         pet.start(.habit(.yawn), Habit.yawn.length); talk(["*yaaawn* All done?", "Mmf. Did I miss the ending?", "*stretches* Hi again.", "I wasn't asleep. I was resting my glow."], always: true)
+    }
+    /// A ball or its puff of smoke, which can be out on the desktop without him.
+    var loose: Bool { ball.out || ball.effect.on }
+    /// How long until the next frame is worth having. Sixty a second whenever anything's moving or your pointer's moving about near him,
+    /// thirty while he only breathes, sways to music or sits on a window, and fifteen while he sleeps. That's what each of those is drawn at anyway.
+    var pace: Double {
+        let m = lastMouse, near = clock - mouseAt < 0.5 && abs(m.x - pos.x) < 600 && abs(m.y - pos.y) < 300
+        var sat = false; if case .habit(.sit) = pet.act { sat = true }
+        let still = state == .ground && !pet.walking && (!pet.busy || sat) && pet.lift <= 0 && pet.liftV <= 0 && abs(pet.squash) <= 0.02 && !pet.particles.contains { $0.kind != .zed }
+            && visit == nil && pending == nil && sprint == 0 && abs(pet.size - (pet.smallLeft > 0 ? pet.smallTo : 1)) < 0.02 && pet.float <= 0
+            && !ball.out && !ball.effect.on && !chicken.out && !planeOut && !happen.on && !toys.moving && !kitchen.on && !plant.out && !doodles.busy && !play.busy
+        if near || !still { return 1 / 60.0 }
+        return clock - mouseAt > 1 && (napping || world.store.s.asleep) ? 1 / 15.0 : 1 / 30.0
     }
     /// Asleep behind something, with nothing that needs a smooth picture.
     var resting: Bool { napping && state == .ground && !pet.busy && pet.lift <= 0 }

@@ -70,12 +70,23 @@ enum Cider {
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 
+    /// The last answer: which song, how far in, and when that was.
+    private typealias Seen = (name: String, artist: String, position: Double, at: Double)
+    private nonisolated(unsafe) static var seen: Seen?
+    private static let seenLock = NSLock()
+    private static func swapSeen(_ s: Seen) -> Seen? { seenLock.withLock { let b = seen; seen = s; return b } }
+    /// Whether a song that got this much further in this many seconds must have been playing all along.
+    static func movedOn(_ by: Double, in time: Double) -> Bool { time > 0.3 && time < 6 && abs(by - time) < time * 0.15 }
+
     /// What Cider is playing right now.
     static func nowPlaying() async -> Reply {
         guard let (status, data) = await request("now-playing") else { return .off }
         if status == 401 || status == 403 { return .locked }
         guard (200..<300).contains(status), status != 204, var song = parse(data) else { return .song(nil) }
         // is-playing is the reliable answer for play or pause. Older Cider put isPlaying in now-playing instead.
+        // While the same song keeps moving along at the right speed it's plainly playing, so there's no need to ask.
+        let now = ProcessInfo.processInfo.systemUptime, before = swapSeen((song.name, song.artist, song.position, now))
+        if let b = before, b.name == song.name, b.artist == song.artist, movedOn(song.position - b.position, in: now - b.at) { song.playing = true; return .song(song) }
         if let (s, d) = await request("is-playing"), (200..<300).contains(s), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let p = j["is_playing"] as? Bool { song.playing = p }
         return .song(song)
     }

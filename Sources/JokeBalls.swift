@@ -131,6 +131,7 @@ enum JokeArt {
 /// A picture loose on the desktop that clicks pass through.
 @MainActor final class Sprite {
     private let panel: NSPanel, view = NSView(), half: Double
+    private var last: PixelCanvas?
     init(_ points: Double = 80) {
         half = points / 2
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: points, height: points), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -140,7 +141,8 @@ enum JokeArt {
         if DesktopPet.trace { panel.alphaValue = 0 }
     }
     func draw(_ c: PixelCanvas, at p: CGPoint) {
-        view.layer?.contents = c.image(); panel.setFrameOrigin(CGPoint(x: (p.x - half).rounded(), y: (p.y - half).rounded()))
+        if !c.same(as: last) { last = c; view.layer?.contents = c.image() }
+        let o = CGPoint(x: (p.x - half).rounded(), y: (p.y - half).rounded()); if panel.frame.origin != o { panel.setFrameOrigin(o) }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
     func hide() { panel.orderOut(nil) }

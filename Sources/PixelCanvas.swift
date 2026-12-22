@@ -129,11 +129,12 @@ final class PixelCanvas {
     /// Wraps everything opaque in a one pixel outline.
     func outline(_ c: RGB) {
         var add: [Int] = []
-        for y in 0..<h { for x in 0..<w where px[y * w + x] >> 24 < 128 {
-            if alpha(x - 1, y) > 200 || alpha(x + 1, y) > 200 || alpha(x, y - 1) > 200 || alpha(x, y + 1) > 200 {
-                add.append(y * w + x)
-            }
-        } }
+        px.withUnsafeBufferPointer { q in
+            for y in 0..<h { let row = y * w; for x in 0..<w {
+                let i = row + x; guard q[i] >> 24 < 128 else { continue }
+                if x > 0 && q[i - 1] >> 24 > 200 || x + 1 < w && q[i + 1] >> 24 > 200 || y > 0 && q[i - w] >> 24 > 200 || y + 1 < h && q[i + w] >> 24 > 200 { add.append(i) }
+            } }
+        }
         for i in add { px[i] = 0xFF00_0000 | c }
     }
 
@@ -175,22 +176,30 @@ final class PixelCanvas {
         text(s, (w - textWidth(s, scale: scale)) / 2, y, c, scale: scale, shadow: shadow)
     }
 
+    private static let space = CGColorSpace(name: CGColorSpace.sRGB)!
     func image() -> CGImage? {
-        var out = [UInt32](repeating: 0, count: px.count)
-        for i in 0..<px.count {
-            let p = px[i], a = p >> 24
-            if a == 255 { out[i] = p } else if a > 0 {
-                let r = ((p >> 16) & 255) * a / 255, g = ((p >> 8) & 255) * a / 255, b = (p & 255) * a / 255
-                out[i] = a << 24 | r << 16 | g << 8 | b
+        let out = [UInt32](unsafeUninitializedCapacity: px.count) { to, n in
+            px.withUnsafeBufferPointer { from in
+                for i in 0..<from.count {
+                    let p = from[i], a = p >> 24
+                    if a == 255 { to[i] = p } else if a > 0 {
+                        let r = ((p >> 16) & 255) * a / 255, g = ((p >> 8) & 255) * a / 255, b = (p & 255) * a / 255
+                        to[i] = a << 24 | r << 16 | g << 8 | b
+                    } else { to[i] = 0 }
+                }
             }
+            n = px.count
         }
         let data = out.withUnsafeBytes { Data($0) } as CFData
         guard let provider = CGDataProvider(data: data) else { return nil }
         let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
-                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info, provider: provider,
+                       space: Self.space, bitmapInfo: info, provider: provider,
                        decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
+    /// Whether this is pixel for pixel the same picture. Pixel art often is, from one frame to the next,
+    /// and a picture that hasn't changed needn't be sent to the screen again.
+    func same(as o: PixelCanvas?) -> Bool { o.map { $0 === self || $0.w == w && $0.h == h && $0.px == px } ?? false }
 
     /// Cropped to whatever is solidly drawn, ignoring soft glows.
     func trimmed() -> PixelCanvas {

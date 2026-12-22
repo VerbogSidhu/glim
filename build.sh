@@ -5,7 +5,7 @@ cd "${0:A:h}"
 VERSION=$(cat VERSION)
 rm -rf build/app && mkdir -p build/app/Glim.app/Contents/{MacOS,Resources}
 B=build/app/Glim.app/Contents
-swiftc -O -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macosx15.0" Sources/*.swift -o $B/MacOS/Glim
+swiftc -O -whole-module-optimization -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macosx15.0" Sources/*.swift -o $B/MacOS/Glim
 $B/MacOS/Glim --icon build/app/Glim.iconset
 iconutil -c icns build/app/Glim.iconset -o $B/Resources/Glim.icns
 cat > $B/Info.plist <<PLIST
