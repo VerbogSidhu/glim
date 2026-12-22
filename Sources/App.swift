@@ -100,7 +100,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         m.addItem(.separator())
         if desk.able { m.addItem(desk.play.menu(name)) }
         m.addItem(toysMenu())
-        if desk.able { m.addItem(askMenu(name)) } else if canTrick { add(m, "Do a trick", #selector(trick)) }
+        m.addItem(askMenu(name))
         m.addItem(musicMenu())
         m.addItem(thingsMenu(name))
         m.addItem(.separator())
@@ -123,8 +123,10 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     }
     private func askMenu(_ name: String) -> NSMenuItem {
         let sub = NSMenu()
-        errands.fill(sub); AskMenu.add(to: sub, world: world, desk: desk); sub.addItem(.separator())
-        if canTrick { add(sub, "Do a trick", #selector(trick)); sub.addItem(.separator()) }
+        errands.fill(sub); AskMenu.add(to: sub, world: world, desk: desk) // always here: a focus session has to be stoppable
+        if canTrick { sub.addItem(.separator()); add(sub, "Do a trick", #selector(trick)) }
+        guard desk.able else { return folder("Ask \(name) to", sub) }
+        sub.addItem(.separator())
         for c in DesktopPet.Caper.allCases { let i = NSMenuItem(title: c.title, action: #selector(caper(_:)), keyEquivalent: ""); i.target = self; i.representedObject = c.rawValue; sub.addItem(i) }
         sub.addItem(.separator())
         for k in Habit.allCases { let i = NSMenuItem(title: k.title, action: #selector(habit(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; sub.addItem(i) }
@@ -142,7 +144,6 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     /// What he's made and kept: letters, diary, dreams, fortunes, doodles and his plant.
     private func thingsMenu(_ name: String) -> NSMenuItem {
         let m = NSMenu()
-        if !desk.able { errands.fill(m); AskMenu.add(to: m, world: world, desk: desk); m.addItem(.separator()) } // otherwise they're under "Ask him to"
         add(m, "Letters from \(name)…", #selector(openLetters)); add(m, "\(name)'s Diary…", #selector(openDiary)); m.addItem(world.dreams.menu())
         if Feature.fortunes.on { m.addItem(fortune.menu(name)) }
         if desk.able { m.addItem(desk.doodles.menu(name)) }
