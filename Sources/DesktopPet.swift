@@ -33,7 +33,7 @@ import SwiftUI
     private var planeLeft = 0, planeOut = false, planeLanded = false, planePos = CGPoint.zero, planeVel = CGVector.zero, planeAge = 0.0
     private var paradeLeft = 0.0, paradeDir = 1.0, drumIn = 0.0, magnetLeft = 0.0, gumLeft = 0.0, wasSmall = false, testAsked = false
     /// Set in test runs to make every surprise happen.
-    static let twisty = trace && ProcessInfo.processInfo.environment["GLIM_TWIST"] != nil
+    static let twisty = trace && DesktopPet.env["GLIM_TWIST"] != nil
     let music = MusicListener()
     private var poseLeft = 0.0, heldLeft = 0.0, listened = 0.0, dropsSeen = 0, saidQuiet = false, changesSeen = 0, singQueue: [Lyrics.Line] = [], sangFor: MusicListener.Song?, rainy = false
     /// Dressing for the album that's on (Releases.swift): how long to keep it on through a pause, when he last said so, and today's birthday album.
@@ -62,7 +62,7 @@ import SwiftUI
     private var mouseAt = -9.0, lastMouse = NSEvent.mouseLocation, rub = 0.0, rubTime = 0.0, lastPat = -9.0, whirl = 0.0, bearing: Double?, nextFright = 10.0
     /// How much he gets up to without being asked. Chill is the default: he's company, not a show.
     enum Energy: Int, CaseIterable { case chill, playful, wild; var title: String { switch self { case .chill: "Chill"; case .playful: "Playful"; case .wild: "Wild" } } }
-    var energy = Energy(rawValue: DesktopPet.trace ? Int(ProcessInfo.processInfo.environment["GLIM_ENERGY"] ?? "") ?? 0 : UserDefaults.standard.integer(forKey: "deskEnergy")) ?? .chill {
+    var energy = Energy(rawValue: DesktopPet.trace ? Int(DesktopPet.env["GLIM_ENERGY"] ?? "") ?? 0 : UserDefaults.standard.integer(forKey: "deskEnergy")) ?? .chill {
         didSet { UserDefaults.standard.set(energy.rawValue, forKey: "deskEnergy"); nextCaper = clock + (energy == .wild ? 5 : 240); thinkIn = min(thinkIn, 4) }
     }
     private var askedUntil = 0.0, drawIn = 0.0, drawnAs = Puppet.Stance.up, drawnFishing = false, drawn = 0, sent = 0, ticks = 0
@@ -81,7 +81,7 @@ import SwiftUI
         view = PetView(frame: NSRect(origin: .zero, size: size)); panel.contentView = view
         let f = NSScreen.main?.visibleFrame ?? .zero
         pos = CGPoint(x: f.midX + f.width * 0.2, y: f.minY + 260)
-        if Self.trace, let a = ProcessInfo.processInfo.environment["GLIM_AT"]?.split(separator: ",").compactMap({ Double($0) }), a.count == 2 { pos = CGPoint(x: a[0], y: a[1]) }
+        if Self.trace, let a = DesktopPet.env["GLIM_AT"]?.split(separator: ",").compactMap({ Double($0) }), a.count == 2 { pos = CGPoint(x: a[0], y: a[1]) }
         view.owner = self
         ball.tell = { [weak self] in self?.heard($0) }
         chicken.onPeck = { [weak self] in self?.pecked() }
@@ -115,7 +115,7 @@ import SwiftUI
 
     func update(_ dt: Double) {
         let s = world.store.s
-        if Self.trace, clock < 1, ProcessInfo.processInfo.environment["GLIM_TRACE"].flatMap(BallKind.init(rawValue:)) != nil { world.ballOut = true }
+        if Self.trace, clock < 1, DesktopPet.env["GLIM_TRACE"].flatMap(BallKind.init(rawValue:)) != nil { world.ballOut = true }
         if world.ballOut != ball.out { if world.ballOut { ball.bombChance = world.store.s.bombChance; bombKicks = 0; plainKicks = 0; greeted = false; opener = nil; worried = false; crowded = false; bonked = false; charge = false; ball.show(near: shown ? pos : CGPoint(x: NSScreen.main?.visibleFrame.midX ?? 400, y: NSScreen.main?.visibleFrame.minY ?? 0)) } else { ball.hide() } }
         ball.threat = able && world.store.mood != .sick && state != .held ? pos : nil
         if ball.out, magnetLeft > 0 || gumLeft > 0 { let k = pet.flip ? -1.0 : 1; ball.anchor = magnetLeft > 0 ? CGPoint(x: pos.x + k * 22 * pet.size, y: pos.y + world.headHeight * Self.scale * 0.5 * pet.size) : CGPoint(x: pos.x + k * 16 * pet.size, y: pos.y + 10) }
@@ -125,7 +125,7 @@ import SwiftUI
         if here != shown { shown = here; if shown { panel.orderFrontRegardless() } else { panel.orderOut(nil); bubblePanel.orderOut(nil); spoke = nil; happen.stop(); tidy() }; toys.tuck(shown); plant.tuck(shown); doodles.tuck(shown) }
         guard shown, !NSScreen.screens.isEmpty else { return } // displays can all vanish for a moment while they rearrange
         clock += dt; scanIn -= dt; watchScreen(dt)
-        if Self.trace, let h = ProcessInfo.processInfo.environment["GLIM_HIDE"].flatMap(Double.init), clock > h {
+        if Self.trace, let h = DesktopPet.env["GLIM_HIDE"].flatMap(Double.init), clock > h {
             func out(_ t: String) { print("\(t) panels out: \(NSApp.windows.filter { $0.isVisible && $0.level == .floating }.count)"); fflush(stdout) }
             out("HIDE"); world.store.s.roams = false; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { out("HIDDEN") }
         }
@@ -135,7 +135,7 @@ import SwiftUI
         let mood = napping && state == .ground && world.store.mood != .dim ? .asleep : world.store.mood
         age += dt; pet.tall = world.headHeight
         pet.dangling = state == .held || state == .cling; pet.cling = state == .cling
-        if Self.trace, ProcessInfo.processInfo.environment["GLIM_TRACE"] == "tour" { nextCaper = .infinity; guide() }
+        if Self.trace, DesktopPet.env["GLIM_TRACE"] == "tour" { nextCaper = .infinity; guide() }
         let mouse = NSEvent.mouseLocation
         if mouse != lastMouse { mouseAt = clock }
         feel(mouse, dt, mood)
@@ -156,10 +156,10 @@ import SwiftUI
         if !able, happen.on { happen.stop() } // nothing carries on while he sleeps
         if let g = happen.tick(dt, .init(pos: pos, frame: screen(at: pos)?.visibleFrame ?? .zero, head: world.headHeight * Self.scale * pet.size, calm: able && state == .ground && !ball.out && play.game == nil, free: able && state == .ground && play.game == nil && !vanished && visit == nil && !pet.busy && !ball.out && !chicken.out && !vibing && pending == nil && pendingHabit == nil && clock >= holdUntil && clock > askedUntil && mood != .sick, low: ledge == nil, night: isNight, energy: energy.rawValue)) { gaze = g }
         if clock > nextVisit { nextVisit = clock + (energy == .wild ? .random(in: 70...160) : energy == .playful ? .random(in: 200...420) : .random(in: 360...780)); if visit == nil, Feature.visitors.on, !happen.on, able, state == .ground, !pet.busy, !ball.out, !chicken.out, mood != .sick, play.game == nil, clock >= holdUntil, !vanished { invite(nil) } }
-        if Self.trace, !testVisited, clock > 3, let v = ProcessInfo.processInfo.environment["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
-        if Self.trace, !testAsked, clock > 3, let c = ProcessInfo.processInfo.environment["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
-        if Self.trace, !testAsked, clock > 3, let g = ProcessInfo.processInfo.environment["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
-        if Self.trace, !testAsked, clock > 3, ProcessInfo.processInfo.environment["GLIM_COOK"] != nil { testAsked = true; print("COOK"); kitchen.begin([]) }
+        if Self.trace, !testVisited, clock > 3, let v = DesktopPet.env["GLIM_VISIT"].flatMap(Visit.init(rawValue:)) { testVisited = true; invite(v) }
+        if Self.trace, !testAsked, clock > 3, let c = DesktopPet.env["GLIM_ASK"].flatMap(Caper.init(rawValue:)) { testAsked = true; print("ASK \(c)"); ask(c) }
+        if Self.trace, !testAsked, clock > 3, let g = DesktopPet.env["GLIM_PLAY"].flatMap(Play.Game.init(rawValue:)) { testAsked = true; print("PLAY \(g)"); play.begin(g) }
+        if Self.trace, !testAsked, clock > 3, DesktopPet.env["GLIM_COOK"] != nil { testAsked = true; print("COOK"); kitchen.begin([]) }
         pet.update(dt, mood: mood)
 
         let eye = gaze ?? mouse, lx = max(-1, min(1, (eye.x - pos.x) / 220)), ly = max(-1, min(1, (pos.y + 45 - eye.y) / 160))
@@ -186,8 +186,10 @@ import SwiftUI
     }
     private var tour: [Caper] = [.zoomies, .climb], tourAt = 3.0
     private func guide() { if !tour.isEmpty, clock > tourAt, state == .ground, pending == nil, !pet.busy, sprint == 0 { tourAt = clock + 6; let c = tour.removeFirst(); print("ASK \(c)"); ask(c) } else if clock > tourAt, tour.isEmpty, state == .ground { tourAt = .infinity; print("ASK fishing"); ask(.fishing) } }
-    private static let jumpy = ProcessInfo.processInfo.environment["GLIM_TRACE"] == "jumpy"
-    static let trace = ProcessInfo.processInfo.environment["GLIM_TRACE"] != nil
+    private static let jumpy = DesktopPet.env["GLIM_TRACE"] == "jumpy"
+    /// What test runs were asked to do. Read once: looking it up again takes longer than drawing him.
+    static let env = ProcessInfo.processInfo.environment
+    static let trace = DesktopPet.env["GLIM_TRACE"] != nil
 
     private func bubble() {
         if world.bubble != spoke {
@@ -785,7 +787,7 @@ import SwiftUI
     }
     private func filled() -> Bool {
         if Self.trace { // test runs only pretend, for these seconds: "5-20"
-            let t = (ProcessInfo.processInfo.environment["GLIM_FULLSCREEN"] ?? "").split(separator: "-").compactMap { Double($0) }
+            let t = (DesktopPet.env["GLIM_FULLSCREEN"] ?? "").split(separator: "-").compactMap { Double($0) }
             return t.count == 2 && clock > t[0] && clock < t[1]
         }
         guard let f = screen(at: pos)?.frame, let top = NSScreen.screens.first?.frame.maxY else { return false }

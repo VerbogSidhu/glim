@@ -25,7 +25,7 @@ import AppKit
     /// Called every frame. Returns where he should be looking, if anywhere in particular.
     func tick(_ dt: Double, _ s: Stage) -> CGPoint? {
         clock += dt; st = s
-        if DesktopPet.trace, !tested, clock > 4, let h = ProcessInfo.processInfo.environment["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
+        if DesktopPet.trace, !tested, clock > 4, let h = DesktopPet.env["GLIM_HAPPEN"].flatMap(Happening.init(rawValue:)) { tested = true; start(h) }
         if Feature.happenings.on { notice(s) }
         queue.removeAll { $0.until < clock }
         if now == nil, s.free, !queue.isEmpty { let q = queue.removeFirst(); deck.record(q.h, at: clock); begin(q.h); detail = q.detail; n = q.n }
