@@ -75,13 +75,11 @@ struct DeviceView: View {
         return [("FOOD", "Food", s.food, 0xE79A4B), ("JOY", "Joy", s.joy, 0xE27A8C), ("NAP", "Energy", s.energy, 0xE6CF7A), ("BATH", "Cleanliness", s.clean, 0x86BFC4), ("WELL", "Health", s.health, 0x8DB77C)]
     }
     private var candles: some View {
-        TimelineView(.periodic(from: .now, by: calm ? 5 : 0.25)) { c in
-            let t = c.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600)
-            HStack(spacing: 0) { ForEach(Array(needs.enumerated()), id: \.offset) { i, n in
-                Pixel(LanternArt.candle(n.0, store.s.form == .egg ? 100 : n.2, n.3, t: calm ? 0 : t, seed: Double(i), lit: store.s.form != .egg && !store.s.dim), px)
-                    .help("\(n.1): \(Int(n.2))%").accessibilityElement(children: .ignore).accessibilityLabel("\(n.1) \(Int(n.2)) percent")
-            } }
-        }
+        let egg = store.s.form == .egg, lit = !egg && !store.s.dim
+        return HStack(spacing: 0) { ForEach(Array(needs.enumerated()), id: \.offset) { i, n in
+            LivePixel(every: 0.25, scale: px, paused: calm || !lit) { t, _ in LanternArt.candle(n.0, egg ? 100 : n.2, n.3, t: calm ? 0 : t, seed: Double(i), lit: lit) }
+                .contentShape(Rectangle()).help("\(n.1): \(Int(n.2))%").accessibilityElement(children: .ignore).accessibilityLabel("\(n.1) \(Int(n.2)) percent")
+        } }
     }
 
     private var pocket: some View {
@@ -218,15 +216,16 @@ struct DeviceView: View {
     private var focus: some View {
         HStack(alignment: .top, spacing: 18) {
             if let end = store.focusEnd {
-                TimelineView(.periodic(from: .now, by: calm ? 1 : 0.12)) { c in
-                    let left = max(0, end.timeIntervalSince(c.date)), whole = Int(left.rounded(.up))
-                    HStack(alignment: .top, spacing: 18) {
-                        Pixel(LanternArt.hourglass(left / Double(max(1, store.focusLength) * 60), t: c.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600)), px * 1.5).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 14) {
-                            PixelText(String(format: "%d:%02d", whole / 60, whole % 60), Ink.dark, 4).padding(.top, 22)
-                            Text("\(store.s.name) is reading quietly beside you.").font(typed(13)).fixedSize(horizontal: false, vertical: true)
-                            Plate("End early", plain: true) { store.stopFocus() }
-                        }
+                HStack(alignment: .top, spacing: 18) {
+                    let all = Double(max(1, store.focusLength) * 60)
+                    LivePixel(every: calm ? 1 : 0.12, scale: px * 1.5) { t, now in LanternArt.hourglass(max(0, end.timeIntervalSince(now)) / all, t: t) }.accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 14) {
+                        TimelineView(.periodic(from: end.addingTimeInterval(0.02 - all), by: 1)) { c in // just after each second goes by
+                            let whole = Int(max(0, end.timeIntervalSince(c.date)).rounded(.up))
+                            PixelText(String(format: "%d:%02d", whole / 60, whole % 60), Ink.dark, 4)
+                        }.padding(.top, 22)
+                        Text("\(store.s.name) is reading quietly beside you.").font(typed(13)).fixedSize(horizontal: false, vertical: true)
+                        Plate("End early", plain: true) { store.stopFocus() }
                     }
                 }
             } else {
@@ -463,10 +462,10 @@ private struct HangingTool: View {
         let kind: Tool, label: String, wanted: Bool, off: Bool, hover: Bool, calm: Bool
         func makeBody(configuration c: Configuration) -> some View {
             let moving = !calm && !off && (hover || wanted)
-            c.label.background { TimelineView(.animation(minimumInterval: 0.08, paused: !moving)) { tl in
-                let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600)
-                Pixel(LanternArt.tool(kind, label: label, swing: moving ? sin(t * (hover ? 7 : 4)) * (hover ? 0.5 : 0.35) : 0, off: off, wanted: wanted && !off, hover: hover && !off, pressed: c.isPressed, t: t), px)
-            } }
+            let pressed = c.isPressed
+            c.label.background { LivePixel(every: 0.08, scale: px, paused: !moving) { t, _ in
+                LanternArt.tool(kind, label: label, swing: moving ? sin(t * (hover ? 7 : 4)) * (hover ? 0.5 : 0.35) : 0, off: off, wanted: wanted && !off, hover: hover && !off, pressed: pressed, t: t)
+            }.allowsHitTesting(false) }
         }
     }
 }
@@ -567,9 +566,55 @@ struct PixelText: View {
     }
 }
 
-struct ScreenImage: View {
-    @ObservedObject var feed: ScreenFeed
-    var body: some View { if let i = feed.image { Image(decorative: i, scale: 1).interpolation(.none).resizable() } else { Color(0x1B1533) } }
+struct ScreenImage: NSViewRepresentable {
+    let feed: ScreenFeed
+    func makeNSView(context: Context) -> PixelView { let v = PixelView(); v.layer?.backgroundColor = NSColor(Color(0x1B1533)).cgColor; feed.view = v; return v }
+    func updateNSView(_ v: PixelView, context: Context) { if feed.view !== v { feed.view = v } }
+}
+/// Shows a pixel picture, and changes it without SwiftUI having to lay anything out. Clicks go to whatever it's part of.
+class PixelView: NSView {
+    private var canvas: PixelCanvas?
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true; layerContentsRedrawPolicy = .never
+        layer?.magnificationFilter = .nearest; layer?.contentsGravity = .resize; layer?.actions = ["contents": NSNull()]
+    }
+    required init?(coder: NSCoder) { nil }
+    func show(_ c: PixelCanvas) { if !c.same(as: canvas) { canvas = c; layer?.contents = c.image() } }
+    override func hitTest(_ p: NSPoint) -> NSView? { nil }
+    /// Only for taking pictures of the window. On screen the layer has it already.
+    override func draw(_ r: NSRect) {
+        guard let g = NSGraphicsContext.current?.cgContext, let i = canvas?.image() else { return }
+        g.interpolationQuality = .none; g.draw(i, in: bounds)
+    }
+}
+/// A small picture that moves by itself, redrawn every so often while its window can be seen.
+struct LivePixel: NSViewRepresentable {
+    let every: Double, scale: Double, paused: Bool, draw: @MainActor (Double, Date) -> PixelCanvas
+    init(every: Double, scale: Double = 2, paused: Bool = false, _ draw: @escaping @MainActor (Double, Date) -> PixelCanvas) { self.every = every; self.scale = scale; self.paused = paused; self.draw = draw }
+    func makeNSView(context: Context) -> Mover { Mover() }
+    func updateNSView(_ v: Mover, context: Context) { v.set(every, paused, draw) }
+    static func dismantleNSView(_ v: Mover, coordinator: ()) { v.stop() }
+    func sizeThatFits(_ p: ProposedViewSize, nsView v: Mover, context: Context) -> CGSize? { CGSize(width: v.size.width * scale, height: v.size.height * scale) }
+    final class Mover: PixelView {
+        private(set) var size = CGSize.zero
+        private var every = 1.0, paused = true, paint: (@MainActor (Double, Date) -> PixelCanvas)?, timer: Timer?, watching: NSObjectProtocol?
+        func set(_ e: Double, _ p: Bool, _ d: @escaping @MainActor (Double, Date) -> PixelCanvas) { if e != every { stop() }; every = e; paused = p; paint = d; refresh(); run() }
+        private func refresh() { let now = Date(); if let c = paint?(now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600), now) { size = CGSize(width: c.w, height: c.h); show(c) } }
+        func stop() { timer?.invalidate(); timer = nil }
+        private func run() {
+            guard !paused, let window, window.occlusionState.contains(.visible) else { stop(); return }
+            guard timer == nil else { return }
+            let t = Timer(timeInterval: every, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
+            t.tolerance = every / 5; RunLoop.main.add(t, forMode: .common); timer = t
+        }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let watching { NotificationCenter.default.removeObserver(watching) }; watching = nil
+            if let window { watching = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.run() } } }
+            run()
+        }
+    }
 }
 /// Speech that follows the pet around its room, resting just above its head.
 struct RoomBubble: View {

@@ -1,13 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Redraws a small picture a few times a second.
-private struct Living: View {
-    var every = 0.12, scale = 2.0
-    let draw: (Double, Date) -> PixelCanvas
-    var body: some View { TimelineView(.periodic(from: .now, by: every)) { c in Pixel(draw(c.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 600), c.date), scale) } }
-}
-
 struct GardenTray: View {
     let world: World
     @ObservedObject var store: PetStore
@@ -15,7 +8,7 @@ struct GardenTray: View {
     var body: some View {
         let seed = Food(rawValue: last) ?? .glowcap, have = store.s.life.seeds[seed.rawValue] ?? 0
         VStack(spacing: 8) {
-            Living(every: 0.2) { t, d in LifeArt.garden(store.s.life.plots, hour: Double(Calendar.current.component(.hour, from: d)) + 0.5, t: t) }
+            LivePixel(every: 0.2) { t, d in LifeArt.garden(store.s.life.plots, hour: Double(Calendar.current.component(.hour, from: d)) + 0.5, t: t) }
                 .overlay { HStack(spacing: 0) { ForEach(0..<4, id: \.self) { i in
                     Button { tend(i, seed) } label: { Color.clear.frame(width: 86, height: 124).contentShape(Rectangle()) }.buttonStyle(.plain).help(status(i)).accessibilityLabel("Pot \(i + 1). \(status(i))")
                 } } }
@@ -88,7 +81,7 @@ struct TravelTray: View {
     var body: some View {
         if let p = store.s.life.trip {
             VStack(spacing: 10) {
-                Living(every: 0.12, scale: 3) { t, _ in
+                LivePixel(every: 0.12, scale: 3) { t, _ in
                     let c = LifeArt.place(p, t: t); var q = Pose(t: t); q.walking = true; q.stride = t * 8; q.eyes = .happy
                     c.blit(GlimArt.draw(store.s.form, store.s.coat, wear: store.s.worn, q, custom: store.custom), 52 - GlimArt.size / 2, 53 - GlimArt.footY); c.frame(0, 0, 104, 56, Ink.dark); return c
                 }
