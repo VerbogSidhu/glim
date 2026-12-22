@@ -348,7 +348,7 @@ enum GlimArt {
 
         // The bulb is drawn last so its light lands on the fur.
         let bx0 = bulb.0, by0 = bulb.1
-        let pulse = 0.85 + (sin(p.t * 2.3) * 12).rounded() / 12 * 0.15 // in steps too small to see, so between them the picture stays the same
+        let pulse = 0.85 + sin(p.t * 2.3) * 0.15
         c.ellipse(bx0, by0, form == .spark ? 3.4 : 4.4, form == .spark ? 3.4 : 4.4, ink)
         c.ellipse(bx0, by0, form == .spark ? 2.6 : 3.5, form == .spark ? 2.6 : 3.5, mix(0x3A3750, p.glow, p.glowPower * pulse))
         c.ellipse(bx0 - 0.8, by0 - 0.9, 1.5, 1.5, mix(0x5A5772, 0xFFFBE6, p.glowPower))
@@ -417,7 +417,7 @@ enum GlimArt {
     /// Fills only the empty pixels around a light, so fur colours stay true.
     private static func underGlow(_ c: PixelCanvas, _ gx: Double, _ gy: Double, _ r: Double, _ col: RGB, _ s: Double) {
         let halo = PixelCanvas(c.w, c.h)
-        halo.glow((gx * 4).rounded() / 4, (gy * 4).rounded() / 4, r, col, s) // quarter pixels: finer than you can see, and a still light stays a still picture
+        halo.glow(gx, gy, r, col, s)
         for i in 0..<c.px.count where c.px[i] >> 24 == 0 { c.px[i] = halo.px[i] }
     }
 
