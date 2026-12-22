@@ -13,7 +13,7 @@ struct DoodleShelf: View {
             if pages.isEmpty {
                 VStack(spacing: 10) {
                     Pixel(DoodleArt.paper(Doodle(date: Date(), sketch: .me, caption: "", coat: store.s.coat, seed: 3), drawn: 0.35), 2)
-                    Text("Nothing on the stack yet. Now and then \(name) draws something on the desktop: the song that's on, the weather, the time, something he noticed. Or ask him under Doodles in his menu.").font(typed(12.5)).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
+                    Text("Nothing on the stack yet. Now and then \(name) draws something on the desktop: the song that's on, the weather, the time, something he noticed. Or ask him under My Things, then Doodles, in his menu.").font(typed(12.5)).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                 }.padding(.top, 12).frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
             } else {

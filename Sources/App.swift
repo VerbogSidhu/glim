@@ -10,12 +10,15 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private let updater = Updater()
     /// The lantern fortune in his menu (DeskFortunes.swift). Made once the pet is, since it needs his puppet.
     private lazy var fortune = LanternFortune(world: world, puppet: desk.puppet)
+    /// Focus With Me and Remind Me (Errands.swift).
+    private lazy var errands = Errands(world, desk)
     func applicationDidFinishLaunching(_ n: Notification) {
         let id = Bundle.main.bundleIdentifier ?? ""
         if !id.isEmpty, let other = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { $0 != .current }) { other.activate(); NSApp.terminate(nil); return }
         let store = PetStore(); world = World(store); world.onOpen = { [weak self] in self?.open() }
         desk = DesktopPet(world); desk.menu = { [weak self] in self?.petMenu() ?? NSMenu() }; Decor.hearing = { [weak self] in self?.desk.music.playing ?? false }
         updater.start()
+        _ = errands // reminders left from last time
         store.tick()
         NSApp.mainMenu = mainMenu()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength); let m = NSMenu(); m.delegate = self; item.menu = m
@@ -80,50 +83,84 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private func add(_ m: NSMenu, _ t: String, _ a: Selector?, _ k: String = "", on: Bool = false) { let i = NSMenuItem(title: t, action: a, keyEquivalent: k); i.target = a == nil ? nil : self; i.state = on ? .on : .off; m.addItem(i) }
     private func petMenu() -> NSMenu { let m = NSMenu(); fill(m); return m }
     func menuNeedsUpdate(_ m: NSMenu) { m.removeAllItems(); fill(m) }
+    /// The top level is what you reach for: looking after him, playing, music. What he keeps for you sits under
+    /// "My Things", and everything you set once sits under "Settings".
     private func fill(_ m: NSMenu) {
-        let s = world.store.s
-        add(m, "\(s.name): \(world.store.away ? "Out exploring" : world.store.mood.label)", nil); m.addItem(.separator())
+        let s = world.store.s, name = s.name
+        add(m, "\(name): \(world.store.away ? "Out exploring" : world.store.mood.label)", nil); m.addItem(.separator())
         add(m, "Open lantern", #selector(open))
         if s.form != .egg, !s.dim, !world.store.away {
-            let f = NSMenuItem(title: "Feed", action: nil, keyEquivalent: ""), sub = NSMenu()
+            let sub = NSMenu()
             for x in Food.allCases where (s.pantry[x.rawValue] ?? 0) > 0 { let i = NSMenuItem(title: "\(x.title) (\(s.pantry[x.rawValue]!))", action: #selector(feed(_:)), keyEquivalent: ""); i.target = self; i.representedObject = x.rawValue; sub.addItem(i) }
             if sub.items.isEmpty { sub.addItem(NSMenuItem(title: "Pantry is empty", action: nil, keyEquivalent: "")) }
-            f.submenu = sub; m.addItem(f); add(m, "Wash", #selector(wash)); add(m, s.asleep ? "Wake up" : "Put to bed", #selector(bed))
+            m.addItem(folder("Feed", sub))
         }
-        m.addItem(.separator()); add(m, "Roam the desktop", #selector(roam), on: s.roams); if s.roams, !world.store.away { add(m, "Come here", #selector(come)) }
-        if desk.able {
-            let h = NSMenuItem(title: "Ask \(s.name) to", action: nil, keyEquivalent: ""), sub = NSMenu()
-            for c in DesktopPet.Caper.allCases { let i = NSMenuItem(title: c.title, action: #selector(caper(_:)), keyEquivalent: ""); i.target = self; i.representedObject = c.rawValue; sub.addItem(i) }
-            sub.addItem(.separator())
-            for k in Habit.allCases { let i = NSMenuItem(title: k.title, action: #selector(habit(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; sub.addItem(i) }
-            h.submenu = sub; m.addItem(h)
-            let v = NSMenuItem(title: "Invite a visitor", action: nil, keyEquivalent: ""), vs = NSMenu()
-            let any = NSMenuItem(title: "Surprise me", action: #selector(visitor(_:)), keyEquivalent: ""); any.target = self; vs.addItem(any); vs.addItem(.separator())
-            for k in DesktopPet.Visit.allCases { let i = NSMenuItem(title: k.title, action: #selector(visitor(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; vs.addItem(i) }
-            v.submenu = vs; m.addItem(v)
-            let e = NSMenuItem(title: "Something random", action: nil, keyEquivalent: ""), es = NSMenu()
-            let r = NSMenuItem(title: "Surprise me", action: #selector(happening(_:)), keyEquivalent: ""); r.target = self; es.addItem(r); es.addItem(.separator())
-            for k in Happening.allCases { let i = NSMenuItem(title: k.title, action: #selector(happening(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; es.addItem(i) }
-            e.submenu = es; m.addItem(e)
-        }
-        if desk.able { m.addItem(desk.play.menu(s.name)); m.addItem(desk.toys.menu()); m.addItem(desk.doodles.menu(s.name)) }
-        if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
-        if s.roams, DeskPlant.on { m.addItem(desk.plant.menu(s.name)) }
-        if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
-        m.addItem(musicMenu()); add(m, "Letters from \(s.name)…", #selector(openLetters)); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); if Feature.fortunes.on { m.addItem(fortune.menu(s.name)) }; m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
-        if s.roams {
-            let h = NSMenuItem(title: "How lively", action: nil, keyEquivalent: ""), sub = NSMenu()
+        if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(name)) }
+        if s.form != .egg, !s.dim, !world.store.away { add(m, "Wash", #selector(wash)); add(m, s.asleep ? "Wake up" : "Put to bed", #selector(bed)) }
+        m.addItem(.separator())
+        if desk.able { m.addItem(desk.play.menu(name)) }
+        m.addItem(toysMenu())
+        m.addItem(askMenu(name))
+        m.addItem(musicMenu())
+        m.addItem(thingsMenu(name))
+        m.addItem(.separator())
+        add(m, "Roam the desktop", #selector(roam), on: s.roams); if s.roams, !world.store.away { add(m, "Come here", #selector(come)) }
+        m.addItem(settingsMenu(name))
+        m.addItem(.separator()); add(m, "Check for Updates…", #selector(checkUpdates)); let q = NSMenuItem(title: "Quit Glim", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""); m.addItem(q)
+    }
+    private func folder(_ title: String, _ sub: NSMenu) -> NSMenuItem { let i = NSMenuItem(title: title, action: nil, keyEquivalent: ""); i.submenu = sub; return i }
+    private var canTrick: Bool { !world.store.away && !world.store.s.dim && Trick.allCases.contains(where: world.store.knows) }
+    /// The desktop toys, plus the two balls.
+    private func toysMenu() -> NSMenuItem {
+        let top = desk.able ? desk.toys.menu() : folder("Toys", NSMenu())
+        guard let m = top.submenu else { return top }
+        if !m.items.isEmpty { m.addItem(.separator()) }
+        add(m, world.ballOut ? "Put the ball away" : "Throw a ball", #selector(ball))
+        let bs = NSMenu()
+        for p in BallKind.bombChoices { let i = NSMenuItem(title: p == 0 ? "Never" : p == 100 ? "Every time" : "\(p)%", action: #selector(bombs(_:)), keyEquivalent: ""); i.target = self; i.tag = p; i.state = world.store.s.bombChance == p ? .on : .off; bs.addItem(i) }
+        m.addItem(folder("Bomb chance", bs))
+        return top
+    }
+    private func askMenu(_ name: String) -> NSMenuItem {
+        let sub = NSMenu()
+        errands.fill(sub); AskMenu.add(to: sub, world: world, desk: desk) // always here: a focus session has to be stoppable
+        if canTrick { sub.addItem(.separator()); add(sub, "Do a trick", #selector(trick)) }
+        guard desk.able else { return folder("Ask \(name) to", sub) }
+        sub.addItem(.separator())
+        for c in DesktopPet.Caper.allCases { let i = NSMenuItem(title: c.title, action: #selector(caper(_:)), keyEquivalent: ""); i.target = self; i.representedObject = c.rawValue; sub.addItem(i) }
+        sub.addItem(.separator())
+        for k in Habit.allCases { let i = NSMenuItem(title: k.title, action: #selector(habit(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; sub.addItem(i) }
+        sub.addItem(.separator())
+        let vs = NSMenu()
+        let any = NSMenuItem(title: "Surprise me", action: #selector(visitor(_:)), keyEquivalent: ""); any.target = self; vs.addItem(any); vs.addItem(.separator())
+        for k in DesktopPet.Visit.allCases { let i = NSMenuItem(title: k.title, action: #selector(visitor(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; vs.addItem(i) }
+        sub.addItem(folder("Invite a visitor", vs))
+        let es = NSMenu()
+        let r = NSMenuItem(title: "Surprise me", action: #selector(happening(_:)), keyEquivalent: ""); r.target = self; es.addItem(r); es.addItem(.separator())
+        for k in Happening.allCases { let i = NSMenuItem(title: k.title, action: #selector(happening(_:)), keyEquivalent: ""); i.target = self; i.representedObject = k.rawValue; es.addItem(i) }
+        sub.addItem(folder("Something random", es))
+        return folder("Ask \(name) to", sub)
+    }
+    /// What he's made and kept: letters, diary, dreams, fortunes, doodles and his plant.
+    private func thingsMenu(_ name: String) -> NSMenuItem {
+        let m = NSMenu()
+        add(m, "Letters from \(name)…", #selector(openLetters)); add(m, "\(name)'s Diary…", #selector(openDiary)); m.addItem(world.dreams.menu())
+        if Feature.fortunes.on { m.addItem(fortune.menu(name)) }
+        if desk.able { m.addItem(desk.doodles.menu(name)) }
+        if world.store.s.roams, DeskPlant.on { m.addItem(desk.plant.menu(name)) }
+        return folder("My Things", m)
+    }
+    private func settingsMenu(_ name: String) -> NSMenuItem {
+        let m = NSMenu()
+        m.addItem(featuresMenu(name))
+        if world.store.s.roams {
+            let sub = NSMenu()
             for e in DesktopPet.Energy.allCases { let i = NSMenuItem(title: e.title, action: #selector(lively(_:)), keyEquivalent: ""); i.target = self; i.tag = e.rawValue; i.state = desk.energy == e ? .on : .off; sub.addItem(i) }
-            h.submenu = sub; m.addItem(h)
+            m.addItem(folder("How lively", sub))
             add(m, "Nap During Full Screen", #selector(napping), on: desk.naps)
         }
-        add(m, world.ballOut ? "Put the ball away" : "Throw a ball", #selector(ball))
-        let b = NSMenuItem(title: "Bomb chance", action: nil, keyEquivalent: ""), bs = NSMenu()
-        for p in BallKind.bombChoices { let i = NSMenuItem(title: p == 0 ? "Never" : p == 100 ? "Every time" : "\(p)%", action: #selector(bombs(_:)), keyEquivalent: ""); i.target = self; i.tag = p; i.state = s.bombChance == p ? .on : .off; bs.addItem(i) }
-        b.submenu = bs; m.addItem(b)
-        if !world.store.away, !s.dim, Trick.allCases.contains(where: world.store.knows) { add(m, "Do a trick", #selector(trick)) }
-        if MusicBox.shared.playing != nil { add(m, "Stop the music", #selector(hush)) }
-        m.addItem(.separator()); add(m, "Check for Updates…", #selector(checkUpdates)); let q = NSMenuItem(title: "Quit Glim", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""); m.addItem(q)
+        m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) }); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() })
+        return folder("Settings", m)
     }
     /// "Things He Does": one place to switch off whatever he does by himself (see Switches.swift), plus the
     /// switches that already live in other menus, so you don't have to go hunting. Everything starts on.
@@ -153,6 +190,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
     private func musicMenu() -> NSMenuItem {
         let music = desk.music, top = NSMenuItem(title: "Music", action: nil, keyEquivalent: ""), m = NSMenu()
         func item(_ t: String, _ a: Selector?, tag: Int = 0, on: Bool = false) { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = a == nil ? nil : self; i.tag = tag; i.state = on ? .on : .off; m.addItem(i) }
+        if MusicBox.shared.playing != nil { item("Stop the Lantern's Music", #selector(hush)); m.addItem(.separator()) }
         if let song = music.song {
             item("\(music.playing ? "♪" : "❙❙") \(song.name)", nil)
             if !song.artist.isEmpty { item("    \(song.artist)\(song.album.isEmpty ? "" : " · \(song.album)")  (\(music.from.title))", nil) }
@@ -175,6 +213,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         if let today = todaysListening() { m.addItem(.separator()); item(today, nil) }
         if ListenLog.load().week().plays > 0 { item("How's This Week Going?", #selector(recap)) }
         m.addItem(poemMenu())
+        if world.store.s.roams { m.addItem(.separator()); item("Dance to Music", #selector(dance), on: music.on); if music.on { item("Sing Along", #selector(singAlong), on: music.sings) } }
         top.submenu = m; return top
     }
     /// Today's song of the day, with why, a Play button and the past picks. Nothing on the desktop.

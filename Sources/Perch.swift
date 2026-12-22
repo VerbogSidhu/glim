@@ -66,28 +66,28 @@ import AppKit
     }
     private func perched() {
         p.start(.habit(.sit), 600); p.burst(.heart, 2, y: -30); Sound.shared.play(.mrrp)
-        d.say(["I'll supervise.", "*sits on your window* Carry on!", "Don't mind me. I'm helping.", "Ooh, what are we writing?", "Comfy spot. Type away!"])
+        d.remark(["I'll supervise.", "*sits on your window* Carry on!", "Don't mind me. I'm helping.", "Ooh, what are we writing?", "Comfy spot. Type away!"])
     }
     private func sit(_ dt: Double) {
         guard let l = d.ledgeRect, d.able, d.onFloor else { leave(quiet: true); return }
         spot = l; sat += dt; d.wait(1)
         if case .habit(.sit) = p.act {} else if !p.busy { p.start(.habit(.sit), 600) }
         let quiet = keys.last.map { now - $0 } ?? 99
-        if quiet > 9, !pausedSaid, sat > 15 { pausedSaid = true; if roll(0.4) { d.say(["...stuck? Have a stretch.", "*waits very patiently*", "Thinking face. I know that face.", "Take your time. I'm comfy."]) } }
+        if quiet > 9, !pausedSaid, sat > 15 { pausedSaid = true; if roll(0.4) { d.remark(["...stuck? Have a stretch.", "*waits very patiently*", "Thinking face. I know that face.", "Take your time. I'm comfy."]) } }
         if quiet > 50 || sat > 900 { leave(quiet: false) }
     }
     /// A key went down while he's sitting there.
     private func tapped() {
         p.squashV -= 1.2; pausedSaid = false
-        if keys.count >= 14, now - fastAt > 40 { fastAt = now; p.burst(.spark, 4, y: -34); d.say(["Your fingers are a BLUR.", "Speedy typer!", "Keyboard go brrrr", "So many words! So fast!"]); return }
-        if now - saidAt > 45, roll(0.03) { saidAt = now; d.say(["clack clack clack", "*watches the letters appear*", "Is it about me? Write about me.", "Very busy. Typing things.", "*supervising*", "Don't forget to save.", "I'm helping. (I'm sitting.)", "Type faster! ...no, slower. I'm reading. (I can't read.)"]) }
+        if keys.count >= 14, now - fastAt > 40 { fastAt = now; p.burst(.spark, 4, y: -34); d.remark(["Your fingers are a BLUR.", "Speedy typer!", "Keyboard go brrrr", "So many words! So fast!"]); return }
+        if now - saidAt > 45, roll(0.03) { saidAt = now; d.remark(["clack clack clack", "*watches the letters appear*", "Is it about me? Write about me.", "Very busy. Typing things.", "*supervising*", "Don't forget to save.", "I'm helping. (I'm sitting.)", "Type faster! ...no, slower. I'm reading. (I can't read.)"]) }
         if roll(0.04) { p.particles.append(Particle(kind: .note, x: .random(in: -10...10), y: -30, vx: .random(in: -10...10), vy: -20, life: 0.8, color: 0xFFD74F)) }
     }
     private func leave(quiet: Bool) {
         guard spot != nil || going != nil else { return }
         spot = nil; going = nil; d.unwait(); if case .habit(.sit) = p.act { p.start(.idle, 0) }
         nextPerch = now + .random(in: 300...900)
-        if !quiet, d.able { d.say(["All done? Almost done for the day?", "*stretches* That was productive. For you.", "Break time! We did it! Stretch with me?"]) }
+        if !quiet, d.able { d.remark(["All done? Almost done for the day?", "*stretches* That was productive. For you.", "Break time! We did it! Stretch with me?"]) }
     }
 
     // MARK: Apps
@@ -105,7 +105,7 @@ import AppKit
         guard d.able, d.unoccupied, d.store.s.chatter, Feature.appTalk.on, now - appAt > (DesktopPet.twisty ? 5 : 420), let lines = Self.lines(id, bits.count > 1 ? bits[1] : "", bits.count > 2 ? bits[2] : "") else { return }
         // A new app gets noticed more readily than one he's already commented on.
         guard roll(appSaid.contains(id) ? 0.12 : 0.45) else { return }
-        appAt = now; appSaid.insert(id); p.hop(40); d.say(lines)
+        appAt = now; appSaid.insert(id); p.hop(40); d.remark(lines)
     }
     static func lines(_ id: String, _ kind: String, _ name: String) -> [String]? {
         func has(_ s: String...) -> Bool { s.contains { id.contains($0) } }

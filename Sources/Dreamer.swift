@@ -27,7 +27,7 @@ import AppKit
             return
         }
         age += dt
-        if !mumbled, age > length * 0.45 { mumbled = true; if store.s.chatter, world.bubble == nil, Double.random(in: 0...1) < (d.bad ? 0.8 : 0.35) { world.say(d.mumbles.randomElement()!, 3) } }
+        if !mumbled, age > length * 0.45 { mumbled = true; if store.s.chatter, world.bubble == nil, Double.random(in: 0...1) < (d.bad ? 0.8 : 0.35) { world.say(d.mumbles.randomElement()!, 3, .idle) } }
         if d.bad { wobbled -= dt; if wobbled <= 0 { wobbled = .random(in: 2.5...4.5); world.deskPet.start(.shiver, 0.9); world.roomPet.start(.shiver, 0.9) } }
         if age >= length {
             if tonight.count < 6 { d.at = store.now(); tonight.insert(d, at: 0); store.s.dreams.keep(d); if store.s.dreams.count >= 25 { store.unlock("dream25") } }
@@ -66,11 +66,11 @@ import AppKit
         if d.bad { store.feel(.cuddly, minutes: 20) } else if d.scene == .you || d.soothed { store.feel(.cuddly, minutes: 15) } else if Double.random(in: 0...1) < 0.3 { store.feel(.dreamy, minutes: 15) }
         store.unlock("dream1")
         guard store.s.chatter || cut else { return }
-        world.say((cut ? ["Hey! I was in the middle of a dream! ", "Aww, you woke me up mid-dream! ", ""].randomElement()! : "") + d.story, 7)
+        world.say((cut ? ["Hey! I was in the middle of a dream! ", "Aww, you woke me up mid-dream! ", ""].randomElement()! : "") + d.story, 7, .keep)
     }
 
     /// Asks him to tell you his last dream again.
-    func retell() { guard let d = store.s.dreams.last, !store.s.asleep else { if store.s.asleep { world.say("zzz... ask me when I'm awake...", 3) }; return }; world.say(d.story, 7) }
+    func retell() { guard let d = store.s.dreams.last, !store.s.asleep else { if store.s.asleep { world.say("zzz... ask me when I'm awake...", 3) }; return }; world.say(d.story, 7, .keep) }
 
     // MARK: Drawing
 

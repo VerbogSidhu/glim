@@ -86,6 +86,7 @@ enum Chatter {
         let needy = [Mood.hungry, .bored, .tired, .grubby, .lonely].contains(m)
         if needy { add("needs", 5, needs(m, s) + More.needs(m)) }
         add("callback", 3, callbacks(s, d))
+        if keep { add("told", 0.8, AskBook.load().recall(d)) } // answers to "Ask Me Something" (Questions.swift)
         if let tune { add("music", 3, music(tune.song, tune.artist, tune.genre, s)) } else { add("quiet", 0.6, quiet + More.quiet) }
         add("time", 2, time(s, d) + More.time(Calendar.current.component(.hour, from: d)))
         add("day", 1, weekday(d) + season(d) + More.weekday(Calendar.current.component(.weekday, from: d)) + More.season(Days.season(d)))

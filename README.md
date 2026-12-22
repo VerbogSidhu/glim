@@ -12,6 +12,10 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Roams your desktop**: walks the Dock line, climbs onto windows, naps, reads, paints, fishes, and has dozens of little hobbies.
   How lively he is (Chill, Playful, Wild) is up to you. Chill is the default: company, not a show.
 - **Wears outfits**: one thing per spot (neck, ears, hat, eyes, clip), so a scarf, a crown and sunglasses all at once.
+- **Helps you decide, and asks things back**: **Help Me Decide** flips a coin, rolls a die, says yes or no, or picks from your
+  own list, with a little show and a deadpan verdict (he counts them, and notices if you ask twice). **Ask Me Something** has him
+  ask you a small two-choice question, only when you pick it; he remembers the answer (**What You've Told Me**) and mentions it
+  later in passing, while **Thinking Out Loud** is on.
 - **Plays fetch**: pick **Play with > Fetch** in his menu and throw the ball. He tears after it, catches it in the air if he can, and
   drops it at your pointer.
 - **Naps through the movie**: when something goes full screen on his screen, he curls up and sleeps, with no chatter and no noises, and
@@ -97,6 +101,9 @@ buddy who wanders along your Dock and the tops of your windows, gets up to misch
 - **Weekly music recap**: he writes down every song he hears through Music or Cider (half a minute in and it counts) and keeps
   a card for this week and last week in the Music tray: top artists, top songs, and what he makes of it all. The first song of a
   new week, he tells you how the last one went. No Last.fm, no other app's history: only what he heard himself.
+- **Focus With Me and Remind Me**: pick 15, 25 or 50 minutes under **Focus With Me** and he reads quietly beside you, then tells
+  you to take a break (and counts today's sessions). **Remind Me…** takes a line and a time; when it's due he comes over and says it,
+  late if Glim was shut. Pending ones, and the last few he's told you, are under **Reminders** in his menu.
 - **Remote for your music**: play, pause, skip, love a song or add it to your Cider library from his menu, and see what's on.
 
 | | |
@@ -159,7 +166,7 @@ open Glim.app
 The rule checks run without the app:
 
 ```bash
-swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,LateNight,Diary,Poems,Fortunes,Letters,SongOfTheDay}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,latenight_tests,diary_tests,poem_tests,fortune_tests,letter_tests,songoftheday_tests}.swift -o build/tests
+swiftc -swift-version 5 -parse-as-library Sources/{PixelCanvas,GlimArt,Model,ArcadeRules,Life,LifeArt,LanternArt,SceneArt,Brain,BeatTracker,Lyrics,Cider,Outside,Version,Personality,Happenings,Collection,Babble,VisitArt,Dreams,Chatter,MoreChatter,SongTalk,Photos,Tastes,FullScreen,Switches,Quirks,Plant,Recap,Doodles,Moments,Releases,SongQuiz,LateNight,Diary,Poems,Fortunes,Letters,SongOfTheDay,Speech,Focus,Decide,Questions}.swift Tests/{tests,personality_tests,collection_tests,voice_tests,arcade_tests,dream_tests,chatter_tests,songtalk_tests,photo_tests,taste_tests,feature_tests,quirk_rules_tests,plant_tests,recap_tests,doodle_tests,moment_tests,release_tests,songquiz_tests,latenight_tests,diary_tests,poem_tests,fortune_tests,letter_tests,songoftheday_tests,speech_tests,focus_tests,decide_tests,question_tests}.swift -o build/tests
 ./build/tests
 ```
 
