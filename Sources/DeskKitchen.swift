@@ -26,7 +26,7 @@ import AppKit
     /// Two things to cook, or one to start the pot with (the next comes from the menu).
     func begin(_ fs: [Food]) {
         if phase == .wait, fs.count == 1, !pot.contains(fs[0]) { queue = fs; next(.toss); return }
-        guard !on, d.able, d.onFloor, d.play.game == nil, let f = d.floorFrame else { if !d.onFloor { say(["Put me down first! I can't cook up here.", "Floor first, then cooking."]) }; return }
+        guard !on, d.able, d.onFloor, let f = d.floorFrame else { if !d.onFloor { say(["Put me down first! I can't cook up here.", "Floor first, then cooking."]) }; return }
         d.calm(); d.play.stop(); d.store.settleTastes()
         side = d.spot.x < f.midX ? 1 : -1; spot = CGPoint(x: max(f.minX + 40, min(f.maxX - 40, d.spot.x + side * 54)), y: d.spot.y + 30)
         if abs(spot.x - d.spot.x) < 30 { side = -side; spot.x = d.spot.x + side * 54 } // up against the edge: the other side

@@ -30,7 +30,7 @@ import SwiftUI
         guard let text = book.read() else { world.say("I've read today's already. The lantern needs a nap. So do I.", 4); return }
         book.save()
         glow()
-        world.say("\(FortuneBook.openers.randomElement()!) \(text)", 7)
+        world.say("\(FortuneBook.openers.randomElement()!) \(text)", 7, .keep)
     }
 
     /// Sparkles and a grin, no tint, so he keeps his own colours.

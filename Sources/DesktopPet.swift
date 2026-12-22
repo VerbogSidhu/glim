@@ -51,7 +51,7 @@ import SwiftUI
     private var cues: [(Double, () -> Void)] = [], holdUntil = 0.0, holdGoal: Double?, vanished = false, moonLeft = 0.0, moonDir = 1.0, gaze: CGPoint?
     private let guest = Sprite(), sky = Sprite(260)
     /// Surprises that aren't visits: friends, finds, rare sights, little adventures and silliness.
-    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; h.song = { [unowned self] in self.music.playing ? self.music.song.map { ($0.name, $0.length, self.music.position) } : nil }; return h }()
+    private lazy var happen: DeskHappenings = { let h = DeskHappenings(world.deskPet, world.store); h.say = { [unowned self] in self.talk($0, always: true, as: .idle) }; h.hold = { [unowned self] s, x in if s <= 0 { self.holdUntil = self.clock; self.holdGoal = nil } else { self.hold(s, to: x) } }; h.puff = { [unowned self] in self.ball.effect.puff(at: $0) }; h.song = { [unowned self] in self.music.playing ? self.music.song.map { ($0.name, $0.length, self.music.position) } : nil }; return h }()
     private var visit: Visit?, vAge = 0.0, vPos = CGPoint.zero, vVel = CGVector.zero, vPhase = 0, vSeed = 0.0, vLeft = false, nextVisit = 420.0, visitBag: [Visit] = [], testVisited = false, told: [Int] = []
     private var toasted = false, dazed = false, worried = false, crowded = false, bonked = false, charge = false, bombKicks = 0, notesIn = 0.0
     private var restUntil = 0.0
@@ -471,7 +471,7 @@ import SwiftUI
         musicNews(dt)
         let free = music.on && music.playing && able && state == .ground && visit == nil && !ball.out && !chicken.out && pending == nil && pendingHabit == nil && moonLeft <= 0 && paradeLeft <= 0 && planeLeft == 0 && pet.ice <= 0 && clock >= holdUntil && poseLeft <= 0
         guard free else {
-            if vibing, !music.playing, vibeSince > 8, Self.twisty || Double.random(in: 0...1) < 0.4 { talk(["Hey! I was dancing to that!", "Aww, it stopped.", "Encore! ENCORE!", "Wait, I was just getting into it.", "Intermission? Okay. I'll stretch."], always: true) }
+            if vibing, !music.playing, vibeSince > 8, Self.twisty || Double.random(in: 0...1) < 0.4 { talk(["Hey! I was dancing to that!", "Aww, it stopped.", "Encore! ENCORE!", "Wait, I was just getting into it.", "Intermission? Okay. I'll stretch."], always: true, as: .idle) }
             if vibing { vibing = false; pet.groove = nil; if pet.held != .katana { pet.held = nil }; pet.rain = 0 }; if !music.playing { songSaid = nil }
             return
         }
@@ -487,19 +487,19 @@ import SwiftUI
         if let s = music.song, s != songSaid, vibeSince > 1.5 { songSaid = s; toldTempo = false; if Feature.songTalk.on { announce(s) }; poemFor(s) }
         if !toldTempo, music.hearsBeat, music.since > 14, let b = music.beats.bpm {
             toldTempo = true
-            if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true) }
+            if Self.twisty || Double.random(in: 0...1) < 0.3 { talk(["This one's about \(Int(b.rounded())) beats a minute. I counted.", b > 135 ? "So FAST! My feet can't keep up!" : b < 85 ? "Nice and slow. Very swaying." : "Perfect bopping speed."], always: true, as: .idle) }
         }
         sing()
         // Loud again after a quiet stretch.
         if music.drops != dropsSeen {
             dropsSeen = music.drops; if Self.trace { print("DROP") }
             if Feature.songMoments.on { moment(.drop) }
-            else { pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if dropSaidFor != music.song, world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.7, let l = SongTalk.pick(SongTalk.drops) { dropSaidFor = music.song; talk([l], always: true) } }
+            else { pet.hop(95); pet.squashV -= 6; pet.burst(.spark, 12); headbang = 8; if dropSaidFor != music.song, world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.7, let l = SongTalk.pick(SongTalk.drops) { dropSaidFor = music.song; talk([l], always: true, as: .idle) } }
         }
         moments()
-        if music.quietFor > 3, !saidQuiet { saidQuiet = true; if Double.random(in: 0...1) < 0.4 { talk(["Shh. Quiet bit.", "Ooh, the calm part.", "Waiting for it to come back...", "*sways gently*"]) }; if pet.held == nil, Double.random(in: 0...1) < 0.5 { pet.held = .lighter; heldLeft = 10 } } else if music.quietFor == 0 { saidQuiet = false }
+        if music.quietFor > 3, !saidQuiet { saidQuiet = true; if Double.random(in: 0...1) < 0.4 { talk(["Shh. Quiet bit.", "Ooh, the calm part.", "Waiting for it to come back...", "*sways gently*"], as: .idle) }; if pet.held == nil, Double.random(in: 0...1) < 0.5 { pet.held = .lighter; heldLeft = 10 } } else if music.quietFor == 0 { saidQuiet = false }
         // Long listening sessions.
-        for (mins, line) in [(30.0, "We've been jamming for half an hour!"), (60, "A whole hour of music! My feet hurt. Worth it."), (120, "Two hours! We're basically a band now.")] where listened >= mins * 60 && listened - dt < mins * 60 { talk([line], always: true) }
+        for (mins, line) in [(30.0, "We've been jamming for half an hour!"), (60, "A whole hour of music! My feet hurt. Worth it."), (120, "Two hours! We're basically a band now.")] where listened >= mins * 60 && listened - dt < mins * 60 { talk([line], always: true, as: .idle) }
     }
     /// Every frame while he's dancing: cuts and beat switches he hears, words coming back, and bracing for moments he remembers.
     private func moments() {
@@ -515,12 +515,12 @@ import SwiftUI
         if let m = Moments.upcoming(key, at: pos), !braced.contains(Int(m.at)) {
             braced.insert(Int(m.at))
             if poseLeft <= 0 { pet.start(.crouch, max(0.6, m.at - pos)) }
-            if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.35, let l = SongTalk.pick(Moments.bracing) { talk([l], always: true) }
+            if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.35, let l = SongTalk.pick(Moments.bracing) { talk([l], always: true, as: .idle) }
         }
         // The one the notes put at a rough time.
         if !warned, Moments.headsUp(s.artist, s.name, at: pos) != nil {
             warned = true
-            if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.6, let l = SongTalk.pick(Moments.warning) { talk([l], always: true) }
+            if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.6, let l = SongTalk.pick(Moments.warning) { talk([l], always: true, as: .idle) }
         }
     }
     /// A big moment, heard just now: remember where it was, move, and maybe say something about it.
@@ -541,7 +541,7 @@ import SwiftUI
         let m = world.store.s.life.memories["artist:" + s.artist.lowercased()], n = m?.day == PetStore.stamp(Date()) ? m?.today ?? 1 : 1
         guard Self.twisty || hint != nil || Double.random(in: 0...1) < Moments.talkChance(today: n),
               let l = SongTalk.pick(Moments.lines(shown, fan: SongTalk.fan(s.artist)), first: hint?.lines ?? []) else { return }
-        talk([l], always: true)
+        talk([l], always: true, as: .idle)
     }
     /// Dresses him for whichever Jane Remover or brakence album is playing, or, on an album's birthday, for that one all day.
     /// The prop stays on through a short pause, and he mentions it now and then (not every song).
@@ -558,7 +558,7 @@ import SwiftUI
         pet.era = e; world.roomPet.era = e
         guard let e, e != eraDay.era, able, world.store.s.chatter, clock - (eraSaid[e] ?? -1e9) > 3 * 3600 else { return }
         eraSaid[e] = clock; pet.burst(.spark, 4, color: 0xFFF4C2, y: -34)
-        if Self.twisty || Double.random(in: 0...1) < 0.5 { cue(9) { [self] in if pet.era == e { talk(e.donning, always: true) } } }
+        if Self.twisty || Double.random(in: 0...1) < 0.5 { cue(9) { [self] in if pet.era == e { talk(e.donning, always: true, as: .idle) } } }
     }
     /// Song changes: skips, finishes, and keeping count of who you've been playing.
     private func musicNews(_ dt: Double) {
@@ -572,7 +572,7 @@ import SwiftUI
             let today = PetStore.stamp(Date()); m.today = m.day == today ? m.today + 1 : 1; m.day = today; m.count += 1; m.last = Date(); m.note = s.artist
             world.store.s.life.memories[key] = m
         }
-        if let s = music.song, let l = world.store.heard(s.name, s.artist, album: s.album) { cue(4) { [self] in talk([l], always: true) } }
+        if let s = music.song, let l = world.store.heard(s.name, s.artist, album: s.album) { cue(4) { [self] in talk([l], always: true, as: .idle) } }
         else if music.song != nil { weekly() }
         guard vibing, let (old, played) = music.previous else { return }
         if played > 1, played < 25 { if world.store.s.chatter, Self.twisty || Double.random(in: 0...1) < 0.4, let l = SongTalk.pick(SongTalk.skipped) { talk([l], always: true) } }
@@ -585,14 +585,15 @@ import SwiftUI
     }
     /// The first song of a new week: he tells you how last week went, once. And he writes you a letter about it (Letters.swift).
     private func weekly() {
-        guard world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim else { return }
+        // Each is only told once, so wait for a moment when he'll be heard.
+        guard world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, !world.hushed, world.store.focusEnd == nil else { return }
         if Feature.weeklyRecap.on, let r = listens.due() {
             listens.told = r.start.timeIntervalSince1970; listens.save()
-            cue(6) { [self] in talk([r.lastWeekAloud()], always: true) }
+            cue(6) { [self] in talk([r.lastWeekAloud()], always: true, as: .keep) }
         }
         if Feature.weeklyLetter.on, let r = Letters.due(listens, Letters.load()) {
             var all = Letters.load(); all.add(Letters.write(r, name: world.store.s.name)); all.save()
-            cue(14) { [self] in talk(["I wrote you a letter about last week. It's in my Letters, under the menu."], always: true) }
+            cue(14) { [self] in talk(["I wrote you a letter about last week. It's in my menu, under My Things."], always: true, as: .keep) }
         }
     }
     /// Once a morning, a song from the ones he's heard (unless the switch is off).
@@ -603,7 +604,7 @@ import SwiftUI
     /// From the menu: a new song of the day for today, whatever the switch says.
     func pickSongOfTheDayNow() { listens = ListenLog.load(); if songDay.pickNow(listens) != nil { songDay.save() } }
     /// From the menu: this week so far, out loud.
-    func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true) }
+    func recapAloud() { listens = ListenLog.load(); talk([listens.week().spoken(world.store.s.name)], always: true, as: .keep) }
     /// Now and then, as a new song starts, a little poem about it, a few seconds in so it doesn't crowd the announcement.
     private func poemFor(_ s: MusicListener.Song) {
         guard Feature.poems.on, world.store.s.form != .egg, !world.store.s.asleep, !world.store.s.dim, let p = poems.maybe(name: s.name, artist: s.artist) else { return }
@@ -615,7 +616,7 @@ import SwiftUI
     /// From the menu: a new poem about the song playing now (or a general one if nothing is).
     func writePoem() { let p = poems.write(name: music.song?.name ?? "", artist: music.song?.artist ?? ""); poems.save(); poemSay(p.text) }
     /// A poem stays up a few seconds longer than a line, so there is time to read all three lines.
-    private func poemSay(_ t: String) { if world.store.s.chatter { world.say(t, 6) } }
+    private func poemSay(_ t: String) { if world.store.s.chatter { world.say(t, 6, .keep) } }
     private func announce(_ s: MusicListener.Song) {
         let past = world.store.s.life.memories["song"]?.note, same = past == s.name
         _ = world.store.recall("song", "song", note: s.name)
@@ -647,11 +648,11 @@ import SwiftUI
             always = Self.twisty || Double.random(in: 0...1) < SongTalk.chance(today: n)
             if Feature.releaseDays.on, let r = Releases.birthday(artist: s.artist, album: s.album, song: s.name, on: Date()) { special = Releases.onItsBirthday(r); always = true; pet.burst(.spark, 6, y: -34) }
             if fan == .jane, album.contains("revengeseekerz"), Self.twisty || Double.random(in: 0...1) < 0.2 { cue(7) { [self] in if vibing, poseLeft <= 0 { strikePose() } } }
-            if fan == .brakence, Self.twisty || Double.random(in: 0...1) < SongTalk.rainChance(today: n) { rainy = true; cue(5) { [self] in if vibing { pet.rain = 22; if let l = SongTalk.pick(SongTalk.rain) { talk([l], always: true) } } } }
+            if fan == .brakence, Self.twisty || Double.random(in: 0...1) < SongTalk.rainChance(today: n) { rainy = true; cue(5) { [self] in if vibing { pet.rain = 22; if let l = SongTalk.pick(SongTalk.rain) { talk([l], always: true, as: .idle) } } } }
         }
         if same { lines = SongTalk.again; special = [] }
         guard always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4, world.store.s.chatter, let l = SongTalk.pick(lines, first: special) else { return }
-        talk([l], always: true)
+        talk([l], always: true, as: .idle)
     }
     /// Play, pause, skip and love from his menu, with a bit of a reaction.
     func musicControl(_ c: MusicListener.Control) {
@@ -679,7 +680,8 @@ import SwiftUI
         singQueue.removeFirst(); guard pos < next.at + 2 else { return }
         let after = lines.first { $0.at > next.at + 0.5 }?.at ?? next.at + 4, length = max(2, min(4.5, after - next.at))
         let words = next.text.count > 46 ? String(next.text.prefix(44)) + "…" : next.text
-        world.say("♪ \(words) ♪", length); pet.singing = length
+        guard world.say("♪ \(words) ♪", length, .aside) else { return } // he lets that line go by rather than cut someone off
+        pet.singing = length
         if pet.held == nil || pet.held == .mic { pet.held = .mic; heldLeft = length + 0.3 }
     }
     private func onBeat(_ n: Int) {
@@ -700,9 +702,9 @@ import SwiftUI
         case 2: pet.start(.trick(.dance, true), bar * 2)
         case 3: guard let f = screen(at: pos)?.visibleFrame else { return }; goal = max(f.minX + 40, min(f.maxX - 40, pos.x + (Bool.random() ? 40 : -40)))
         case 4: pet.burst(.note, 6, color: 0xFFD74F); pet.hop(45)
-        case 5: pet.held = .guitar; heldLeft = bar * 4; if Double.random(in: 0...1) < 0.5 { talk(["*shreds*", "AIR GUITAR SOLO!", "Wheedly wheedly weeee!"], always: true) }
-        case 6: pet.held = .lighter; heldLeft = bar * 4; if Double.random(in: 0...1) < 0.4 { talk(["Lighters up!", "*sways with the crowd*"]) }
-        default: pet.held = .glowsticks; heldLeft = bar * 4; if Double.random(in: 0...1) < 0.4 { talk(["GLOWSTICKS!", "Rave mode: on."]) }
+        case 5: pet.held = .guitar; heldLeft = bar * 4; if Double.random(in: 0...1) < 0.5 { talk(["*shreds*", "AIR GUITAR SOLO!", "Wheedly wheedly weeee!"], always: true, as: .idle) }
+        case 6: pet.held = .lighter; heldLeft = bar * 4; if Double.random(in: 0...1) < 0.4 { talk(["Lighters up!", "*sways with the crowd*"], as: .idle) }
+        default: pet.held = .glowsticks; heldLeft = bar * 4; if Double.random(in: 0...1) < 0.4 { talk(["GLOWSTICKS!", "Rave mode: on."], as: .idle) }
         }
     }
     /// The flaming-sword pose: the room goes dark round him, the sword catches fire, and he looks very serious.
@@ -727,7 +729,9 @@ import SwiftUI
     }
     /// Starts a visit: the one asked for, or the next from a shuffled bag of what fits the time of year and day.
     func invite(_ asked: Visit?) {
-        guard able, visit == nil, let f = screen(at: pos)?.visibleFrame else { return }
+        guard able else { return }
+        if asked != nil { takeOver() } // picking one from the menu swaps out whoever's here
+        guard visit == nil, let f = screen(at: pos)?.visibleFrame else { return }
         var k = asked
         if k == nil {
             let dark = isNight
@@ -736,7 +740,7 @@ import SwiftUI
             k = visitBag.first(where: fits); visitBag.removeAll { $0 == k }
         }
         guard let k else { return }
-        if asked != nil { play.stop(); happen.stop(); settle(); askedUntil = clock + 14 }
+        if asked != nil { askedUntil = clock + 14 }
         if Self.trace { print("VISIT \(k)") }
         visit = k; vAge = 0; vPhase = 0; vSeed = .random(in: 0..<1); vVel = .zero
         let side = pos.x < f.midX // he's on the left, so things come from the right
@@ -753,7 +757,7 @@ import SwiftUI
         }
     }
     /// From the menu: a happening now, the one asked for or a surprise.
-    func surprise(_ h: Happening?) { guard able else { return }; if let h { Diary.add("Something happened: \(h.title.lowercased()).") }; if visit != nil { endVisit() }; play.stop(); settle(); askedUntil = clock + 14; happen.start(h) }
+    func surprise(_ h: Happening?) { guard able else { return }; if let h { Diary.add("Something happened: \(h.title.lowercased()).") }; takeOver(); askedUntil = clock + 14; happen.start(h) }
     // MARK: Off the desktop, or behind something
 
     /// Puts away everything that's out with him, for when he goes. Nothing else would: it's all run from his own frames.
@@ -783,7 +787,7 @@ import SwiftUI
     }
     private func curlUp() {
         if Self.trace { print("NAP") }
-        play.tidy(); kitchen.stop(); calm(); world.ballOut = false
+        play.tidy(); calm(); world.ballOut = false
         napping = true; napFor = 0; world.hushed = true; shush()
     }
     private func getUp() {
@@ -951,8 +955,8 @@ import SwiftUI
         ]
         var left = jokes.indices.filter { !told.contains($0) }; if left.isEmpty { told = []; left = Array(jokes.indices) }
         let i = left.randomElement()!; told.append(i); let (q, a) = jokes[i]
-        hold(5.5); world.say(q, 3); pet.start(.happy, 0.6)
-        cue(3.1) { [self] in world.say(a, 3); pet.start(.giggle, 2); Sound.shared.play(.chirp) }
+        hold(5.5); world.say(q, 3, .keep); pet.start(.happy, 0.6)
+        cue(3.1) { [self] in world.say(a, 3, .keep); pet.start(.giggle, 2); Sound.shared.play(.chirp) }
     }
 
     /// Lines for when paint, shrinking and ice wear off.
@@ -1112,12 +1116,15 @@ import SwiftUI
         pet.start(.habit(h), h.length); if let l = h.line { talk([l]) }
     }
     private func remember(_ k: String) { recent.append(k); if recent.count > 7 { recent.removeFirst() } }
-    private func talk(_ lines: [String], always: Bool = false) { if world.store.s.chatter, always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4, let l = Brain.fresh(lines) { world.say(l, 2.6) } }
+    private func talk(_ lines: [String], always: Bool = false, as kind: Speech = .line) { if world.store.s.chatter, always || clock < askedUntil || energy != .chill && Double.random(in: 0...1) < 0.4, let l = Brain.fresh(lines) { world.say(l, 2.6, kind) } }
 
     var able: Bool { let s = world.store.s; return shown && !napping && s.form != .egg && !s.dim && !s.asleep && world.store.focusEnd == nil }
     /// From the menu: do this now, wherever you are.
-    func ask(_ h: Habit) { guard able else { return }; settle(); askedUntil = clock + 12; pendingAge = 0; if h.needsLedge, ledge == nil { pendingHabit = h; restUntil = 0 } else if state == .ground { begin(h) } else { queued = h } }
-    func ask(_ c: Caper) { guard able else { return }; settle(); askedUntil = clock + 30; remember(c.rawValue); pending = c; pendingAge = 0; phase = 0; target = 0 }
+    func ask(_ h: Habit) { guard able else { return }; takeOver(); askedUntil = clock + 12; pendingAge = 0; if h.needsLedge, ledge == nil { pendingHabit = h; restUntil = 0 } else if state == .ground { begin(h) } else { queued = h } }
+    func ask(_ c: Caper) { guard able else { return }; takeOver(); askedUntil = clock + 30; remember(c.rawValue); pending = c; pendingAge = 0; phase = 0; target = 0 }
+    /// You asked for something: drop the game, the cooking, the visitor or whatever else he had on, and clear the bubble
+    /// so his answer isn't stuck behind an old line.
+    private func takeOver() { play.stop(); calm(); world.bubble = nil }
     private var queued: Habit? { didSet { if let q = queued { queued = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in guard let self, self.able, self.state == .ground else { return }; self.begin(q) } } } }
     private func settle() { pendingHabit = nil; pending = nil; sprint = 0; goal = nil; if pet.busy { pet.start(.idle, 0) }; switch state { case .wall, .roof: letGo(); case .balloon: pop(); case .tunnel, .peek, .cling: free(); state = .air; if let f = screen(at: pos)?.visibleFrame { pos.x = max(f.minX + 60, min(f.maxX - 60, pos.x)) }; default: break } }
 
@@ -1332,13 +1339,15 @@ extension DesktopPet {
     var hidden: Bool { get { vanished } set { vanished = newValue } }
     func touching(_ m: CGPoint) -> Bool { let o = panel.frame.origin; return view.solid(CGPoint(x: m.x - o.x, y: m.y - o.y)) }
     func say(_ lines: [String], always: Bool = true) { talk(lines, always: always) }
+    /// Something he brings up by himself, which waits for anything meant to be read.
+    func remark(_ lines: [String]) { talk(lines, always: true, as: .idle) }
     func wait(_ s: Double, to x: Double? = nil) { hold(s, to: x) }
     func unwait() { holdUntil = 0; holdGoal = nil }
     func later(_ s: Double, _ f: @escaping () -> Void) { cue(s, f) }
     func walk(to x: Double, _ speed: Double, _ dt: Double) -> Bool { stroll(to: x, speed, dt) }
     func pounce(to x: Double) { jump(to: CGPoint(x: x, y: pos.y)) }
     func hugPointer() { free(); state = .cling; age = 0; vel = .zero; ledge = nil; goal = nil }
-    func calm() { happen.stop(); doodles.stop(); if visit != nil { endVisit() }; settle() }
+    func calm() { happen.stop(); doodles.stop(); kitchen.stop(); if visit != nil { endVisit() }; settle() }
     func shush() { if world.bubble != nil { world.bubble = nil } }
     /// A new ball, promised to be only a ball.
     func bringBall() { ball.hide(); ball.plain = true; world.ballOut = true }

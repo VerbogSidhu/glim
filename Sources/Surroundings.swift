@@ -23,14 +23,15 @@ import AppKit
     private var dark: Bool { NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
     /// Holidays, wake-ups, dark mode and power only; weather has its own switch.
     private var noticing: Bool { awake && Feature.notices.on }
-    private var awake: Bool { let st = world.store, s = st.s; return s.form != .egg && !s.dim && !s.asleep && !st.away && s.chatter && st.focusEnd == nil }
+    /// Not while he naps behind something full screen: nothing would show, and a once-a-day greeting would be used up.
+    private var awake: Bool { let st = world.store, s = st.s; return (!world.hushed || world.roomVisible) && s.form != .egg && !s.dim && !s.asleep && !st.away && s.chatter && st.focusEnd == nil }
     private func once(_ key: String, every: Double, chance: Double = 1, _ body: () -> Void) {
         if let d = quiet[key], Date().timeIntervalSince(d) < every { return }
         guard Double.random(in: 0...1) < chance else { return }
         quiet[key] = Date(); body()
     }
-    private func say(_ text: String, _ p: Particle.Kind? = nil, color: RGB = 0xFFE27A, n: Int = 6) {
-        world.say(text, 5)
+    private func say(_ text: String, _ p: Particle.Kind? = nil, color: RGB = 0xFFE27A, n: Int = 6, as kind: Speech = .keep) {
+        world.say(text, 5, kind)
         if let p { world.deskPet.burst(p, n, color: color, y: -30); world.roomPet.burst(p, n, color: color, y: -30) }
     }
     private func act(_ a: Puppet.Act, _ s: Double) { for p in [world.deskPet, world.roomPet] where !p.busy { p.start(a, s) } }
@@ -54,11 +55,11 @@ import AppKit
         if let was, was != o.sky { Diary.add("The sky changed. It's \(o.sky.rawValue) out there now, \(Weatherman.degrees(o.temp)).") }
         guard let was, was != o.sky, awake else { return }
         switch o.sky {
-        case .rain, .drizzle: act(.sniff, 2); say(["Ooh, it started raining outside. *nose on the window*", "Rain! It's raining. Not just on me, for once."].randomElement()!, .drop)
-        case .storm: act(.startle, 1); say("Was that THUNDER?! *hides* ...I'm not scared. YOU'RE scared.", .spark, color: 0xFFF4A0)
-        case .snow: act(.happy, 1.6); world.deskPet.hop(); say(["It's snowing outside! Real snow! Can we keep the snow?", "SNOW. Outside. Right now. Go look!"].randomElement()!, .flake, n: 10)
-        case .fog: say("Fog rolled in outside. Spooky and cosy.")
-        case .clear where [.rain, .drizzle, .storm, .snow].contains(was): act(.happy, 1.4); say(o.day ? "The rain stopped! Sun's out, glow's out." : "Sky's clear again. Hi, stars.", .spark)
+        case .rain, .drizzle: act(.sniff, 2); say(["Ooh, it started raining outside. *nose on the window*", "Rain! It's raining. Not just on me, for once."].randomElement()!, .drop, as: .idle)
+        case .storm: act(.startle, 1); say("Was that THUNDER?! *hides* ...I'm not scared. YOU'RE scared.", .spark, color: 0xFFF4A0, as: .idle)
+        case .snow: act(.happy, 1.6); world.deskPet.hop(); say(["It's snowing outside! Real snow! Can we keep the snow?", "SNOW. Outside. Right now. Go look!"].randomElement()!, .flake, n: 10, as: .idle)
+        case .fog: say("Fog rolled in outside. Spooky and cosy.", as: .idle)
+        case .clear where [.rain, .drizzle, .storm, .snow].contains(was): act(.happy, 1.4); say(o.day ? "The rain stopped! Sun's out, glow's out." : "Sky's clear again. Hi, stars.", .spark, as: .idle)
         default: break
         }
     }
@@ -76,9 +77,9 @@ import AppKit
     /// Now and then he shivers when it's cold out, or wilts when it's hot.
     private func weatherMoods() {
         guard let o = Weatherman.fresh, awake, world.bubble == nil else { return }
-        if o.cold { once("cold", every: 2400, chance: 0.04) { act(.shiver, 2.5); say(["Brrr. \(Weatherman.degrees(o.temp)) outside. *snuggles into tail light*", "Cold out there. Stay in. With me."].randomElement()!, .flake, color: 0xCFE8FF, n: 4) } }
-        else if o.hot { once("hot", every: 2400, chance: 0.04) { say(["\(Weatherman.degrees(o.temp))... I'm a puddle. A glowing puddle.", "So hot. Fan me. Please."].randomElement()!, .drop, n: 4) } }
-        else if o.sky == .storm { once("storm", every: 900, chance: 0.08) { act(.startle, 0.8); say(["*flinch* That was a big one.", "The thunder's grumpy today."].randomElement()!) } }
+        if o.cold { once("cold", every: 2400, chance: 0.04) { act(.shiver, 2.5); say(["Brrr. \(Weatherman.degrees(o.temp)) outside. *snuggles into tail light*", "Cold out there. Stay in. With me."].randomElement()!, .flake, color: 0xCFE8FF, n: 4, as: .idle) } }
+        else if o.hot { once("hot", every: 2400, chance: 0.04) { say(["\(Weatherman.degrees(o.temp))... I'm a puddle. A glowing puddle.", "So hot. Fan me. Please."].randomElement()!, .drop, n: 4, as: .idle) } }
+        else if o.sky == .storm { once("storm", every: 900, chance: 0.08) { act(.startle, 0.8); say(["*flinch* That was a big one.", "The thunder's grumpy today."].randomElement()!, as: .idle) } }
     }
 
     // MARK: The day
@@ -134,17 +135,17 @@ import AppKit
     private func looked() {
         let d = dark; defer { lastDark = d }
         guard let was = lastDark, was != d, noticing else { return }
-        if d { say(["Lights out! Now I'm the brightest thing on screen.", "Ooh, dark mode. I glow better like this."].randomElement()!, .spark) }
-        else { act(.startle, 0.8); say(["AAH. Bright! My eyes!", "Light mode! *squint squint*"].randomElement()!) }
+        if d { say(["Lights out! Now I'm the brightest thing on screen.", "Ooh, dark mode. I glow better like this."].randomElement()!, .spark, as: .idle) }
+        else { act(.startle, 0.8); say(["AAH. Bright! My eyes!", "Light mode! *squint squint*"].randomElement()!, as: .idle) }
     }
     private func power() {
         guard let b = Senses.battery else { return }
         defer { lastPlugged = b.charging }
         if b.level < 95 { full = false }
         guard noticing, let was = lastPlugged else { return }
-        if b.charging, !was { once("plug", every: 300) { say(["Mmm, plugged in. Your Mac's having a snack.", "Charging! Om nom electricity."].randomElement()!, .heart, color: 0x7FE0CF, n: 4) } }
-        else if !b.charging, was { once("plug", every: 300) { act(.startle, 0.6); say(["Unplugged! Adventure mode.", "Off the cord! Where are we going?"].randomElement()!) } }
-        else if b.charging, b.level >= 100, !full { full = true; once("full", every: 3600) { say("Battery's full! I'm always full. Of snacks.", .spark) } }
+        if b.charging, !was { once("plug", every: 300) { say(["Mmm, plugged in. Your Mac's having a snack.", "Charging! Om nom electricity."].randomElement()!, .heart, color: 0x7FE0CF, n: 4, as: .idle) } }
+        else if !b.charging, was { once("plug", every: 300) { act(.startle, 0.6); say(["Unplugged! Adventure mode.", "Off the cord! Where are we going?"].randomElement()!, as: .idle) } }
+        else if b.charging, b.level >= 100, !full { full = true; once("full", every: 3600) { say("Battery's full! I'm always full. Of snacks.", .spark, as: .idle) } }
     }
 }
 
