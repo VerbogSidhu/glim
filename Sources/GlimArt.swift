@@ -417,7 +417,7 @@ enum GlimArt {
     /// Fills only the empty pixels around a light, so fur colours stay true.
     private static func underGlow(_ c: PixelCanvas, _ gx: Double, _ gy: Double, _ r: Double, _ col: RGB, _ s: Double) {
         let halo = PixelCanvas(c.w, c.h)
-        halo.glow(gx, gy, r, col, s)
+        halo.glow((gx * 4).rounded() / 4, (gy * 4).rounded() / 4, r, col, s) // quarter pixels: finer than you can see, and a still light stays a still picture
         for i in 0..<c.px.count where c.px[i] >> 24 == 0 { c.px[i] = halo.px[i] }
     }
 
