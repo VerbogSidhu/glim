@@ -108,6 +108,7 @@ final class LanternWindow: NSWindow { override var canBecomeKey: Bool { true }; 
         }
         if desk.able { m.addItem(desk.play.menu(s.name)); m.addItem(desk.toys.menu()); m.addItem(desk.doodles.menu(s.name)) }
         if desk.able, !world.store.away { m.addItem(desk.kitchen.menu(s.name)) }
+        AskMenu.add(to: m, world: world, desk: desk) // Help Me Decide, Ask Me Something (AskMenu.swift)
         if s.roams, DeskPlant.on { m.addItem(desk.plant.menu(s.name)) }
         if s.roams { add(m, "Dance to Music", #selector(dance), on: desk.music.on); if desk.music.on { add(m, "Sing Along", #selector(singAlong), on: desk.music.sings) } }
         m.addItem(musicMenu()); add(m, "Letters from \(s.name)…", #selector(openLetters)); m.addItem(world.dreams.menu()); add(m, "\(s.name)'s Diary…", #selector(openDiary)); if Feature.fortunes.on { m.addItem(fortune.menu(s.name)) }; m.addItem(featuresMenu(s.name)); m.addItem(WeatherMenu.item { [weak self] in self?.world.around.refresh() }); m.addItem(SoundMenu.item(world.store) { [weak self] in self?.world.say($0, 3) })
